@@ -33,4 +33,4 @@ After each milestone: short TL;DR in chat, details in `docs/`, and ask the user 
 
 ## Current status
 
-M0-M3 written and mostly phone-tested (M0, M1, M2 demo, M3 kit view OK on the test phone). M4 (Settings screen, latency calibration wizard, backup/restore) written; awaiting phone test. Still unverified: real kit notes (use the Learn wizard), real Clone Hero files, audio sync and latency on real hardware. Not built: nb/en language, split mode, tempo/loop/wait practice tools (M5). See docs/m*-*.md.
+M0-M3 written and mostly phone-tested (M0, M1, M2 demo, M3 kit view OK on the test phone). M4 (Settings, latency calibration, backup/restore) and M5 (speed with pitch kept via in-repo WSOLA stretch, A-B loop, wait mode, hide pieces) written; awaiting phone test. Still unverified: real kit notes (use the Learn wizard), real Clone Hero files, audio sync, latency and stretched-audio quality/memory on real hardware. Not built: nb/en language, split mode, M6 polish. See docs/m*-*.md.

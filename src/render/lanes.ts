@@ -29,7 +29,17 @@ export interface LanesOptions {
   countIn?: { beats: number; beatSec: number };
 }
 
-export interface LanesRenderer {
+/** Practice-mode hooks shared by both renderers. All of them are cheap and allocation-free. */
+export interface PracticeView {
+  /** Lanes (by lane index) whose piece is hidden: no notes, dimmed. The array is read live, never copied. */
+  setHidden(flags: Uint8Array): void;
+  /** A-B loop region in song seconds shown on the progress bar (null clears it). */
+  setLoop(startSec: number | null, endSec?: number): void;
+  /** Wait mode: lanes the player must hit now are highlighted (null clears). Read live, never copied. */
+  setRequired(flags: Uint8Array | null): void;
+}
+
+export interface LanesRenderer extends PracticeView {
   /** Starts the single RAF loop. `getTime` returns the current song time in seconds. */
   start(getTime: () => number): void;
   stop(): void;
@@ -90,6 +100,10 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
   let getTime: (() => number) | null = null;
   let last = 0;
   let destroyed = false;
+  let hidden: Uint8Array = new Uint8Array(nLanes);
+  let required: Uint8Array | null = null;
+  let loopA = -1;
+  let loopB = -1;
 
   function layout(): void {
     const rect = canvas.getBoundingClientRect();
@@ -159,6 +173,18 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
       const lx = x0 + i * laneW;
       ctx.fillStyle = i % 2 ? "#141417" : "#101013";
       ctx.fillRect(lx, 0, laneW, h);
+      if (hidden[i]) {
+        ctx.fillStyle = "rgba(0,0,0,.55)";
+        ctx.fillRect(lx, 0, laneW, h);
+      } else if (required && required[i]) {
+        ctx.globalAlpha = reduced ? 0.3 : 0.22 + 0.16 * (0.5 + 0.5 * Math.sin(now / 160));
+        ctx.fillStyle = laneColor[i]!;
+        ctx.fillRect(lx, 0, laneW, h);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(lx + 2, hitY - 16, laneW - 4, 32);
+      }
       const f = flash[i]!;
       if (f > 0.01) {
         ctx.globalAlpha = f * 0.45;
@@ -200,8 +226,9 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
       const nt = times[i]!;
       if (nt > until) break;
       const st = state[i]!;
-      if (st === 1) continue; // hit: gone
+      if (st === 1 || st >= 3) continue; // hit, hidden (3) or skipped by a loop reset (4): not drawn
       const li = laneOf[i]!;
+      if (hidden[li]) continue;
       const lane = lanes[li]!;
       const cy = hitY - (nt - t) * pxPerSec;
       const cx = x0 + li * laneW + laneW / 2;
@@ -225,9 +252,12 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     // Lane labels under the hit line
     ctx.font = `700 ${Math.max(10, Math.min(14, laneW * 0.16))}px Oswald, sans-serif`;
     for (let i = 0; i < nLanes; i++) {
+      ctx.globalAlpha = hidden[i] ? 0.3 : 1;
       ctx.fillStyle = laneColor[i]!;
       ctx.fillText(laneLabel[i]!, x0 + i * laneW + laneW / 2, hitY + (h - hitY) / 2 + 2);
     }
+
+    ctx.globalAlpha = 1;
 
     // Sparks
     for (let k = 0; k < MAX_SPARKS; k++) {
@@ -283,6 +313,16 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     ctx.fillRect(0, 0, w, 4);
     ctx.fillStyle = "#ff7a1a";
     ctx.fillRect(0, 0, w * prog, 4);
+    if (loopA >= 0 && loopB > loopA) {
+      const xa = Math.round((loopA / duration) * w);
+      const xb = Math.round((loopB / duration) * w);
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = "#ffb830";
+      ctx.fillRect(xa, 0, Math.max(2, xb - xa), 3);
+      ctx.fillRect(xa, 0, 3, 10);
+      ctx.fillRect(xb - 3, 0, 3, 10);
+      ctx.globalAlpha = 1;
+    }
   }
 
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => layout()) : null;
@@ -318,6 +358,16 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     },
     setPaused(p) {
       paused = p;
+    },
+    setHidden(flags) {
+      hidden = flags;
+    },
+    setLoop(a, b) {
+      loopA = a === null || b === undefined ? -1 : a;
+      loopB = a === null || b === undefined ? -1 : b;
+    },
+    setRequired(flags) {
+      required = flags;
     },
     destroy() {
       destroyed = true;

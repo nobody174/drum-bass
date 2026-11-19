@@ -161,7 +161,7 @@ describe("transport timing (fake clock; real audio sync is NOT verified here)", 
   });
 
   it("fires onEnded when the longest buffer ends, once, and ignores stale sources", async () => {
-    const { f, t } = await setup([5, 8], ["song", "guitar"]);
+    const { f, t } = await setup([5, 8], ["drums", "guitar"]);
     const cb = vi.fn();
     const off = t.onEnded(cb);
     await t.play();

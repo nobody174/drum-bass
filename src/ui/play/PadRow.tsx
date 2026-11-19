@@ -1,4 +1,4 @@
-import type { KitPiece } from "../../kit/types";
+import type { KitPiece, PieceId } from "../../kit/types";
 import { inputBus } from "../../midi";
 
 function firstNote(p: KitPiece): number | null {
@@ -7,7 +7,7 @@ function firstNote(p: KitPiece): number | null {
 }
 
 /** Compact touch pad row (one pad per lane, same order). Emits through the shared input bus. */
-export function PadRow({ lanes }: { lanes: readonly KitPiece[] }) {
+export function PadRow({ lanes, hidden }: { lanes: readonly KitPiece[]; hidden?: ReadonlySet<PieceId> }) {
   return (
     <div class="pl-pads" role="group" aria-label="On-screen pads">
       {lanes.map((p) => {
@@ -15,7 +15,7 @@ export function PadRow({ lanes }: { lanes: readonly KitPiece[] }) {
         return (
           <button
             key={p.id}
-            class="pl-pad"
+            class={hidden?.has(p.id) ? "pl-pad off" : "pl-pad"}
             style={{ "--c": p.color } as Record<string, string>}
             disabled={note === null}
             aria-label={p.id}

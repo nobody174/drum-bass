@@ -60,3 +60,48 @@ export function gainsForStems(roles: readonly StemRole[], mode: MixMode): number
   const plan = planMix(roles, mode);
   return roles.map((r) => plan.gainsByRole[r] ?? 0);
 }
+
+export interface StemGroup {
+  /** Indices (input order) of the stems that always share the same gain in every mix mode. */
+  members: number[];
+  /** Gain of the group per mix mode (identical for all members by construction). */
+  gains: Record<MixMode, number>;
+}
+
+const MODES: MixMode[] = ["full", "nodrums", "drumsonly", "clickonly"];
+
+/**
+ * Groups stems whose gain is identical in EVERY mix mode (planMix semantics), so each group can be summed into one
+ * buffer without losing any mix choice. Typical result: [drums] and [everything else]; with a `full` stem
+ * present a third group appears. Groups are ordered by their first member.
+ */
+export function groupStemsByMix(roles: readonly StemRole[]): StemGroup[] {
+  const perMode = MODES.map((m) => gainsForStems(roles, m));
+  const bySig = new Map<string, StemGroup>();
+  const out: StemGroup[] = [];
+  roles.forEach((_, i) => {
+    const sig = perMode.map((g) => g[i] ?? 0).join(",");
+    let grp = bySig.get(sig);
+    if (!grp) {
+      grp = { members: [], gains: Object.fromEntries(MODES.map((m, k) => [m, perMode[k]![i] ?? 0])) as Record<MixMode, number> };
+      bySig.set(sig, grp);
+      out.push(grp);
+    }
+    grp.members.push(i);
+  });
+  return out;
+}
+
+/**
+ * Soft limiter for summed groups: identity up to |x| <= 0.9, then a smooth tanh knee that approaches (never reaches) 1.
+ * Continuous at the knee. Applied once per multi-stem group at load, so the stretched and the unstretched paths
+ * carry the same samples.
+ */
+export const SOFT_LIMIT_KNEE = 0.9;
+export function softLimit(x: number): number {
+  const a = Math.abs(x);
+  if (a <= SOFT_LIMIT_KNEE) return x;
+  const room = 1 - SOFT_LIMIT_KNEE;
+  const y = SOFT_LIMIT_KNEE + room * Math.tanh((a - SOFT_LIMIT_KNEE) / room);
+  return x < 0 ? -y : y;
+}

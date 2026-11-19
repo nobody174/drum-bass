@@ -4,6 +4,8 @@ import type { JudgeSummary } from "../game/judge";
 import type { Difficulty } from "../chart/types";
 import { songStore } from "../storage/songs";
 import { pieceName } from "./play/params";
+import { rateLabel } from "./play/practice";
+import type { PracticeInfo } from "./Play";
 import "../styles/play.css";
 
 interface Props {
@@ -15,13 +17,30 @@ interface Props {
   /** False for click-only practice: nothing is recorded. */
   ranked: boolean;
   lanes: readonly KitPiece[];
+  /** What practice aids the run used (null on old call sites). */
+  practice?: PracticeInfo | null;
   onRetry: () => void;
   onBack: () => void;
 }
 
 const tendency = (ms: number) => (Math.abs(ms) < 8 ? "on time" : ms < 0 ? `${Math.round(-ms)} ms early` : `${Math.round(ms)} ms late`);
 
-export default function Results({ summary: s, songId, prevBest, difficulty, ranked, lanes, onRetry, onBack }: Props) {
+/** Practice context line, e.g. "Speed 75% - Wait mode - 3 loop passes - hidden: snare, kick". */
+export function practiceLine(p: PracticeInfo): string {
+  const parts: string[] = [];
+  if (p.minRate !== 1 || p.maxRate !== 1) parts.push(p.minRate === p.maxRate ? `Speed ${rateLabel(p.minRate)}` : `Speed ${rateLabel(p.minRate)}-${rateLabel(p.maxRate)}`);
+  if (p.wait) parts.push("Wait mode");
+  if (p.loopPasses > 0) parts.push(`${p.loopPasses} loop pass${p.loopPasses === 1 ? "" : "es"}`);
+  if (p.hidden.length > 0) parts.push(`hidden: ${p.hidden.join(", ")}`);
+  return parts.join(" - ");
+}
+
+export default function Results({ summary: s, songId, prevBest, difficulty, ranked: rankedIn, lanes, practice, onRetry, onBack }: Props) {
+  // Practice aids (speed, wait mode, loop, hidden pieces) never touch the normal best score: the storage has no
+  // field for separate practice bests yet (see docs/m5-ui-report.md).
+  const ranked = rankedIn && !practice?.active;
+  const noNotes = s.perfect + s.good + s.ok + s.miss === 0;
+  const lp = practice?.lastPass ?? null;
   const [saved, setSaved] = useState<"new" | "none" | "error">("none");
 
   useEffect(() => {
@@ -42,14 +61,21 @@ export default function Results({ summary: s, songId, prevBest, difficulty, rank
     <div class="rs">
       <section class="panel">
         <div class="rs-grade">
-          <div class="rs-letter" aria-label={`Grade ${s.grade}`}>{s.grade}</div>
+          <div class="rs-letter" aria-label={`Grade ${noNotes ? "none" : s.grade}`}>{noNotes ? "-" : s.grade}</div>
           <div>
             <div class="rs-acc">{s.accuracy.toFixed(1)}%</div>
             <div>Score {s.score.toLocaleString("en-US")} - Max combo {s.maxCombo}</div>
             {saved === "new" && <div class="rs-new">New best!</div>}
             {saved === "error" && <div class="rs-new" role="alert">Could not save best score</div>}
-            {saved === "none" && prevBest > 0 && <div class="pp-note">Best on {difficulty} {prevBest.toLocaleString("en-US")}</div>}
-            {!ranked && <div class="pp-note">Click-only practice: score not recorded.</div>}
+            {saved === "none" && ranked && prevBest > 0 && <div class="pp-note">Best on {difficulty} {prevBest.toLocaleString("en-US")}</div>}
+            {practice?.active && <div class="rs-ctx" role="note">Practice run: {practiceLine(practice)}<br />Not recorded as a best score.</div>}
+            {practice?.loopSession && (
+              <div class="pp-note" role="note">
+                {noNotes ? "No notes were played." : "Session totals over all passes played; notes after your last position are not counted."}
+                {lp && lp.resolved > 0 && ` Last pass: ${Math.round(lp.accuracy)}% (${lp.perfect} perfect, ${lp.good} good, ${lp.ok} ok, ${lp.miss} miss).`}
+              </div>
+            )}
+            {!rankedIn && <div class="pp-note">Click-only practice: score not recorded.</div>}
           </div>
         </div>
         <div class="rs-counts">
@@ -59,7 +85,9 @@ export default function Results({ summary: s, songId, prevBest, difficulty, rank
           <div><b style={{ color: "#ff4d4d" }}>{s.miss}</b><span>Miss</span></div>
         </div>
         <p class="pp-note" style={{ marginTop: 8 }}>
-          {s.stray} stray hit{s.stray === 1 ? "" : "s"} (not penalised). Overall you play {tendency(s.meanDeltaMs)}.
+          {s.mode === "wait"
+            ? "Wait mode: the song waited for each note, so timing and strays are not measured."
+            : <>{s.stray} stray hit{s.stray === 1 ? "" : "s"} (not penalised). Overall you play {tendency(s.meanDeltaMs)}.</>}
         </p>
       </section>
 

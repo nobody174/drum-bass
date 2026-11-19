@@ -95,6 +95,16 @@ describe("nearest-N per piece", () => {
     expect(picked).toContain(1);
     expect(picked.filter((i) => laneOf[i] === 0 && st[i] === 0)).toHaveLength(2);
   });
+  it("never selects hidden (3) or skipped (4) notes", () => {
+    const st = new Uint8Array(times.length);
+    st[0] = 3;
+    st[1] = 4;
+    const sel = createRingSelection(2, 2);
+    const n = selectRings(laneOf, st, 0, times.length, 2, sel);
+    const picked = [...sel.idx.slice(0, n)];
+    expect(picked).not.toContain(0);
+    expect(picked).not.toContain(1);
+  });
   it("alpha decreases with rank", () => {
     expect(rankAlpha(0)).toBe(1);
     expect(rankAlpha(1)).toBeLessThan(rankAlpha(0));

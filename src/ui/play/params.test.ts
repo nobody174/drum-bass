@@ -32,8 +32,23 @@ describe("display params", () => {
     expect(parse("").approach).toBe(2.2);
   });
   it("playHref carries the mode so a run restarts in the same mode", () => {
-    const href = playHref("abc", { difficulty: "easy", mix: "full", countIn: 4, display: "kit", approach: 1.8 });
+    const href = playHref("abc", { difficulty: "easy", mix: "full", countIn: 4, display: "kit", approach: 1.8, rate: 0.75, wait: true, hidden: ["kick", "snare"] });
     expect(href).toContain("v=kit");
     expect(href).toContain("a=1.8");
+    expect(href).toContain("r=0.75");
+    expect(href).toContain("w=1");
+    expect(href).toContain("h=kick,snare");
+  });
+});
+
+describe("practice params", () => {
+  it("defaults to normal speed, no wait, nothing hidden (old links keep working)", () => {
+    expect(parse("d=easy&m=full&c=4")).toMatchObject({ rate: 1, wait: false, hidden: [] });
+  });
+  it("reads r, w and h", () => {
+    expect(parse("r=0.5&w=1&h=kick,snare")).toMatchObject({ rate: 0.5, wait: true, hidden: ["kick", "snare"] });
+    expect(parse("r=9").rate).toBe(1.2);
+    expect(parse("r=abc").rate).toBe(1);
+    expect(parse("w=0").wait).toBe(false);
   });
 });

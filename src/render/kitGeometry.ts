@@ -115,7 +115,7 @@ export function createRingSelection(nLanes: number, maxPerLane: number): RingSel
 /**
  * Walks notes [from, to) in time order and keeps the nearest `maxPerLane` pending notes per lane
  * (hit notes are gone, missed notes are kept without using up the quota so they can fade out).
- * state: 0 pending, 1 hit, 2 missed. Allocation free.
+ * state: 0 pending, 1 hit, 2 missed, 3 hidden, 4 skipped. Allocation free.
  */
 export function selectRings(
   laneOf: Uint8Array,
@@ -130,7 +130,7 @@ export function selectRings(
   const cap = out.idx.length;
   for (let i = from; i < to && n < cap; i++) {
     const st = state[i]!;
-    if (st === 1) continue;
+    if (st === 1 || st >= 3) continue; // hit, hidden (3) or skipped by a loop reset (4): not drawn
     if (st === 2) {
       out.idx[n] = i;
       out.rank[n++] = 0;

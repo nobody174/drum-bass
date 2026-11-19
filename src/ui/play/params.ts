@@ -4,6 +4,7 @@ import type { MixMode } from "../../audio/transport";
 import { planMix } from "../../audio/stems";
 import { settingsStore } from "../../settings/store";
 import { DEFAULT_APPROACH_SEC, clampApproach } from "../../render/kitGeometry";
+import { clampRate, hiddenToParam, parseHidden } from "./practice";
 
 export type DisplayMode = "lanes" | "kit";
 export const DISPLAY_KEY = "drum-bass.settings.display";
@@ -55,6 +56,12 @@ export interface PlayParams {
   display: DisplayMode;
   /** Kit view: seconds a ring is visible before its note. */
   approach: number;
+  /** Practice: playback speed 0.25..1.2 (1 = normal). */
+  rate: number;
+  /** Practice: the song waits for the next note. */
+  wait: boolean;
+  /** Practice: pieces that are neither shown nor scored. */
+  hidden: PieceId[];
 }
 
 export function mixAvailability(roles: readonly StemRole[]): Record<MixMode, boolean> {
@@ -76,7 +83,7 @@ export function defaultMix(roles: readonly StemRole[]): MixMode {
 }
 
 export function playHref(songId: string, p: PlayParams): string {
-  return `#/play/${encodeURIComponent(songId)}?d=${p.difficulty}&m=${p.mix}&c=${p.countIn}&v=${p.display}&a=${p.approach}`;
+  return `#/play/${encodeURIComponent(songId)}?d=${p.difficulty}&m=${p.mix}&c=${p.countIn}&v=${p.display}&a=${p.approach}&r=${p.rate}&w=${p.wait ? 1 : 0}${p.hidden.length ? `&h=${hiddenToParam(p.hidden)}` : ""}`;
 }
 
 export function parseParams(q: URLSearchParams, present: Difficulty[], roles: readonly StemRole[]): PlayParams {
@@ -90,6 +97,10 @@ export function parseParams(q: URLSearchParams, present: Difficulty[], roles: re
     countIn: Number.isFinite(c) && c >= 0 && c <= 8 ? Math.round(c) : settingsStore.get().defaultCountIn,
     display: parseDisplayMode(q.get("v")) ?? loadDisplayMode(),
     approach: q.get("a") !== null && q.get("a")!.trim() !== "" ? clampApproach(Number(q.get("a"))) : loadApproach(),
+    // Practice params are optional: old links without them play at normal speed.
+    rate: q.get("r") !== null && q.get("r")!.trim() !== "" ? clampRate(Number(q.get("r"))) : 1,
+    wait: q.get("w") === "1",
+    hidden: parseHidden(q.get("h")),
   };
 }
 

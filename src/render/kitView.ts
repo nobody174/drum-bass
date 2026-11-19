@@ -1,6 +1,6 @@
 import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
-import type { FlashKind, LaneNotes } from "./lanes";
+import type { FlashKind, LaneNotes, PracticeView } from "./lanes";
 import {
   DEFAULT_APPROACH_SEC, DEFAULT_RINGS_PER_PIECE, RING_GRACE_SEC, clampApproach, createRingSelection, fitStage, litAmount,
   pieceGeo, rankAlpha, readyPulse, ringAlpha, ringGlow, ringStroke, ringFraction, ringRadius, ringTravel, selectRings, windowEnd, windowStart, type PieceGeo,
@@ -28,7 +28,7 @@ export interface KitViewOptions {
 }
 
 /** Same surface as LanesRenderer so Play can swap them live. */
-export interface PlayRenderer {
+export interface PlayRenderer extends PracticeView {
   start(getTime: () => number): void;
   stop(): void;
   judgement(lane: number, kind: FlashKind, deltaMs?: number): void;
@@ -191,6 +191,10 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
   let last = 0;
   let destroyed = false;
   let stage = { x: 0, y: 0, w: 1, h: 1 };
+  let hidden: Uint8Array = new Uint8Array(nLanes);
+  let required: Uint8Array | null = null;
+  let loopA = -1;
+  let loopB = -1;
 
   function layout(): void {
     const rect = canvas.getBoundingClientRect();
@@ -223,7 +227,7 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     bg.addColorStop(1, "#0d0d0f");
     c.fillStyle = bg;
     c.fillRect(0, 0, w, h);
-    const used = new Set(lanes.map((l) => l.id));
+    const used = new Set(lanes.filter((_, i) => !hidden[i]).map((l) => l.id));
     // Unused pieces first so used ones draw on top.
     for (const pass of [false, true]) {
       for (const p of pieces) {
@@ -253,6 +257,7 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     for (let s = 0; s < sel.count; s++) {
       const i = sel.idx[s]!;
       const li = laneOf[i]!;
+      if (hidden[li]) continue;
       const g = laneGeo[li]!;
       const nt = times[i]!;
       if (state[i] === 2) {
@@ -336,6 +341,30 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     }
     ctx.globalAlpha = 1;
 
+    // Wait mode: pulsing ring on every piece the player has to hit now.
+    if (required) {
+      const ph = reduced ? 0 : (now % 700) / 700;
+      for (let li = 0; li < nLanes; li++) {
+        if (!required[li] || hidden[li]) continue;
+        const g = laneGeo[li]!;
+        ctx.strokeStyle = "#fff";
+        ctx.fillStyle = laneColor[li]!;
+        ctx.globalAlpha = 0.28;
+        shapePath(ctx, lanePedal[li]!, g.cx, g.cy, g.rx, g.ry);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        const grow = 1.08 + ph * 0.5;
+        ctx.globalAlpha = reduced ? 0.6 : 1 - ph;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = laneColor[li]!;
+        shapePath(ctx, lanePedal[li]!, g.cx, g.cy, g.rx * grow, g.ry * grow);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
     // Judgement text near each piece.
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -389,6 +418,16 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     ctx.fillRect(0, 0, w, 4);
     ctx.fillStyle = "#ff7a1a";
     ctx.fillRect(0, 0, w * prog, 4);
+    if (loopA >= 0 && loopB > loopA) {
+      const xa = Math.round((loopA / duration) * w);
+      const xb = Math.round((loopB / duration) * w);
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = "#ffb830";
+      ctx.fillRect(xa, 0, Math.max(2, xb - xa), 3);
+      ctx.fillRect(xa, 0, 3, 10);
+      ctx.fillRect(xb - 3, 0, 3, 10);
+      ctx.globalAlpha = 1;
+    }
   }
 
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => layout()) : null;
@@ -425,6 +464,17 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     },
     setPaused(p) {
       paused = p;
+    },
+    setHidden(flags) {
+      hidden = flags;
+      paintStatic(); // dims the hidden pieces; rare (user toggle), not per frame
+    },
+    setLoop(a, b) {
+      loopA = a === null || b === undefined ? -1 : a;
+      loopB = a === null || b === undefined ? -1 : b;
+    },
+    setRequired(flags) {
+      required = flags;
     },
     setApproach(sec) {
       approach = clampApproach(sec);

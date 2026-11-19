@@ -8,6 +8,8 @@ import {
   COUNT_INS, DIFFICULTIES, MIXES, defaultDifficulty, defaultMix, mixAvailability, playHref, remapLine, loadApproach, loadDisplayMode, saveApproach, saveDisplayMode, type PlayParams,
 } from "./play/params";
 import { MAX_APPROACH_SEC, MIN_APPROACH_SEC } from "../render/kitGeometry";
+import { MAX_RATE, MIN_RATE, RATE_PRESETS, RATE_STEP, clampRate, loadPractice, rateLabel, sanitizeHidden, savePractice, toggleHidden } from "./play/practice";
+import { pieceName } from "./play/params";
 import "../styles/play.css";
 
 export default function PrePlay({ songId }: { songId: string }) {
@@ -35,7 +37,11 @@ export default function PrePlay({ songId }: { songId: string }) {
         setSong(s);
         setPreset(p);
         setOffset(s.offsetMs);
-        setParams({ difficulty: defaultDifficulty(present), mix: defaultMix(roles), countIn: settingsStore.get().defaultCountIn, display: loadDisplayMode(), approach: loadApproach() });
+        const pr = loadPractice(songId);
+        setParams({
+          difficulty: defaultDifficulty(present), mix: defaultMix(roles), countIn: settingsStore.get().defaultCountIn, display: loadDisplayMode(), approach: loadApproach(),
+          rate: pr.rate, wait: pr.wait, hidden: pr.hidden,
+        });
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : String(e));
       }
@@ -56,6 +62,13 @@ export default function PrePlay({ songId }: { songId: string }) {
     if (!song || !preset || !params) return null;
     return remapToKit(song.notesByDifficulty[params.difficulty] ?? [], preset);
   }, [song, preset, params?.difficulty]);
+
+  // Pieces the song uses after remapping, ordered like the kit (left to right).
+  const songPieces = useMemo(() => {
+    if (!remap || !preset) return [];
+    const used = new Set(remap.notes.map((n) => n.piece));
+    return preset.pieces.filter((p) => used.has(p.id)).sort((a, b) => a.x - b.x || a.id.localeCompare(b.id));
+  }, [remap, preset]);
 
   const saveOffset = (ms: number) => {
     setOffset(ms);
@@ -80,8 +93,12 @@ export default function PrePlay({ songId }: { songId: string }) {
   const set = (patch: Partial<PlayParams>) => {
     if (patch.display) saveDisplayMode(patch.display);
     if (patch.approach !== undefined) saveApproach(patch.approach);
-    setParams({ ...params, ...patch });
+    const next = { ...params, ...patch };
+    if (patch.rate !== undefined || patch.wait !== undefined || patch.hidden !== undefined) savePractice(songId, { rate: next.rate, wait: next.wait, hidden: next.hidden });
+    setParams(next);
   };
+  const laneIds = songPieces.map((p) => p.id);
+  const hiddenSet = sanitizeHidden(params.hidden, laneIds);
   const noteCount = remap?.notes.length ?? 0;
 
   return (
@@ -89,7 +106,7 @@ export default function PrePlay({ songId }: { songId: string }) {
       <div class="pp-head">
         <a class="btn" href="#/library" aria-label="Back to library">Back</a>
         <h1>{song.title}</h1>
-        <button class="pedal pp-start" disabled={noteCount === 0} onClick={() => { location.hash = playHref(songId, params); }}>
+        <button class="pedal pp-start" disabled={noteCount === 0} onClick={() => { location.hash = playHref(songId, { ...params, hidden: [...hiddenSet] }); }}>
           Start
         </button>
       </div>
@@ -147,6 +164,40 @@ export default function PrePlay({ songId }: { songId: string }) {
           {remap && remap.remapped.length === 0 && <p class="pp-note">Every chart piece exists on your kit.</p>}
         </section>
       </div>
+
+      <section class="panel pp-field pp-practice" aria-label="Practice">
+        <span class="lbl">Practice</span>
+        <div class="pp-rate">
+          <label for="pp-rate" class="lbl" style={{ minWidth: 48 }}>Speed</label>
+          <input id="pp-rate" type="range" min={MIN_RATE} max={MAX_RATE} step={RATE_STEP} value={params.rate}
+            aria-valuetext={rateLabel(params.rate)}
+            onInput={(e) => set({ rate: clampRate(Number((e.target as HTMLInputElement).value)) })} />
+          <span class="pp-rate-val" aria-live="polite">{rateLabel(params.rate)}</span>
+          <div class="pp-presets" role="group" aria-label="Speed presets">
+            {RATE_PRESETS.map((r) => (
+              <button key={r} class="btn" aria-pressed={Math.abs(params.rate - r) < 0.001} style={Math.abs(params.rate - r) < 0.001 ? { borderColor: "var(--accent-2)", color: "var(--accent-2)" } : undefined}
+                onClick={() => set({ rate: r })}>{rateLabel(r)}</button>
+            ))}
+          </div>
+        </div>
+        <label class="pp-toggle">
+          <input type="checkbox" checked={params.wait} onChange={(e) => set({ wait: (e.target as HTMLInputElement).checked })} />
+          <span><b>Wait mode</b><small>The song waits for you to hit the next note</small></span>
+        </label>
+        <span class="lbl">Practice only these pieces</span>
+        <div class="pp-pieces" role="group" aria-label="Practice only these pieces">
+          {songPieces.map((p) => {
+            const off = hiddenSet.has(p.id);
+            return (
+              <label key={p.id} class={off ? "off" : ""} style={{ "--c": p.color } as Record<string, string>}>
+                <input type="checkbox" checked={!off} onChange={() => set({ hidden: [...toggleHidden(hiddenSet, p.id, laneIds)] })} />
+                {pieceName(p.id)}
+              </label>
+            );
+          })}
+        </div>
+        <p class="pp-note">Unchecked pieces are not shown and not scored. Speed, wait mode and pieces are remembered for this song. Practice runs do not change your best score.</p>
+      </section>
 
       {song.missingAudio && song.missingAudio.length > 0 && (
         <p class="pp-notice" role="alert">
