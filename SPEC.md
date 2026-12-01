@@ -235,6 +235,8 @@ drum-trainer/
 
 ## 13. Milestones
 
+> **Update 2026-12-01:** M6 onward is replaced by `docs/master-plan.md` (section 12). M0-M5 below are done (written; some still awaiting phone/kit tests). Section 10 (visual design) is superseded by master-plan section 9 (lighter neon-on-dark skin, function first).
+
 - **M0** — Scaffold (Vite/TS/Preact/PWA), deployed over HTTPS so it can be installed on the user's Android phone immediately; virtual drum input (on-screen pads + keyboard) for testing UI/UX without the kit; MIDI monitor screen (used later to prove the Nitro Max works over USB-OTG).
 - **M1** — Kit editor: piece selection, drag and drop, lock, presets, MIDI learn.
 - **M2** — Player with falling lanes: import one Clone Hero song folder (and plain GM .mid + audio as second path), audio-clock sync, scoring v1.
