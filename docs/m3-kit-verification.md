@@ -97,3 +97,24 @@ Expected values are from the manual (`nitro-max-kit.json`). Fill "Observed" from
 List code or default-kit changes needed after this session (update `createDefaultPreset`, `starterMap.ts`, tests).
 
 -
+
+## Session 2026-12-06: Learn all pads (read from the phone's IndexedDB over Chrome remote debugging)
+
+Phone: Samsung SM-N986B, Android 13, Chrome 158, USB-OTG to the Nitro Max. App: redesign preview (Phase 4 build, 66e6d5b). MIDI permission granted, input shown as "Alesis Nitro Max". Wizard ended with "Learn all pads finished. Notes are saved." Saved preset: "Alesis Nitro Max (real kit)". Latency calibration was NOT run yet.
+
+| Piece / zone | Expected (manual) | Learned | Matches? |
+|---|---|---|---|
+| Kick head | 36 | 36 | yes |
+| Snare head | 38 | 38 | yes |
+| Snare rim | 40 | 40 | yes |
+| Tom 1 | 48 | 48 | yes |
+| Tom 2 | 45 | 45 | yes |
+| Tom 3 | 43 | 43 | yes |
+| Hi-hat open | 46 | 46 | yes |
+| Hi-hat half-open | 23 | 23 | yes |
+| Hi-hat splash / pedal | splash 21, pedal 44 | one zone saved as **44** (splash slot) | differs: 44 is the foot-controller chick, so the pedal was probably learned into the splash slot, or the kit sends 44 for the splash step. Re-check |
+| Hi-hat closed | 42 | not stored in the preset zones | unclear: closed (42) is missing from the saved zones. Check how the hi-hat default zone is kept |
+| Crash bow | 49 | 49 | yes |
+| Ride bow | 51 | 51 | yes |
+
+TODO next session: hit the hi-hat closed, pedal and splash on the Monitor to settle the three open rows, record CC4 behaviour, crash choke, and run Settings > Calibration.
