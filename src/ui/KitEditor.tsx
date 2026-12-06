@@ -506,6 +506,16 @@ export default function KitEditor() {
             )}
           </div>
         </details>
+
+        <details open class="ke-sec">
+          <summary>Tools</summary>
+          <p class="muted">Check the kit and the signal when something does not respond.</p>
+          <div class="ke-tools">
+            <a class="ke-btn" href="#/pads">On-screen pads</a>
+            <a class="ke-btn" href="#/monitor">MIDI monitor</a>
+            <a class="ke-btn" href="#/settings">Latency calibration</a>
+          </div>
+        </details>
         </>)}
       </div>
     </div>
