@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { colors } from "../tokens";
 import type { KitPiece } from "../kit/types";
 import type { JudgeSummary } from "../game/judge";
 import type { Difficulty } from "../chart/types";
@@ -55,7 +56,7 @@ export default function Results({ summary: s, songId, prevBest, difficulty, rank
   }, [s.score, prevBest, songId, difficulty, ranked]);
 
   const maxBin = Math.max(1, ...s.histogram.bins);
-  const color = (id: string) => lanes.find((l) => l.id === id)?.color ?? "#ff7a1a";
+  const color = (id: string) => lanes.find((l) => l.id === id)?.color ?? colors().primary;
   const half = s.histogram.bins.length / 2;
 
   return (

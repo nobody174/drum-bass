@@ -3,8 +3,8 @@
 .lib-head h1 { margin: 0; flex: 1; font-size: 1.8rem; }
 .lib-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .lib-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.lib-status { margin: 0; padding: 8px 12px; border-left: 4px solid var(--amber); background: rgba(255,184,48,.08); color: var(--text); font-size: .9rem; }
-.lib-status.err { border-color: var(--accent); background: rgba(229,35,43,.12); }
+.lib-status { margin: 0; padding: 8px 12px; border-left: 4px solid var(--amber); background: color-mix(in srgb, var(--amber) 8%, transparent); color: var(--text); font-size: .9rem; }
+.lib-status.err { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .lib-status ul { margin: 4px 0 0; padding-left: 18px; }
 .lib-list { display: grid; gap: 8px; grid-template-columns: 1fr; }
 @media (min-width: 640px) { .lib-list { grid-template-columns: 1fr 1fr; } }
