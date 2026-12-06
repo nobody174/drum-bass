@@ -5,7 +5,7 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 
 | # | Phase | Status |
 |---|---|---|
-| 0 | Safety and checks | **blocked: preview deploy needs the owner to allow `redesign` in the github-pages environment**; then waiting for real-world test |
+| 0 | Safety and checks | **waiting for real-world test** (preview deployed; must open and install on the phone) |
 | 1 | Fixes and cuts | not started |
 | 2 | Foundation | not started |
 | 3 | Shell and Home | not started |
@@ -29,3 +29,4 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
   allows `main`. Fix (owner): Settings > Environments > github-pages > Deployment branches > add `redesign`, or
   `gh api -X POST repos/nobody174/drum-bass/environments/github-pages/deployment-branch-policies -f name=redesign`,
   then `gh run rerun 47647644927 --failed`.
+- Owner allowed `redesign` in the github-pages environment; run 47647644927 rerun succeeded; preview is live at /drum-bass/redesign/.
