@@ -1,20 +1,25 @@
-// Dependency-free icon generator. Run: node scripts/generate-icons.mjs
+// Dependency-free icon generator. Run: node scripts/generate-icons.mjs [--preview]
+// --preview writes a cyan/blue tinted set (preview-*.png, preview-favicon.svg) to assets/preview-icons/ so the
+// redesign preview install can be told apart from the classic one. Classic files in public/ are not touched.
 // Rasterises a simple "drum head + lightning bolt" mark into PNGs (zlib only) and writes an SVG favicon.
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
+const PREVIEW = process.argv.includes('--preview');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = PREVIEW ? join(root, 'assets', 'preview-icons') : join(root, 'public');
+const PFX = PREVIEW ? 'preview-' : '';
 mkdirSync(outDir, { recursive: true });
 
-const BG = [0x0d, 0x0d, 0x0f];
+const BG = PREVIEW ? [0x08, 0x10, 0x1c] : [0x0d, 0x0d, 0x0f];
 const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
-const RING = [0xff, 0x4a, 0x1c]; // red-orange
-const HEAD = [0xc8, 0x14, 0x1e]; // deep red drum head
-const HEAD_HI = [0xff, 0x7a, 0x1a]; // orange highlight
+const RING = PREVIEW ? [0x27, 0xe1, 0xff] : [0xff, 0x4a, 0x1c]; // red-orange (preview: neon cyan)
+const HEAD = PREVIEW ? [0x14, 0x56, 0xc8] : [0xc8, 0x14, 0x1e]; // deep red drum head (preview: deep blue)
+const HEAD_HI = PREVIEW ? [0x27, 0xe1, 0xff] : [0xff, 0x7a, 0x1a]; // orange highlight (preview: cyan)
 const STICK = [0xf2, 0xe6, 0xd0]; // bone white
-const STICK_EDGE = [0x0d, 0x0d, 0x0f];
+
 
 // Geometry in unit space (0..1), centred on (0.5, 0.5). All content lies within radius 0.40
 // of the centre at scale 1, which is the maskable safe zone.
@@ -34,7 +39,7 @@ const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 function shade(x, y, scale) {
   const ux = 0.5 + (x - 0.5) / scale, uy = 0.5 + (y - 0.5) / scale;
   const r = Math.hypot(ux - 0.5, uy - 0.5);
-  let c = mix(BG, [0x2a, 0x10, 0x10], Math.max(0, 1 - r / 0.7)); // faint warm glow
+  let c = mix(BG, PREVIEW ? [0x0c, 0x24, 0x3a] : [0x2a, 0x10, 0x10], Math.max(0, 1 - r / 0.7)); // faint warm glow
   if (r <= R_RING && r >= R_RING_IN) c = RING;
   else if (r < R_HEAD) c = mix(HEAD, HEAD_HI, Math.max(0, (0.5 - uy) * 1.2)); // lit from the top
   if (inPoly(ux, uy, BOLT)) c = STICK;
@@ -95,8 +100,8 @@ const targets = [
   ['apple-touch-icon.png', 180, 1.0], // iOS applies its own rounding; keep full-bleed background
 ];
 for (const [name, size, scale] of targets) {
-  writeFileSync(join(outDir, name), png(size, render(size, scale)));
-  console.log('wrote', name, `${size}x${size}`);
+  writeFileSync(join(outDir, PFX + name), png(size, render(size, scale)));
+  console.log('wrote', PFX + name, `${size}x${size}`);
 }
 
 // SVG favicon (rounded square, same shapes)
@@ -108,5 +113,5 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <polygon points="${BOLT.map((q) => q.map(s).join(",")).join(" ")}" fill="${hex(STICK)}"/>
 </svg>
 `;
-writeFileSync(join(outDir, 'favicon.svg'), svg);
-console.log('wrote favicon.svg');
+writeFileSync(join(outDir, PFX + 'favicon.svg'), svg);
+console.log('wrote ' + PFX + 'favicon.svg');

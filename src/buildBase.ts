@@ -10,3 +10,19 @@ export function resolveBase(raw: string | undefined): string {
   if (!/^\/[A-Za-z0-9._~\-/]*$/.test(v)) throw new Error(`DRUMBASS_BASE must be an absolute path like /drum-bass/redesign/, got "${v}"`);
   return v.endsWith("/") ? v : `${v}/`;
 }
+
+export interface BuildIdentity {
+  isPreview: boolean;
+  name: string;
+  shortName: string;
+  /** File-name prefix of the icon set emitted for this build ("" = the classic files in public/). */
+  iconPrefix: string;
+}
+
+/** Any build whose base differs from the classic one is a preview and must be tellable apart on the phone. */
+export function buildIdentity(base: string): BuildIdentity {
+  const isPreview = base !== DEFAULT_BASE;
+  return isPreview
+    ? { isPreview, name: "Drum Bass Preview", shortName: "DB Preview", iconPrefix: "preview-" }
+    : { isPreview, name: "Drum Bass", shortName: "DrumBass", iconPrefix: "" };
+}

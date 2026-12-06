@@ -15,3 +15,18 @@ describe("resolveBase", () => {
     expect(() => resolveBase("drum-bass/")).toThrow();
   });
 });
+
+import { buildIdentity } from "./buildBase";
+
+describe("buildIdentity", () => {
+  it("keeps the classic names and icons for the classic base", () => {
+    expect(buildIdentity(DEFAULT_BASE)).toEqual({ isPreview: false, name: "Drum Bass", shortName: "DrumBass", iconPrefix: "" });
+  });
+  it("names the preview differently and uses its own icon set", () => {
+    const id = buildIdentity("/drum-bass/redesign/");
+    expect(id.isPreview).toBe(true);
+    expect(id.name).toBe("Drum Bass Preview");
+    expect(id.shortName).toBe("DB Preview");
+    expect(id.iconPrefix).toBe("preview-");
+  });
+});
