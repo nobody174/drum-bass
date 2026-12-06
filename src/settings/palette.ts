@@ -27,11 +27,11 @@ export const PALETTE_BACKGROUND = "#0d0d0f";
 /** Pieces shown in the Settings live preview (label + colorblind color + the default theme color). */
 export const PALETTE_PREVIEW: { id: PieceId; label: string; color: string; normal: string }[] = [
   { id: "kick", label: "Kick", color: COLORBLIND_COLORS.kick, normal: "#ff7a1a" },
-  { id: "snare", label: "Snare", color: COLORBLIND_COLORS.snare, normal: "#e5232b" },
+  { id: "snare", label: "Snare", color: COLORBLIND_COLORS.snare, normal: "#ff4b3e" },
   { id: "hihat", label: "Hi-hat", color: COLORBLIND_COLORS.hihat, normal: "#f5d90a" },
   { id: "tom1", label: "Tom 1", color: COLORBLIND_COLORS.tom1, normal: "#3b82f6" },
   { id: "tom2", label: "Tom 2", color: COLORBLIND_COLORS.tom2, normal: "#14b8a6" },
-  { id: "tom3", label: "Tom 3", color: COLORBLIND_COLORS.tom3, normal: "#8b5cf6" },
+  { id: "tom3", label: "Tom 3", color: COLORBLIND_COLORS.tom3, normal: "#a07bff" },
   { id: "crash1", label: "Crash", color: COLORBLIND_COLORS.crash1, normal: "#22d3ee" },
   { id: "ride", label: "Ride", color: COLORBLIND_COLORS.ride, normal: "#e8f1f5" },
 ];

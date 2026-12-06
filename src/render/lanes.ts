@@ -1,5 +1,6 @@
 import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
+import { JUDGE_COLOR, JUDGE_TEXT } from "./judgeStyle";
 
 /**
  * Canvas 2D falling-lanes renderer. It contains NO game logic: it is fed song time,
@@ -54,12 +55,8 @@ const SHORT: Record<string, string> = {
   kick: "KICK", snare: "SNARE", hihat: "HAT", tom1: "T1", tom2: "T2", tom3: "T3", tom4: "T4",
   crash1: "CR1", crash2: "CR2", crash3: "CR3", ride: "RIDE", splash: "SPL", china: "CHN",
 };
-const KIND_COLOR: Record<FlashKind, string> = {
-  perfect: "#ffe066", good: "#7dd87d", ok: "#6ab0ff", miss: "#ff4d4d", stray: "#8d8b94",
-};
-const KIND_TEXT: Record<FlashKind, string> = {
-  perfect: "PERFECT", good: "GOOD", ok: "OK", miss: "MISS", stray: "",
-};
+const KIND_COLOR = JUDGE_COLOR;
+const KIND_TEXT = JUDGE_TEXT;
 
 export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOptions): LanesRenderer {
   const ctx = canvas.getContext("2d", { alpha: false })!;

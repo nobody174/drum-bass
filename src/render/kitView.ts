@@ -1,5 +1,6 @@
 import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
+import { JUDGE_COLOR, JUDGE_TEXT } from "./judgeStyle";
 import type { FlashKind, LaneNotes, PracticeView } from "./lanes";
 import {
   DEFAULT_APPROACH_SEC, DEFAULT_RINGS_PER_PIECE, RING_GRACE_SEC, clampApproach, createRingSelection, fitStage, litAmount,
@@ -44,8 +45,8 @@ const SHORT: Record<string, string> = {
   crash1: "C1", crash2: "C2", crash3: "C3", ride: "RIDE", splash: "SPL", china: "CHN",
 };
 const KINDS: FlashKind[] = ["perfect", "good", "ok", "miss", "stray"];
-const KIND_COLOR = ["#ffe066", "#7dd87d", "#6ab0ff", "#ff4d4d", "#8d8b94"];
-const KIND_TEXT = ["PERFECT", "GOOD", "OK", "MISS", ""];
+const KIND_COLOR = KINDS.map((k) => JUDGE_COLOR[k]);
+const KIND_TEXT = KINDS.map((k) => JUDGE_TEXT[k]);
 const FLASH_SEC = 0.32;
 const TEXT_SEC = 0.75;
 

@@ -726,7 +726,6 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
       {phase === "ready" && (
         <div class="pl-overlay">
           <h2>Ready</h2>
-          <p>Tap to unlock audio and start{sess.current && sess.current.params.countIn > 0 ? ` (${sess.current.params.countIn}-beat count-in)` : ""}.</p>
           {(rate !== 1 || waitOn || hidden.size > 0) && (
             <p class="pl-ctx">
               {[rate !== 1 ? `Speed ${rateLabel(rate)}` : "", waitOn ? "Wait mode" : "", hidden.size > 0 ? `${hidden.size} piece${hidden.size === 1 ? "" : "s"} hidden` : ""].filter(Boolean).join(" - ")}
