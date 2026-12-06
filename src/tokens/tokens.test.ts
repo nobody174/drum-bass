@@ -16,8 +16,8 @@ describe("tokens", () => {
     for (const t of THEME_NAMES) for (const v of Object.values(THEME_COLORS[t])) expect(v).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
-  it("classic stays the default and keeps the old look", () => {
-    expect(DEFAULT_THEME).toBe("classic");
+  it("stage is the default (owner decision, phase 3) and classic keeps the old look", () => {
+    expect(DEFAULT_THEME).toBe("stage");
     expect(THEME_COLORS.classic.bg).toBe("#0d0d0f");
     expect(THEME_COLORS.classic.accent).toBe("#e5232b");
   });
@@ -64,21 +64,21 @@ describe("tokens", () => {
 describe("theme switch", () => {
   beforeEach(() => { localStorage.clear(); document.documentElement.className = ""; });
 
-  it("defaults to classic and stores the choice under the drumbass. key", () => {
-    expect(getStoredTheme()).toBe("classic");
+  it("defaults to stage and stores the choice under the drumbass. key", () => {
+    expect(getStoredTheme()).toBe("stage");
     expect(THEME_KEY.startsWith("drumbass.")).toBe(true);
-    setTheme("stage");
-    expect(localStorage.getItem(THEME_KEY)).toBe("stage");
-    expect(getTheme()).toBe("stage");
-    expect(document.documentElement.classList.contains("theme-stage")).toBe(true);
-    expect(document.documentElement.classList.contains("theme-classic")).toBe(false);
-    expect(colors().alive).toBe(THEME_COLORS.stage.alive);
+    setTheme("classic");
+    expect(localStorage.getItem(THEME_KEY)).toBe("classic");
+    expect(getTheme()).toBe("classic");
+    expect(document.documentElement.classList.contains("theme-classic")).toBe(true);
+    expect(document.documentElement.classList.contains("theme-stage")).toBe(false);
+    expect(colors().alive).toBe(THEME_COLORS.classic.alive);
   });
 
   it("ignores a stored value that is not a theme", () => {
     localStorage.setItem(THEME_KEY, "neon");
-    expect(applyTheme()).toBe("classic");
-    expect(document.documentElement.classList.contains("theme-classic")).toBe(true);
+    expect(applyTheme()).toBe("stage");
+    expect(document.documentElement.classList.contains("theme-stage")).toBe(true);
   });
 });
 

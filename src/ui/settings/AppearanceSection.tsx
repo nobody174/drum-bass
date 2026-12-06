@@ -13,7 +13,7 @@ export default function AppearanceSection() {
     <div>
       <Choice
         label="Theme"
-        hint="Classic is the current look. Stage is the redesign in progress."
+        hint="Stage is the new look. Classic is the previous Rock look."
         value={theme}
         options={[{ value: "classic", label: "Classic" }, { value: "stage", label: "Stage" }]}
         onChange={(t) => { setTheme(t); setT(t); }}
