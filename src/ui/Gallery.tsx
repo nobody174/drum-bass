@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
-import { Badge, Button, Card, Chip, Dialog, IconButton, ListRow, ProgressBar, Segmented, Slider, Stat, Switch, Toast } from "../components";
+import { Logo } from "../components/Logo";
+import { Badge, Button, LinkButton, StatusChip, Card, Chip, Dialog, IconButton, ListRow, ProgressBar, Segmented, Slider, Stat, Switch, Toast } from "../components";
 import { THEME_COLORS, THEME_DRUMS, TYPE_SCALE, JUDGE_TOKENS, THEME_NAMES, getTheme, setTheme, type ThemeName } from "../tokens";
 
 const ICON = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
@@ -51,6 +52,15 @@ export default function Gallery() {
           <IconButton label="Add focus" forceState="focus">{ICON}</IconButton>
           <IconButton label="Add disabled" disabled>{ICON}</IconButton>
         </div>
+      </Card>
+
+      <Card title="Links, status, logo">
+        <div class="ds-gallery-grid">
+          <LinkButton kind="primary" href="#/dev/components">Link button</LinkButton>
+          <StatusChip label="Kit: connected" tone="on" />
+          <StatusChip label="Kit: not connected" tone="off" href="#/kit" />
+        </div>
+        <Logo size="lg" />
       </Card>
 
       <Card title="Chips and segmented">

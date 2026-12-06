@@ -4,7 +4,7 @@
 //   npm run check:ui -- --update-baseline              write the current findings as the new baseline
 //   npm run check:ui -- --no-perf                      skip the 30 s frame-time run
 //   npm run check:ui -- --strict                       budgets are absolute (use from phase 4 on)
-//   options: --base /drum-bass/redesign/  --perf-seconds 30  --out docs/img/redesign  --label phase0
+//   options: --base /drum-bass/redesign/  --perf-seconds 30  --out docs/img/redesign  --label phase0  --theme classic|stage
 //
 // Exit code 1 when a finding is not in the baseline ("no new findings"), when a hard perf budget
 // is missed, or when the browser run itself fails. Serves ./dist itself; needs a local Chrome or Edge
@@ -23,6 +23,7 @@ const flag = (name) => args.includes(`--${name}`);
 const BASE = opt("base", "/drum-bass/");
 const OUT = path.resolve(ROOT, opt("out", "docs/img/redesign"));
 const LABEL = opt("label", "latest");
+const THEME = opt("theme", ""); // "classic" or "stage"; empty = the app default
 const PERF_SECONDS = Number(opt("perf-seconds", "30"));
 const BASELINE_FILE = path.join(ROOT, "docs/reviews/baseline-findings.json");
 const DIST = path.join(ROOT, "dist");
@@ -178,6 +179,7 @@ async function main() {
   try {
     // 1. import the demo song once; its IndexedDB lives in this context only, so keep one context for the whole run.
     const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 800, height: 360 }, hasTouch: true, isMobile: false });
+    if (THEME) await ctx.addInitScript((t) => localStorage.setItem("drumbass.theme", t), THEME);
     const page = await ctx.newPage();
     page.on("pageerror", (e) => findings.push({ route: "console", viewport: "-", kind: "page-error", sel: "window", detail: String(e.message).slice(0, 120) }));
     await page.goto(`${origin}#/library`);
