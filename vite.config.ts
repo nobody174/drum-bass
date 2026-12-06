@@ -2,8 +2,11 @@ import { defineConfig } from 'vitest/config';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// GitHub Pages project site: https://nobody174.github.io/drum-bass/
-const BASE = '/drum-bass/';
+import { resolveBase } from './src/buildBase';
+
+// GitHub Pages project site: https://nobody174.github.io/drum-bass/ (classic).
+// The redesign preview is built with DRUMBASS_BASE=/drum-bass/redesign/ (own PWA scope).
+const BASE = resolveBase(process.env.DRUMBASS_BASE);
 
 export default defineConfig({
   base: BASE,
