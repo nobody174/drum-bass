@@ -134,3 +134,25 @@
 @media (prefers-reduced-motion: reduce) {
   .ds-btn, .ds-icon-btn, .ds-seg button, .ds-row, .ds-switch::after, .ds-progress-fill { transition: none; }
 }
+
+/* Link that looks like a button */
+.ds-link { text-decoration: none; }
+
+/* Status chip */
+.ds-status {
+  display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--touch); padding: 0 var(--sp-3);
+  font-family: var(--font-sub); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .06em; text-decoration: none;
+  color: var(--muted); background: var(--panel); border: 2px solid var(--line); border-radius: var(--r-hero); touch-action: manipulation;
+}
+a.ds-status:focus-visible { outline: 3px solid var(--alive); outline-offset: 2px; }
+.ds-status-on { color: var(--text); border-color: var(--good); }
+.ds-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.ds-status-on .ds-dot { background: var(--good); }
+
+/* Logo */
+.ds-logo { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--text); }
+.ds-logo-sticks { width: 32px; height: 32px; fill: var(--primary); stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+.ds-logo-word { font-family: var(--font-head); font-size: var(--fs-title); letter-spacing: .08em; line-height: 1; }
+.ds-logo-dot { color: var(--primary); }
+.ds-logo-lg .ds-logo-sticks { width: 48px; height: 48px; }
+.ds-logo-lg .ds-logo-word { font-size: var(--fs-display); }

@@ -1,0 +1,61 @@
+/* Navigation rail (landscape) / bar (portrait) and the Home screen (phase 3). Tokens only. */
+
+.nav {
+  display: flex; background: var(--nav); border-top: 2px solid var(--line); padding-bottom: var(--sab);
+}
+.theme-classic .nav { background: var(--scratch), var(--noise), var(--nav); }
+.nav a {
+  position: relative; flex: 1; min-height: var(--touch-primary); min-width: var(--touch);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: var(--muted); text-decoration: none; touch-action: manipulation;
+  font-family: var(--font-sub); font-size: var(--fs-small); letter-spacing: .02em;
+  transition: transform var(--dur-press) ease-out;
+}
+.nav a svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nav a:active { background: var(--panel-2); }
+.nav a:focus-visible { outline: 3px solid var(--alive); outline-offset: -3px; }
+.nav a[aria-current="page"] { color: var(--text); }
+.nav a[aria-current="page"]::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--reward); }
+
+@media (orientation: landscape) and (max-height: 600px), (min-width: 900px) {
+  .shell { flex-direction: row; padding-left: 0; }
+  .nav {
+    order: -1; flex-direction: column; width: calc(var(--rail) + var(--sal));
+    border-top: 0; border-right: 2px solid var(--line); padding-bottom: 0; padding-left: var(--sal);
+    justify-content: space-around;
+  }
+  .nav a { min-height: var(--touch); }
+  .nav a[aria-current="page"]::before { right: auto; bottom: 0; top: 0; width: 3px; height: auto; }
+}
+
+/* Home */
+.home { display: grid; gap: var(--sp-3); max-width: 920px; }
+.home-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.home-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); align-items: stretch; }
+.home-side { display: grid; gap: var(--sp-3); align-content: start; }
+.home-side .ds-btn { min-width: 128px; }
+
+/* Hero: tier-3 surface, one per screen, angled corner cut. */
+.home-hero {
+  position: relative; overflow: hidden; min-height: 168px; display: flex; align-items: flex-end;
+  padding: var(--sp-4); background: linear-gradient(135deg, var(--panel-2), color-mix(in srgb, var(--primary) 14%, var(--bg)));
+  border: 2px solid var(--primary); border-radius: var(--r-hero);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+}
+.home-hero-text { position: relative; z-index: 1; display: grid; gap: var(--sp-2); justify-items: start; max-width: 70%; }
+.home-eyebrow { margin: 0; font-family: var(--font-sub); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .12em; color: var(--alive); }
+.home-title { margin: 0; font-size: var(--fs-display); line-height: 1.05; letter-spacing: .04em; overflow-wrap: anywhere; }
+.home-sub { margin: 0; font-size: var(--fs-body); color: var(--muted); }
+
+.ds-hero-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ds-hero-art .beam { fill: color-mix(in srgb, var(--alive) 14%, transparent); }
+.ds-hero-art .beam-b { fill: color-mix(in srgb, var(--reward) 12%, transparent); }
+.ds-hero-art .beam-c { fill: color-mix(in srgb, var(--white) 6%, transparent); }
+.ds-hero-art .ring { fill: none; stroke: color-mix(in srgb, var(--text) 22%, transparent); stroke-width: 3; }
+
+@media (max-width: 600px) {
+  .home-body { grid-template-columns: minmax(0, 1fr); }
+  .home-side { grid-template-columns: 1fr 1fr; }
+  .home-hero-text { max-width: 100%; }
+  .home-title { font-size: var(--fs-title); }
+}

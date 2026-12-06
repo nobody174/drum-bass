@@ -189,3 +189,28 @@ export function Dialog(props: { title: string; children: ComponentChildren; acti
     </div>
   );
 }
+
+/** A link that looks like a Button (navigation, not an action). */
+export function LinkButton(props: { href: string; kind?: ButtonKind; children: ComponentChildren }) {
+  return (
+    <a class={`ds-btn ds-btn-${props.kind ?? "secondary"} ds-link`} href={props.href}>
+      {props.children}
+    </a>
+  );
+}
+
+export type StatusTone = "on" | "off";
+/** Status chip (kit connected or not). The words carry the meaning; the dot only supports them. */
+export function StatusChip(props: { label: string; tone: StatusTone; href?: string }) {
+  const body = (
+    <>
+      <span class="ds-dot" aria-hidden="true" />
+      {props.label}
+    </>
+  );
+  return props.href ? (
+    <a class={`ds-status ds-status-${props.tone}`} href={props.href}>{body}</a>
+  ) : (
+    <span class={`ds-status ds-status-${props.tone}`}>{body}</span>
+  );
+}

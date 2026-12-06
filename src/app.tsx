@@ -11,16 +11,8 @@ import KitEditor from "./ui/KitEditor";
 import Settings from "./ui/Settings";
 import Gallery from "./ui/Gallery";
 import { startSoundEngine } from "./audio";
+import { NavRail } from "./components/NavRail";
 import { ROUTE_IDS, navIdFor, routeIdFor } from "./routes";
-
-/** Items shown in the nav rail. Pads and Monitor are developer tools reached from Kit > Tools, not from here. */
-const NAV = [
-  { id: "home", label: "Home", icon: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" },
-  { id: "library", label: "Songs", icon: "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" },
-  { id: "progress", label: "Progress", icon: "M4 20V10M10 20V4M16 20v-8M22 20H2" },
-  { id: "kit", label: "Kit", icon: "M3 10h18M5 10v8h14v-8M8 10V6h8v4" },
-  { id: "settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2l-1-2-3 1 .5 2L6 8.500 4 8l-1 3 2 1v2l-2 1 1 3 2-.5L7.500 19l-.5 2 3 1 1-2h2l1 2 3-1-.5-2 1.500-1.500 2 .5 1-3-2-1z" },
-] as const;
 
 type RouteId = (typeof ROUTE_IDS)[number];
 
@@ -86,18 +78,7 @@ export function App() {
       <main class={`shell-main${route.id === "pads" || route.id === "kit" || playing ? " no-scroll" : ""}`}>
         <Screen route={route} />
       </main>
-      {!playing && (
-      <nav class="nav" aria-label="Main">
-        {NAV.map((r) => (
-          <a key={r.id} href={`#/${r.id}`} aria-current={navId === r.id ? "page" : undefined}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={r.icon} />
-            </svg>
-            {r.label}
-          </a>
-        ))}
-      </nav>
-      )}
+      {!playing && <NavRail current={navId} />}
     </div>
   );
 }

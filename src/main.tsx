@@ -6,6 +6,7 @@ import "@fontsource-variable/inter";
 import "./styles/theme.css";
 import "./styles/app.css";
 import "./styles/components.css";
+import "./styles/shell.css";
 import { App } from "./app";
 import { applyTheme } from "./tokens";
 import { webMidi } from "./midi";
