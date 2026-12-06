@@ -96,3 +96,9 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 - No new storage keys.
 - **Design doc corrections:** 8.4 says the Primary button is `--primary` (orange) while 8.8 says no orange in Play; Play uses `--alive` for its one primary action.
   "Drawer ... focus trapped": implemented as focus-on-open, Escape and a close button, not a full trap (see backlog).
+
+## Phase 4 real-kit smoke test (2026-12-06, phone + Nitro Max connected, adb-driven)
+
+- Play with the kit connected: pad row hidden, lanes full-bleed, score and buttons in the right gutter, MISS grey with a cross, hit line in the stage token colour. Looks as designed.
+- Observed once: "Tap to play" did nothing (the transport's `ctx.resume()` was called on each tap but never resolved, no console error) on a preview tab opened after many Chrome tabs and a prior session. Classic Play started fine; after opening classic Play once, a fresh preview Play tab started normally. Not reproduced on the clean tab. Suspected stale audio state in Chrome or an old tab, not a code regression, but not proven. If it comes back, check: other open Drum Bass tabs, Android audio focus, and whether the tab was restored from the background.
+- Still to do by hand: hit the real pads during a song (judgements, latency feel at 73 ms input) and unplug the cable to see the disconnect card.
