@@ -118,3 +118,7 @@ Phone: Samsung SM-N986B, Android 13, Chrome 158, USB-OTG to the Nitro Max. App: 
 | Ride bow | 51 | 51 | yes |
 
 TODO next session: hit the hi-hat closed, pedal and splash on the Monitor to settle the three open rows, record CC4 behaviour, crash choke, and run Settings > Calibration.
+
+### Latency calibration (2026-12-06, same session)
+
+Run twice on the phone, result applied: **input latency 73 ms**, output latency 0 ms (read from `drum-bass.settings.app` on the phone). Single value after two runs, so the run-to-run spread was not recorded; re-run once on another day to see if 73 ms is stable. Kit-to-sound path: Nitro Max over USB-OTG, phone speaker/audio as at the dinner.
