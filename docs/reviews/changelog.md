@@ -1,6 +1,7 @@
 # Redesign changelog (branch `redesign`; not released)
 
 ## Phase 1: fixes and cuts
+- Preview workflow patches the classic service worker so it no longer captures `/drum-bass/redesign/` (found on the phone).
 - Preview identity: "Drum Bass Preview" / "DB Preview", tinted icons, title; classic build unchanged.
 - Home is the default route (placeholder); Progress placeholder; nav is Home, Songs, Progress, Kit, Settings (labels 14 px).
 - Pads and Monitor moved to Kit > Tools (hash routes still work).

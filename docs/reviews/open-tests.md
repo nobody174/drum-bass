@@ -6,16 +6,18 @@ Tick a line when tested and note the result; the first line of the next phase pr
 Reviewer checked the live preview in desktop Chrome. Still open from the phone:
 - [ ] PWA install of the preview; offline use of preview and classic; touch.
 
-## Phase 1 (fixes and cuts)
+## Phase 1 (fixes and cuts), run on the phone by Claude over adb (Galaxy Note20 Ultra, Chrome 158)
 
-- [ ] Remove the old preview install if you have one, reopen `https://nobody174.github.io/drum-bass/redesign/` and install again:
-      the app is named "Drum Bass Preview" (short name "DB Preview") and the icon is **blue with a cyan ring**; the classic
-      install keeps its orange/red icon. Both can sit on the home screen at once.
-- [ ] The app opens on **Home** (not Pads). The nav shows five items: Home, Songs, Progress, Kit, Settings; every label is readable.
-- [ ] Kit > scroll the right panel to **Tools**: On-screen pads, MIDI monitor and Latency calibration open the right screens, and
-      the nav keeps Kit highlighted on the pads and monitor screens.
-- [ ] Play a song (demo is fine): a missed note shows grey "× MISS", never red. Check in lanes and in kit view.
-- [ ] Snare looks brighter red-orange and tom 3 lighter violet **only on a new or reset kit** (Kit > Reset to Nitro Max default);
-      your saved kit keeps its old colours (expected).
-- [ ] Ready screen: only "Ready" and the buttons, no paragraph about unlocking audio.
-- [ ] Your songs and kit are still there in the preview, and classic still opens them (shared data, nothing lost).
+- [~] Name and icon: Chrome's install dialog showed "Drum Bass Preview" with the blue/cyan icon, but **the preview cannot be installed as its own app**: the classic
+      WebAPK's scope (`/drum-bass/`) covers `/drum-bass/redesign/`, so Chrome says "This app is already installed". A home-screen **shortcut** was created
+      instead ("Drum Bass Preview", blue icon; opens in Chrome, not standalone). Still to check by eye: both icons side by side on the home screen.
+- [x] Opens on **Home**; nav shows Home, Songs, Progress, Kit, Settings; all labels readable (landscape).
+- [x] Kit > Tools (scrolled panel): On-screen pads and MIDI monitor open by touch; Kit stays highlighted in the nav. Latency calibration link present
+      (not opened). All three are 48 px tall.
+- [x] Play (Synthetic Demo Rock, no hits): missed notes show grey "× MISS" in **kit view and lanes**; no red text.
+- [x] Saved kit keeps its old colours (snare darker red); the on-screen pads use the new brighter snare. Expected.
+- [x] Ready screen: only "Ready", Tap to play, Back.
+- [x] Your song (Synthetic Demo Rock) and kit are present in the preview (shared data).
+- Found and fixed during this run: the classic service worker served the classic app for the preview URL (see progress.md, phase 1 notes).
+- Side effect of the test: the play-view setting was switched to lanes and put back to kit; no score was saved (run paused and left).
+- Still open for you: touch feel with sticks, readability at 70 cm, and the home screen with both icons.

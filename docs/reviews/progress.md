@@ -36,3 +36,11 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 - Design doc corrections found: the "today" snare and tom 3 colours in 8.1 are the old theme values, the real preset used
   `#e5322d` and `#9b5de5`; the doc's `drumbass.` key prefix differs from the existing `drum-bass.` keys (kept, new keys only);
   an IndexedDB version bump would break classic, so no new stores (storage rule 2).
+- **Preview vs classic service worker (found on the phone):** the classic SW (scope `/drum-bass/`, from the tag) answered navigations to
+  `/drum-bass/redesign/` with its precached classic index.html, so a phone with classic installed never showed the preview. Fix in
+  `preview.yml`: `scripts/patch-classic-sw.mjs` adds a `navigateFallbackDenylist` for the preview path to the classic build made from the tag.
+  Nothing on main or in the tag changed. A later push to `main` redeploys unpatched classic and breaks the preview again until the next
+  `redesign` push.
+- **Install limitation:** because the classic WebAPK scope contains `/drum-bass/redesign/`, Chrome offers no separate install for the preview (only a shortcut).
+  If a standalone preview install is needed, serve the preview outside `/drum-bass/` (a second Pages repo), or accept the shortcut.
+- Phase 1 verified on the phone over adb: Home default, 5-item nav, Kit > Tools, grey "× MISS" in both views, Ready screen. See open-tests.md.

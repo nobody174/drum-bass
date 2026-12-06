@@ -15,3 +15,9 @@
 - Backup/restore must include new `drumbass.` keys when they exist (phase 9); see `storage-rules.md`.
 - The "Learn all pads" button stays at the top of the Kit panel (also reachable from the wizard); the design wants it under Tools in phase 3/7.
 - Dock paragraph / pad row / approach pill removals belong to phase 4.
+
+## Added after the phone run
+- Decide how the preview should be installed: shortcut only (now), or a standalone app by serving it outside `/drum-bass/` (second Pages repo).
+- Lanes view: the "Kit view" button overlaps the top-right kick note (phase 4 layout).
+- Kit view: several "× MISS" labels overlap when many notes are missed at once (phase 5/6).
+- Monitor screen still uses a red "Connect MIDI" button (not Play; restyle in phase 2/3).
