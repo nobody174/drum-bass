@@ -113,6 +113,7 @@
   font-family: var(--font-body); font-size: var(--fs-small);
 }
 .ds-dialog-scrim { position: fixed; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--black) 60%, transparent); z-index: 50; }
+.ds-dialog-inline .ds-dialog { width: 100%; box-sizing: border-box; }
 .ds-dialog-scrim.ds-dialog-inline { position: static; inset: auto; background: transparent; padding: var(--sp-3) 0; z-index: auto; }
 .ds-dialog { width: min(480px, calc(100vw - 2 * var(--sp-4))); display: grid; gap: var(--sp-3); padding: var(--sp-4); background: var(--panel); border: 2px solid var(--line); border-radius: var(--r-hero); }
 .ds-dialog-body { font-family: var(--font-body); font-size: var(--fs-body); color: var(--text); }

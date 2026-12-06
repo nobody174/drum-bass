@@ -29,3 +29,10 @@ Reviewer checked the live preview in desktop Chrome. Still open from the phone:
 - [ ] Open `#/dev/components` (type it in Chrome, or add it to the shortcut URL): buttons, chips, switches, slider, rows, badges all readable at arm's length; tap each to feel the press.
 - [ ] In Stage theme open Play on a song: notes, judgement words and the grey "× MISS" still read; note any unreadable text.
 - [ ] Classic still opens untouched at /drum-bass/ and keeps its own settings.
+
+### Phase 2 phone run by Claude over adb (Note20 Ultra, Chrome 158, preview build)
+- [x] Classic (default) Settings > Look looks as before; the new Theme choice (Classic / Stage) is there.
+- [x] Stage: orange/cyan/magenta accents on a bluer black in Settings, Home, Songs, Song start, Play. Grey "× MISS" in kit view, magenta progress bar.
+- [x] Gallery at `#/dev/components` renders all states in both themes. Found two overflows in portrait (cards, then the inline dialog sample); both fixed.
+- [x] Theme put back to Classic and auto-rotate restored after the run.
+- Still yours: touch feel and readability at 70 cm, Stage Play with lanes view and real hits.
