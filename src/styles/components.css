@@ -119,7 +119,9 @@
 .ds-dialog-actions { display: flex; justify-content: flex-end; gap: var(--sp-3); }
 
 /* Gallery (hidden developer screen) */
-.ds-gallery { display: grid; gap: var(--sp-4); max-width: 880px; }
+.ds-gallery { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); max-width: 880px; }
+.ds-card { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.ds-seg { max-width: 100%; }
 .ds-gallery h1 { margin: 0; }
 .ds-gallery-grid { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; }
 .ds-gallery-note { font-family: var(--font-body); font-size: var(--fs-small); color: var(--muted); margin: 0; }
