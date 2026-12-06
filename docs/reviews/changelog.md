@@ -1,5 +1,12 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Phase 3: shell and Home
+- Stage is the default theme (Classic stays in Settings).
+- Icon rail (64 px, 14 px labels, reward marker) replaces the old nav; same five items.
+- New Home: hero Continue card (last opened song or newest), Play button, kit status chip, Songs and Kit tiles, empty state.
+- New components: LinkButton, StatusChip, Logo, HeroArt. New key `drumbass.lastSong`.
+- check:ui: `--theme classic|stage`. Tests: 527 -> 541. Findings unchanged: 98 unique, none new.
+
 ## Phase 2: foundation
 - One token module (`src/tokens`) for colours, type, spacing, radii, motion, touch sizes; CSS variables are generated from it.
 - `theme-classic` (default, identical look) and `theme-stage` (Direction A colours) switch; Settings > Appearance > Theme, key `drumbass.theme`.

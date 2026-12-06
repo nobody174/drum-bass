@@ -36,3 +36,12 @@ Reviewer checked the live preview in desktop Chrome. Still open from the phone:
 - [x] Gallery at `#/dev/components` renders all states in both themes. Found two overflows in portrait (cards, then the inline dialog sample); both fixed.
 - [x] Theme put back to Classic and auto-rotate restored after the run.
 - Still yours: touch feel and readability at 70 cm, Stage Play with lanes view and real hits.
+
+## Phase 3 (shell and Home), for the phone
+
+- [ ] Home opens first. The hero shows Continue with your last song, one Play button; tap it, it opens the song's Start screen.
+- [ ] Open a different song, go Home: Continue now shows that one.
+- [ ] Kit chip says "Kit: not connected" without the kit, and "Kit: connected" with the kit plugged in (needs the kit); tapping it opens Kit.
+- [ ] Rail: all five labels readable at arm's length, the selected item has a clear marker, every item is easy to hit with a thumb. Landscape and portrait.
+- [ ] Settings > Look > Theme: Stage default; Classic still works for Home and the rail.
+- [ ] Fresh install or cleared data: Home says "Let's get you playing" and "Add a song" goes to Songs.

@@ -6,9 +6,9 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 | # | Phase | Status |
 |---|---|---|
 | 0 | Safety and checks | **done** (accepted by the owner with limits: reviewer loaded the live preview in desktop Chrome and an 800x360 frame; not tested: PWA install, offline, touch, phone frame rate, kit) |
-| 1 | Fixes and cuts | **done** (reviewer: go; phone test run over adb on the Note20 Ultra, Chrome 158: Home default, 5-item nav, Kit > Tools by touch, grey "× MISS" in kit view and lanes, Ready screen; preview installs only as a shortcut because the classic WebAPK scope covers it) |
-| 2 | Foundation | **waiting for real-world test** (tokens, theme switch, base components, gallery at `#/dev/components`; classic look unchanged) |
-| 3 | Shell and Home | not started |
+| 1 | Fixes and cuts | **done** (accepted; phone run over adb) |
+| 2 | Foundation | **done** (reviewer: go; phone run over adb: both themes, gallery) |
+| 3 | Shell and Home | **waiting for real-world test** |
 | 4 | Play layout | not started |
 | 5 | Highway renderer | not started |
 | 6 | Kit view and Results | not started |
@@ -60,3 +60,18 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 - Classic-theme look compared with the phase 1 build at 800x360 (`scripts/png-diff.mjs`): 0.000% differing pixels on 9 of 10 screens; Monitor 0.18% (removed colour fallbacks).
 - check:ui: now parses `color(srgb ...)` (what `color-mix()` computes to) and audits `dev/components`. 98 unique findings (101 before, 3 resolved), none new.
 - Doc corrections: the design doc's 8.4 has no pressed state for the segmented control (added); test count in doc (672) was wrong, now 527.
+
+## Phase 3 notes
+
+- **Stage is now the default theme** (owner decision, after phase 2). A theme chosen in Settings is kept; Classic stays one tap away
+  (Settings > Look > Theme). This differs from the phase 3 prompt text ("keep classic as default"); the owner's later message wins.
+- Rail: `src/components/NavRail.tsx`, styles in `src/styles/shell.css`. 64 px wide in landscape, labels 14 px sentence case, selected item has a 3 px
+  `--reward` marker, pressed uses `--panel-2`, focus is the cyan ring. Same markup is the bottom bar in portrait. Scratch/noise on the rail only under `.theme-classic`.
+- Home: `HomeView` (presentational), `Home` (loads songs and MIDI state), `src/home/homeModel.ts` (pure: Continue target, kit chip, last-song key).
+  Hero is a tier-3 surface (gradient, SVG stage lights and cymbal rings, angled corner cut, no raster art, no animation). One 56 px Play button.
+  Empty state: "Let's get you playing" with "Add a song" to Songs. Kit status chip links to Kit and says the state in words.
+- New storage key `drumbass.lastSong` (written when a song's Start screen opens). Classic never reads it. No other storage change.
+- New components: LinkButton, StatusChip, Logo, HeroArt (gallery shows them).
+- Design doc corrections: a 56 px rail cannot hold a 14 px "PROGRESS" label (about 62 px); using 64 px and sentence case. Home's "Practice a part", "Goals"
+  and the streak chip need later phases (curriculum, tiers, Progress), so they are not built as dead buttons.
+- Not touched: Play, judge, transport, calibration, MIDI input.

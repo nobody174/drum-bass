@@ -27,3 +27,10 @@
 - Existing screens still use the old classes (`.btn`, `.seg`, `set-switch`); migrate them to `src/components` while building phases 3 to 9, then delete the old rules.
 - `kitView.ts` still uses `shadowBlur` and a radial gradient (phase 6); `ui/kit/draw.ts` (kit editor) too.
 - The gallery has no automated visual test; the stage theme is covered by unit contrast tests only, check:ui audits the default theme.
+
+## Added in phase 3
+- Home: streak chip (phase 9), "Practice a part" and goals strip (phases 8 and 9 / curriculum), first-run journey button (phase 7).
+- Hero art is gradient and SVG only; owner-generated key art (`home-hero.webp`) is optional later.
+- The hero's corner cut clips its border at the cut; draw a diagonal edge in phase 10 if it bothers.
+- Portrait "rotate your phone" card (design 8.7) is not built; the rail becomes a bottom bar instead.
+- Rail labels are sentence case Oswald (the old nav was uppercase).
