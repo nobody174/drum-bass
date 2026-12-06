@@ -45,3 +45,14 @@ Reviewer checked the live preview in desktop Chrome. Still open from the phone:
 - [ ] Rail: all five labels readable at arm's length, the selected item has a clear marker, every item is easy to hit with a thumb. Landscape and portrait.
 - [ ] Settings > Look > Theme: Stage default; Classic still works for Home and the rail.
 - [ ] Fresh install or cleared data: Home says "Let's get you playing" and "Add a song" goes to Songs.
+
+## Phase 4 (Play layout), for the phone
+
+Claude ran the layout checks over adb on the Note20 Ultra (Stage theme): READY overlay, count-in, running lanes with grey MISS, kit view with MISS, practice drawer in both views.
+Screenshots: `docs/img/redesign/phone-p4-*.png`. Still yours:
+- [ ] Play a real groove with the sticks: combo (left) and score (right) readable at 70 cm without looking for them; PERFECT / MISS words readable.
+- [ ] Practice drawer while playing: speed, set A and B by touch, drag a handle, close it with the X. Nothing jumps or restarts the song.
+- [ ] Kit connected (needs the kit): pad row disappears, the playfield uses the full height; unplug the cable mid-song: Play pauses and the card appears; pads return.
+- [ ] Pause, Resume, Restart, wait mode (the "Hit:" prompt is now a panel, not a coloured bar), Kit view <-> Lanes switch.
+- [ ] Anything that feels slower or later than before (timing code is unchanged; judge by feel).
+- [ ] Portrait: Play is still usable (not a design target).

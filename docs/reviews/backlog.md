@@ -34,3 +34,12 @@
 - The hero's corner cut clips its border at the cut; draw a diagonal edge in phase 10 if it bothers.
 - Portrait "rotate your phone" card (design 8.7) is not built; the rail becomes a bottom bar instead.
 - Rail labels are sentence case Oswald (the old nav was uppercase).
+
+## Added in phase 4
+- Practice drawer is not a full focus trap (focus on open, Escape, close button only).
+- Drawer content below the loop controls (pieces, approach) needs a scroll at 360 px height; consider two columns.
+- Kit view: several "× MISS" labels at 36 px still overlap when many notes are missed together (phase 5/6).
+- Grade "F" shows at 0 score after the first miss; consider showing the grade only after 8 resolved notes.
+- Pad row cannot be forced on while a kit is connected (only after a disconnect); add a toggle if wanted.
+- Results screen still uses the old classes and colours (phase 6).
+- The pad row and Results/PrePlay still read `--accent*` tokens (orange in Stage); only Play's own UI was moved off orange.

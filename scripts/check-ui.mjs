@@ -174,7 +174,7 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream"] });
   const findings = [], infos = [], shots = [];
-  let perf = null, share = null, songId = null;
+  let perf = null, share = null, songId = null, kitShare = null;
 
   try {
     // 1. import the demo song once; its IndexedDB lives in this context only, so keep one context for the whole run.
@@ -239,6 +239,40 @@ async function main() {
       const file = `${LABEL}-play-running-800x360.png`;
       await page.screenshot({ path: path.join(OUT, file) });
       shots.push(file);
+
+      // 4. real kit connected (mocked Web MIDI): the pad row is hidden, the share rises; unplugging pauses with a card and brings the pads back.
+      await page.addInitScript(() => {
+        if (!sessionStorage.getItem("__mockkit")) return;
+        const input = { id: "mock-kit", name: "Mock Kit", manufacturer: "Test", state: "connected", type: "input", onmidimessage: null };
+        const access = { inputs: new Map([["mock-kit", input]]), outputs: new Map(), onstatechange: null };
+        window.__mockKit = { input, access };
+        navigator.requestMIDIAccess = async () => access;
+        const q = navigator.permissions.query.bind(navigator.permissions);
+        navigator.permissions.query = (d) => (d && d.name === "midi" ? Promise.resolve({ state: "granted" }) : q(d));
+      });
+      await page.evaluate(() => sessionStorage.setItem("__mockkit", "1"));
+      await page.goto(`${origin}#/play/${encodeURIComponent(songId)}`);
+      await page.reload();
+      await page.getByRole("button", { name: /tap to play/i }).waitFor({ timeout: 15000 });
+      const padsWhileKit = await page.locator(".pl-pads").count();
+      const shareKit = await page.evaluate(() => { const c = document.querySelector(".play canvas").getBoundingClientRect(); return (c.width * c.height) / (innerWidth * innerHeight); });
+      kitShare = shareKit;
+      if (padsWhileKit !== 0) findings.push({ route: "play", viewport: "800x360", kind: "pads-with-kit", sel: ".pl-pads", detail: "pad row visible while a kit is connected" });
+      await page.screenshot({ path: path.join(OUT, `${LABEL}-play-kit-ready-800x360.png`) });
+      shots.push(`${LABEL}-play-kit-ready-800x360.png`);
+      await page.getByRole("button", { name: /tap to play/i }).click();
+      await page.waitForTimeout(5500);
+      await page.evaluate(() => { window.__mockKit.input.state = "disconnected"; window.__mockKit.access.onstatechange?.({}); });
+      await page.waitForTimeout(500);
+      const card = await page.locator(".pl-card").count();
+      const padsAfter = await page.locator(".pl-pads").count();
+      if (card !== 1 || padsAfter !== 1) findings.push({ route: "play", viewport: "800x360", kind: "kit-lost", sel: ".pl-card", detail: `card=${card} pads=${padsAfter}` });
+      await page.screenshot({ path: path.join(OUT, `${LABEL}-play-kit-lost-800x360.png`) });
+      shots.push(`${LABEL}-play-kit-lost-800x360.png`);
+      await page.getByRole("button", { name: /use on-screen pads/i }).click();
+      await page.waitForTimeout(300);
+      if ((await page.locator(".pl-pads").count()) !== 1) findings.push({ route: "play", viewport: "800x360", kind: "kit-lost", sel: ".pl-pads", detail: "pad row did not come back after choosing on-screen pads" });
+      await page.evaluate(() => sessionStorage.removeItem("__mockkit"));
     }
   } finally {
     await browser.close();
@@ -247,7 +281,7 @@ async function main() {
 
   findings.push(...scanBanned());
   const keys = [...new Set(findings.map(keyOf))].sort();
-  const result = { label: LABEL, base: BASE, date: new Date().toISOString().slice(0, 10), findingKeys: keys, findingCount: findings.length, playfieldShare: share, perf, infos: infos.slice(0, 50) };
+  const result = { label: LABEL, base: BASE, date: new Date().toISOString().slice(0, 10), findingKeys: keys, findingCount: findings.length, playfieldShare: share, playfieldShareWithKit: kitShare, perf, infos: infos.slice(0, 50) };
 
 
   fs.mkdirSync(path.dirname(BASELINE_FILE), { recursive: true });
@@ -274,6 +308,7 @@ async function main() {
   console.log(`\ncheck:ui [${LABEL}] base ${BASE}`);
   console.log(`  findings: ${findings.length} (${keys.length} unique)${base ? `, new vs baseline: ${added.length}, resolved: ${gone.length}` : " (no baseline yet)"}`);
   console.log(`  playfield share @800x360: ${share === null ? "n/a" : (share * 100).toFixed(1) + "%"}`);
+  console.log(`  playfield share with kit connected: ${kitShare === null ? "n/a" : (kitShare * 100).toFixed(1) + "%"}`);
   if (perf) console.log(`  frames: p50 ${perf.p50.toFixed(1)} ms, p95 ${perf.p95.toFixed(1)} ms, max ${perf.max.toFixed(1)} ms, long tasks ${perf.longTasks} (longest ${perf.longestTask.toFixed(0)} ms), ${perf.frames} frames, ${perf.cpuThrottle}x CPU throttle`);
   console.log(`  screenshots: ${shots.length} in ${path.relative(ROOT, OUT)}`);
   for (const k of added) console.log(`  NEW  ${k}`);

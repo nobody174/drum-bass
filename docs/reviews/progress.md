@@ -8,8 +8,8 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 | 0 | Safety and checks | **done** (accepted by the owner with limits: reviewer loaded the live preview in desktop Chrome and an 800x360 frame; not tested: PWA install, offline, touch, phone frame rate, kit) |
 | 1 | Fixes and cuts | **done** (accepted; phone run over adb) |
 | 2 | Foundation | **done** (reviewer: go; phone run over adb: both themes, gallery) |
-| 3 | Shell and Home | **waiting for real-world test** |
-| 4 | Play layout | not started |
+| 3 | Shell and Home | **done** (reviewer: go; phone: Home renders in landscape over adb; rail thumb reach still to judge by hand) |
+| 4 | Play layout | **waiting for real-world test** |
 | 5 | Highway renderer | not started |
 | 6 | Kit view and Results | not started |
 | 7 | First-run journey | not started |
@@ -75,3 +75,24 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 - Design doc corrections: a 56 px rail cannot hold a 14 px "PROGRESS" label (about 62 px); using 64 px and sentence case. Home's "Practice a part", "Goals"
   and the streak chip need later phases (curriculum, tiers, Progress), so they are not built as dead buttons.
 - Not touched: Play, judge, transport, calibration, MIDI input.
+
+## Phase 4 notes
+
+- **Layout:** Play is full-bleed. `.shell-main.bleed` removes the padding, the canvas fills `.pl-field`, the dock and the old buttons are gone.
+  Playfield share is 86.7% at 800x360 with the pad row visible (48 px row) and 100% with a real kit connected.
+- **Gutter HUD** (`ui/play/PlayHud.tsx`, 120 px gutters over the canvas edges, token `--gutter`): combo left (56 px), score and grade so far right (40 and 36 px),
+  Pause, Kit view / Lanes and Practice buttons (48 px). Numbers are written to text nodes from one RAF loop, so a hit never re-renders Play; score is polled at 10 Hz.
+- **Renderers** take a `gutter` option and share `render/playfield.ts` (`laneBox`), so the phase 5 highway can replace the lanes renderer without touching the HUD.
+  The combo is no longer drawn on the canvas. Judgement text is 36 px (token) with a dark outline. Count-in digits are larger (up to 120 px).
+- **Practice drawer** (`ui/play/PracticeDock.tsx`): slides in from the left, 320 px, over the playfield; speed, presets, A-B loop with handles, Set A/B/Clear,
+  show/hide pieces and (kit view) approach time. Mounted only while open; Escape and the X close it. Same handlers and behaviour as the old dock.
+- **Pad row:** shown only without a connected MIDI input (`kitChip` state), or after "Use on-screen pads". Keyboard virtual input is unchanged.
+- **Disconnect card:** if a connected kit drops during a run, Play pauses and shows "Kit disconnected" (pads come back at once); "Use on-screen pads" dismisses it.
+  Only the connection state is read; MIDI handling is untouched. Checked with a mocked Web MIDI in `check:ui`.
+- **No orange or red UI in Play:** READY heading is text colour, the primary button is `--alive` (`ds-btn-play`), wait prompt is a panel with an `--alive` border
+  (its pulsing glow is gone), error text is plain text, progress and loop marks use `--alive` and `--loop-mark`. Drum colours stay on pads, notes and pieces.
+- **Unchanged:** judge, transport, scoring, latency, MIDI input (`git diff` over `src/game`, `src/kit`, `src/midi`, `src/audio`, `src/storage` is empty).
+  New golden test `ui/play/inputPath.test.ts` pins the recorded-input to judgement results (events, score, combo, grade).
+- No new storage keys.
+- **Design doc corrections:** 8.4 says the Primary button is `--primary` (orange) while 8.8 says no orange in Play; Play uses `--alive` for its one primary action.
+  "Drawer ... focus trapped": implemented as focus-on-open, Escape and a close button, not a full trap (see backlog).

@@ -1,5 +1,12 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Phase 4: Play layout
+- Full-bleed playfield; HUD in two gutters (combo, score and grade, Pause, view switch, Practice).
+- Practice dock became a 320 px drawer; pad row only without a connected kit; disconnect card; larger count-in; judgement text 36 px.
+- No orange or red UI in Play (READY heading, Tap to play, wait prompt, progress and loop colours).
+- Renderers share `laneBox` and a `gutter` option; combo moved from canvas to DOM.
+- check:ui: strict budget passes (share 86.7%, 100% with kit), mocked-kit scenario with disconnect card. Tests: 541 -> 547. Findings: 98 -> 89 unique, none new.
+
 ## Phase 3: shell and Home
 - Stage is the default theme (Classic stays in Settings).
 - Icon rail (64 px, 14 px labels, reward marker) replaces the old nav; same five items.
