@@ -22,6 +22,11 @@ describe("routes", () => {
     expect(navIdFor("play")).toBe("library");
     expect(navIdFor("home")).toBe("home");
   });
+  it("serves the hidden component gallery at #/dev, outside the nav", () => {
+    expect(routeIdFor("dev")).toBe("dev");
+    expect(NAV_IDS).not.toContain("dev");
+    expect(navIdFor("dev")).toBe("settings");
+  });
   it("every nav item is a real route", () => {
     for (const id of NAV_IDS) expect(routeIdFor(id)).toBe(id);
   });

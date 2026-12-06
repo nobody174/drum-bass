@@ -9,6 +9,7 @@ import PrePlay from "./ui/PrePlay";
 import Play from "./ui/Play";
 import KitEditor from "./ui/KitEditor";
 import Settings from "./ui/Settings";
+import Gallery from "./ui/Gallery";
 import { startSoundEngine } from "./audio";
 import { ROUTE_IDS, navIdFor, routeIdFor } from "./routes";
 
@@ -66,6 +67,8 @@ function Screen({ route }: { route: Route }): ComponentChildren {
       return <OnScreenPads />;
     case "monitor":
       return <MidiMonitor />;
+    case "dev":
+      return <Gallery />;
     case "settings":
       return <Settings />;
   }
