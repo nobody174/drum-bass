@@ -56,3 +56,15 @@ Per route text-size findings: default 12, kit 24, library 15, monitor 15, pads 1
 - Contrast ignores gradients and images, so tokens must still be checked by hand where text sits on art.
 - The portrait card is not designed yet (phase 3/4); portrait findings are informational.
 - No real MIDI input is exercised; the input-to-flash path is not measured here (needs the kit or the virtual input on the phone).
+
+## Phase 1 numbers (ratcheted baseline)
+
+| Metric | Classic | After phase 1 |
+|---|---|---|
+| Unit tests | 494 | 512 passed, 0 failed |
+| Findings (unique keys) | 131 | 101 (0 new, 30 resolved) |
+| Playfield share, Play @800x360 | 63.7% | 63.7% (layout is phase 4) |
+| Frame p95, 4x throttle | 16.8 ms | 16.8 ms, 0 long tasks |
+
+`baseline-findings.json` now holds the phase 1 findings, so later phases cannot bring the resolved ones back.
+The classic numbers stay in `check-classic.json`. New routes since phase 1: Home (default) and Progress.

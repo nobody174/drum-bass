@@ -5,3 +5,13 @@
 - Measure input-to-flash latency in the check (needs a virtual input hook) so the "timing path unchanged" claim is numeric.
 - Run the check on the phone's real frame rate (remote debugging) once phase 5 lands.
 - Consider a `pull_request` check job that runs `check:ui` in CI (needs Chrome on the runner; ubuntu-latest has it).
+
+## Added in phase 1
+- Play hit line is still `#e5232b` red in `src/render/lanes.ts` (phase 4/5: hit line becomes `--reward`).
+- Combo spark uses amber `#ffb830` in lanes; review against the no-orange rule in phase 5.
+- Judgement shapes for PERFECT (star), GOOD (tick), OK (dot) come with the judgement words in phase 5; only MISS has its cross now.
+- Colour literals still live in `lanes.ts`, `kitView.ts`, `judgeStyle.ts`; move to a token module in phase 2.
+- Existing saved kit presets keep the old snare/tom 3 colours; decide in phase 6 whether to offer "apply new colours".
+- Backup/restore must include new `drumbass.` keys when they exist (phase 9); see `storage-rules.md`.
+- The "Learn all pads" button stays at the top of the Kit panel (also reachable from the wizard); the design wants it under Tools in phase 3/7.
+- Dock paragraph / pad row / approach pill removals belong to phase 4.
