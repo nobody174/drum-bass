@@ -5,7 +5,7 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 
 | # | Phase | Status |
 |---|---|---|
-| 0 | Safety and checks | **waiting for real-world test** (preview URL must open and install on the phone) |
+| 0 | Safety and checks | **blocked: preview deploy needs the owner to allow `redesign` in the github-pages environment**; then waiting for real-world test |
 | 1 | Fixes and cuts | not started |
 | 2 | Foundation | not started |
 | 3 | Shell and Home | not started |
@@ -25,3 +25,7 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 - Check script and baseline: `baseline.md`.
 - Design doc corrections found: 494 tests, not 672; a `main` push overwrites the preview; Pages only deploys from `main`
   unless the environment allows more branches.
+- First preview run (run 47647644927): build and tests green on CI, deploy job rejected because the environment only
+  allows `main`. Fix (owner): Settings > Environments > github-pages > Deployment branches > add `redesign`, or
+  `gh api -X POST repos/nobody174/drum-bass/environments/github-pages/deployment-branch-policies -f name=redesign`,
+  then `gh run rerun 47647644927 --failed`.
