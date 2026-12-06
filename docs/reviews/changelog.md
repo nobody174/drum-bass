@@ -1,5 +1,13 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Phase 2: foundation
+- One token module (`src/tokens`) for colours, type, spacing, radii, motion, touch sizes; CSS variables are generated from it.
+- `theme-classic` (default, identical look) and `theme-stage` (Direction A colours) switch; Settings > Appearance > Theme, key `drumbass.theme`.
+- All colour literals removed from CSS and canvas code; judgement colours read from the tokens; guard test added.
+- Base components with all states and the hidden gallery at `#/dev/components`.
+- check:ui reads `color-mix()` colours and audits the gallery; `scripts/png-diff.mjs` compares screenshot sets.
+- Tests: 512 -> 527. Check findings 101 -> 98 unique, none new.
+
 ## Phase 1: fixes and cuts
 - Preview workflow patches the classic service worker so it no longer captures `/drum-bass/redesign/` (found on the phone).
 - Preview identity: "Drum Bass Preview" / "DB Preview", tinted icons, title; classic build unchanged.

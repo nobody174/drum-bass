@@ -6,8 +6,8 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 | # | Phase | Status |
 |---|---|---|
 | 0 | Safety and checks | **done** (accepted by the owner with limits: reviewer loaded the live preview in desktop Chrome and an 800x360 frame; not tested: PWA install, offline, touch, phone frame rate, kit) |
-| 1 | Fixes and cuts | **waiting for real-world test** |
-| 2 | Foundation | not started |
+| 1 | Fixes and cuts | **done** (reviewer: go; phone test run over adb on the Note20 Ultra, Chrome 158: Home default, 5-item nav, Kit > Tools by touch, grey "× MISS" in kit view and lanes, Ready screen; preview installs only as a shortcut because the classic WebAPK scope covers it) |
+| 2 | Foundation | **waiting for real-world test** (tokens, theme switch, base components, gallery at `#/dev/components`; classic look unchanged) |
 | 3 | Shell and Home | not started |
 | 4 | Play layout | not started |
 | 5 | Highway renderer | not started |
@@ -44,3 +44,19 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 - **Install limitation:** because the classic WebAPK scope contains `/drum-bass/redesign/`, Chrome offers no separate install for the preview (only a shortcut).
   If a standalone preview install is needed, serve the preview outside `/drum-bass/` (a second Pages repo), or accept the shortcut.
 - Phase 1 verified on the phone over adb: Home default, 5-item nav, Kit > Tools, grey "× MISS" in both views, Ready screen. See open-tests.md.
+
+## Phase 2 notes
+
+- Tokens live in `src/tokens/tokens.ts` (colours per theme, drum colours, judgement colours, type scale, spacing, radii, motion, touch sizes).
+  `applyTheme()` (called in `main.tsx`) injects the CSS variables and sets `theme-classic` or `theme-stage` on `<html>`. Default is **classic**,
+  whose values are exactly the old CSS values. Choice is stored under the new key `drumbass.theme` (classic never reads it).
+- No colour literals remain in CSS, `src/render`, `ui/kit/draw.ts` or the components; `src/tokens/tokens.test.ts` enforces it. Allowed exceptions:
+  the colour-blind palette and saved/default kit preset colours (`kit/model.ts`, `kit/migrate.ts`, `storage/backup.ts`), which must keep stored values.
+- `judgeStyle.ts` reads `JUDGE_TOKENS`. Canvas renderers read `colors()` once per renderer (a theme change applies the next time Play or Kit view opens).
+- Base components in `src/components/` with `src/styles/components.css` (classes `ds-*`): Button (primary, secondary, ghost, danger), IconButton, Chip,
+  Segmented, Switch, Slider, Card, Stat, ListRow, Badge, ProgressBar, Toast, Dialog. Gallery: `#/dev/components` (not in the nav; also a Theme switch).
+- Existing screens still use their old classes; they switch colours with the theme because they read the tokens. Phase 3+ moves them to the components.
+- Pressed state is a 2 px move, not a scale, so the touch target stays at 48 px (check:ui caught a 46 px target with scale).
+- Classic-theme look compared with the phase 1 build at 800x360 (`scripts/png-diff.mjs`): 0.000% differing pixels on 9 of 10 screens; Monitor 0.18% (removed colour fallbacks).
+- check:ui: now parses `color(srgb ...)` (what `color-mix()` computes to) and audits `dev/components`. 98 unique findings (101 before, 3 resolved), none new.
+- Doc corrections: the design doc's 8.4 has no pressed state for the segmented control (added); test count in doc (672) was wrong, now 527.

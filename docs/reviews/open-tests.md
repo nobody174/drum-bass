@@ -21,3 +21,11 @@ Reviewer checked the live preview in desktop Chrome. Still open from the phone:
 - Found and fixed during this run: the classic service worker served the classic app for the preview URL (see progress.md, phase 1 notes).
 - Side effect of the test: the play-view setting was switched to lanes and put back to kit; no score was saved (run paused and left).
 - Still open for you: touch feel with sticks, readability at 70 cm, and the home screen with both icons.
+
+## Phase 2 (foundation), for the phone
+
+- [ ] Default look: open the preview; Home, Songs, Kit, Play, Settings look exactly like phase 1 (no colour shift, nothing missing).
+- [ ] Settings > Appearance > Theme: switch to Stage; the app turns blue/magenta accents on a bluer black. Reload; the choice is kept. Switch back to Classic.
+- [ ] Open `#/dev/components` (type it in Chrome, or add it to the shortcut URL): buttons, chips, switches, slider, rows, badges all readable at arm's length; tap each to feel the press.
+- [ ] In Stage theme open Play on a song: notes, judgement words and the grey "× MISS" still read; note any unreadable text.
+- [ ] Classic still opens untouched at /drum-bass/ and keeps its own settings.

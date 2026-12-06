@@ -1,5 +1,5 @@
 {
-  "label": "phase1",
+  "label": "latest",
   "base": "/drum-bass/",
   "date": "2026-12-06",
   "findingKeys": [
@@ -36,17 +36,14 @@
     "library|915x412|text-size|label.btn.accent|#px < #px",
     "library|915x412|text-size|span.lib-artist|#px < #px",
     "library|915x412|text-size|span.lib-chip|#px < #px",
-    "monitor|740x360|contrast|button.mm-btn.mm-primary|# < #",
     "monitor|740x360|text-size|kbd|#px < #px",
     "monitor|740x360|text-size|p.mm-muted|#px < #px",
     "monitor|740x360|text-size|small.mm-muted|#px < #px",
     "monitor|740x360|text-size|span.mm-key|#px < #px",
-    "monitor|800x360|contrast|button.mm-btn.mm-primary|# < #",
     "monitor|800x360|text-size|kbd|#px < #px",
     "monitor|800x360|text-size|p.mm-muted|#px < #px",
     "monitor|800x360|text-size|small.mm-muted|#px < #px",
     "monitor|800x360|text-size|span.mm-key|#px < #px",
-    "monitor|915x412|contrast|button.mm-btn.mm-primary|# < #",
     "monitor|915x412|text-size|kbd|#px < #px",
     "monitor|915x412|text-size|p.mm-muted|#px < #px",
     "monitor|915x412|text-size|small.mm-muted|#px < #px",
@@ -105,18 +102,9 @@
     "src/render|-|banned-api|kitView.ts|createRadialGradient x#",
     "src/render|-|banned-api|kitView.ts|shadowBlur x#"
   ],
-  "findingCount": 482,
+  "findingCount": 479,
   "playfieldShare": 0.637,
-  "perf": {
-    "frames": 1796,
-    "p50": 16.69999999999891,
-    "p95": 16.799999999999272,
-    "max": 17.30000000000109,
-    "longTasks": 0,
-    "longestTask": 0,
-    "cpuThrottle": 4,
-    "seconds": 30
-  },
+  "perf": null,
   "infos": [
     "[412x915-portrait] library: text-size label.btn.accent 13.6px < 14px",
     "[412x915-portrait] library: text-size label.btn.accent 13.6px < 14px",
@@ -169,5 +157,5 @@
     "[412x915-portrait] kit: text-size button.ke-btn 13.6px < 14px",
     "[412x915-portrait] kit: text-size p.muted.ke-small 12.5px < 14px"
   ],
-  "note": "Ratcheted after phase 1 (classic numbers: check-classic.json). New findings fail the check."
+  "note": "Findings accepted as the known baseline. New findings fail the check."
 }

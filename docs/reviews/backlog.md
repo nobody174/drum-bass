@@ -21,3 +21,9 @@
 - Lanes view: the "Kit view" button overlaps the top-right kick note (phase 4 layout).
 - Kit view: several "× MISS" labels overlap when many notes are missed at once (phase 5/6).
 - Monitor screen still uses a red "Connect MIDI" button (not Play; restyle in phase 2/3).
+
+## Added in phase 2
+- Canvas renderers read the theme when created; a theme change while Play is open applies on the next open (acceptable for a settings switch).
+- Existing screens still use the old classes (`.btn`, `.seg`, `set-switch`); migrate them to `src/components` while building phases 3 to 9, then delete the old rules.
+- `kitView.ts` still uses `shadowBlur` and a radial gradient (phase 6); `ui/kit/draw.ts` (kit editor) too.
+- The gallery has no automated visual test; the stage theme is covered by unit contrast tests only, check:ui audits the default theme.

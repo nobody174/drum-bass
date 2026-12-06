@@ -33,7 +33,7 @@ const VIEWPORTS = [
   { name: "915x412", width: 915, height: 412 },
   { name: "412x915-portrait", width: 412, height: 915, informational: true },
 ];
-const ROUTES = ["", "library", "progress", "kit", "pads", "monitor", "settings"]; // "" = default route (Home since phase 1); play is added after the demo import
+const ROUTES = ["", "library", "progress", "kit", "pads", "monitor", "settings", "dev/components"]; // "" = default route (Home since phase 1); play is added after the demo import
 
 // Budgets (design doc section 11).
 const MIN_TOUCH = 48, MIN_TEXT = 14, MIN_TEXT_PLAY = 16, MIN_CONTRAST = 4.5;
@@ -76,6 +76,11 @@ function auditPage({ minTouch, minText, minTextPlay, minContrast, isPlay }) {
   };
   const visible = (el, r, cs) => r.width > 0 && r.height > 0 && cs.visibility === "visible" && cs.display !== "none" && Number(cs.opacity) > 0.01;
   const parse = (s) => {
+    const cm = s.match(/color\(srgb ([^)]+)\)/); // color-mix() computes to color(srgb r g b / a), channels 0..1
+    if (cm) {
+      const q = cm[1].split(/[ /]+/).filter(Boolean).map(Number);
+      return { r: q[0] * 255, g: q[1] * 255, b: q[2] * 255, a: q.length > 3 ? q[3] : 1 };
+    }
     const m = s.match(/rgba?\(([^)]+)\)/);
     if (!m) return null;
     const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
