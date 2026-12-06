@@ -5,6 +5,7 @@
 }
 .shell-main { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
 .shell-main.no-scroll { overflow: hidden; padding: 8px; }
+.shell-main.bleed { padding: 0; } /* Play: the canvas is full-bleed */
 
 .stack { display: grid; gap: 12px; max-width: 640px; }
 

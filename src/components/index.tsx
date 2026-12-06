@@ -6,7 +6,7 @@ import type { ComponentChildren, JSX } from "preact";
  * Each component renders all its states (default, pressed, focus-visible, disabled, selected) in CSS.
  */
 
-export type ButtonKind = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonKind = "primary" | "secondary" | "ghost" | "danger" | "play";
 
 export function Button(props: {
   kind?: ButtonKind;

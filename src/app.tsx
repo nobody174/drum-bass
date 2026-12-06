@@ -75,7 +75,7 @@ export function App() {
   }, []);
   return (
     <div class="shell">
-      <main class={`shell-main${route.id === "pads" || route.id === "kit" || playing ? " no-scroll" : ""}`}>
+      <main class={`shell-main${route.id === "pads" || route.id === "kit" || playing ? " no-scroll" : ""}${playing ? " bleed" : ""}`}>
         <Screen route={route} />
       </main>
       {!playing && <NavRail current={navId} />}

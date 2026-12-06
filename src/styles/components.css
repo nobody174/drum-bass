@@ -14,6 +14,8 @@
   transition: transform var(--dur-press) ease-out, opacity var(--dur-press) ease-out;
 }
 .ds-btn-primary { min-height: var(--touch-primary); background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+/* Play: the one primary action inside Play uses --alive, because Play has no orange or red UI */
+.ds-btn-play { min-height: var(--touch-primary); background: var(--alive); border-color: var(--alive); color: var(--on-primary); }
 .ds-btn-secondary { background: var(--panel-2); }
 .ds-btn-ghost { background: transparent; border-color: transparent; color: var(--alive); }
 .ds-btn-danger { background: transparent; border-color: var(--danger-text); color: var(--danger-text); }

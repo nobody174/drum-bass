@@ -41,6 +41,7 @@ export default function Gallery() {
           <Button disabled>Disabled</Button>
         </div>
         <div class="ds-gallery-grid">
+          <Button kind="play">Play (Play screen)</Button>
           <Button kind="ghost">Ghost</Button>
           <Button kind="ghost" disabled>Disabled</Button>
           <Button kind="danger">Delete</Button>
