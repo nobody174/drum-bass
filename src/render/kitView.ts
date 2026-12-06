@@ -1,7 +1,7 @@
 import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
 import { JUDGE_COLOR, JUDGE_TEXT } from "./judgeStyle";
-import { colors, withAlpha } from "../tokens";
+import { TYPE_SCALE, colors, withAlpha } from "../tokens";
 import type { FlashKind, LaneNotes, PracticeView } from "./lanes";
 import {
   DEFAULT_APPROACH_SEC, DEFAULT_RINGS_PER_PIECE, RING_GRACE_SEC, clampApproach, createRingSelection, fitStage, litAmount,
@@ -188,8 +188,6 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
   let w = 0;
   let h = 0;
   let dpr = 1;
-  let combo = 0;
-  let comboPulse = 0;
   let paused = false;
   let raf = 0;
   let getTime: (() => number) | null = null;
@@ -373,7 +371,7 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     // Judgement text near each piece.
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `700 ${Math.round(Math.max(14, Math.min(26, stage.h * 0.075)))}px "Bebas Neue", Oswald, sans-serif`;
+    ctx.font = `700 ${TYPE_SCALE.judge}px "Bebas Neue", Oswald, sans-serif`;
     for (let li = 0; li < nLanes; li++) {
       const age = textAge[li]!;
       if (age >= TEXT_SEC) continue;
@@ -392,24 +390,12 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     }
     ctx.globalAlpha = 1;
 
-    // Combo (top left, clear of the stage on wide screens)
-    if (combo >= 2) {
-      const s = 1 + comboPulse * 0.25;
-      ctx.textAlign = "left";
-      ctx.fillStyle = C.combo;
-      ctx.font = `700 ${Math.round(Math.min(40, h * 0.11) * s)}px "Bebas Neue", Oswald, sans-serif`;
-      ctx.fillText(`${combo}`, 12, 30);
-      ctx.fillStyle = C.muted;
-      ctx.font = "700 11px Oswald, sans-serif";
-      ctx.fillText("COMBO", 12, 30 + Math.min(26, h * 0.075));
-      ctx.textAlign = "center";
-    }
-    comboPulse = Math.max(0, comboPulse - dt * 5);
+    // The combo number lives in the HUD gutter (ui/play/PlayHud), not on the canvas.
 
     if (t < 0 && opts.countIn) {
       ctx.fillStyle = C.text;
-      ctx.font = `700 ${Math.round(Math.min(72, h * 0.22))}px "Bebas Neue", Oswald, sans-serif`;
-      ctx.globalAlpha = 0.85;
+      ctx.font = `700 ${Math.round(Math.min(120, h * 0.34))}px "Bebas Neue", Oswald, sans-serif`;
+      ctx.globalAlpha = 0.9;
       ctx.fillText(String(countInBeatNumber(t, opts.countIn.beats, opts.countIn.beatSec)), w / 2, stage.y + stage.h * 0.45);
       ctx.globalAlpha = 1;
     }
@@ -463,9 +449,8 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
         textAge[lane] = 0;
       }
     },
-    setCombo(c) {
-      if (c > combo && !reduced) comboPulse = 1;
-      combo = c;
+    setCombo() {
+      /* the combo number is drawn by the HUD (DOM), not here */
     },
     setPaused(p) {
       paused = p;

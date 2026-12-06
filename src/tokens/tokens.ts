@@ -152,7 +152,7 @@ export const MOTION = { press: 90, flash: 120, slide: 220, reveal: 600 } as cons
 export const TOUCH = { min: 48, primary: 56 } as const;
 
 /** Layout constants in px. */
-export const LAYOUT = { rail: 64, cut: 28 } as const;
+export const LAYOUT = { rail: 64, cut: 28, gutter: 120, drawer: 320 } as const;
 
 export const FONTS = {
   head: '"Bebas Neue", "Oswald", Impact, sans-serif',
@@ -170,7 +170,7 @@ export function sharedCss(): string {
   SPACE.forEach((v, i) => out.push(decl(`sp-${i + 1}`, `${v}px`)));
   for (const [k, v] of Object.entries(RADIUS)) out.push(decl(`r-${k}`, `${v}px`));
   for (const [k, v] of Object.entries(MOTION)) out.push(decl(`dur-${k}`, `${v}ms`));
-  out.push(decl("rail", `${LAYOUT.rail}px`), decl("cut", `${LAYOUT.cut}px`));
+  out.push(decl("rail", `${LAYOUT.rail}px`), decl("cut", `${LAYOUT.cut}px`), decl("gutter", `${LAYOUT.gutter}px`), decl("drawer", `${LAYOUT.drawer}px`));
   out.push(decl("touch", `${TOUCH.min}px`), decl("touch-primary", `${TOUCH.primary}px`));
   out.push(decl("font-head", FONTS.head), decl("font-sub", FONTS.sub), decl("font-body", FONTS.body));
   return out.join(" ");

@@ -1,7 +1,8 @@
 import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
 import { JUDGE_COLOR, JUDGE_TEXT } from "./judgeStyle";
-import { colors, withAlpha } from "../tokens";
+import { TYPE_SCALE, colors, withAlpha } from "../tokens";
+import { laneBox } from "./playfield";
 
 /**
  * Canvas 2D falling-lanes renderer. It contains NO game logic: it is fed song time,
@@ -29,6 +30,8 @@ export interface LanesOptions {
   reducedMotion?: boolean;
   /** Count-in shown as beat numbers (beats..1); without it the count-in shows nothing. */
   countIn?: { beats: number; beatSec: number };
+  /** Width in px kept free on each side for the HUD gutters (see render/playfield.ts). */
+  gutter?: number;
 }
 
 /** Practice-mode hooks shared by both renderers. All of them are cheap and allocation-free. */
@@ -63,6 +66,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
   const ctx = canvas.getContext("2d", { alpha: false })!;
   const C = colors(); // theme colours, read once per renderer
   const SHADE = withAlpha(C.black, 0.55);
+  const TEXT_OUTLINE = withAlpha(C.black, 0.8);
   const lanes = opts.lanes;
   const nLanes = lanes.length;
   const { times, laneOf, state } = opts.notes;
@@ -90,12 +94,10 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
   let x0 = 0;
   let hitY = 0;
   let pxPerSec = 0;
-  let combo = 0;
   let paused = false;
   let judgeText = "";
   let judgeColor: string = C.white;
   let judgeAge = 9;
-  let comboPulse = 0;
   let raf = 0;
   let getTime: (() => number) | null = null;
   let last = 0;
@@ -113,8 +115,9 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    laneW = Math.min(150, w / Math.max(1, nLanes));
-    x0 = (w - laneW * nLanes) / 2;
+    const box = laneBox(w, nLanes, opts.gutter ?? 0);
+    laneW = box.laneW;
+    x0 = box.x0;
     hitY = h - Math.max(26, h * 0.1);
     pxPerSec = hitY / lookahead;
     ctx.textAlign = "center";
@@ -277,28 +280,24 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     if (judgeAge < 0.7 && judgeText) {
       const a = 1 - judgeAge / 0.7;
       ctx.globalAlpha = a;
+      ctx.font = `700 ${TYPE_SCALE.judge}px "Bebas Neue", Oswald, sans-serif`;
+      const jy = hitY - Math.min(90, h * 0.3) - (reduced ? 0 : judgeAge * 18);
+      ctx.lineWidth = 5;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = TEXT_OUTLINE;
+      ctx.strokeText(judgeText, w / 2, jy);
       ctx.fillStyle = judgeColor;
-      ctx.font = `700 ${Math.round(Math.min(34, h * 0.09))}px "Bebas Neue", Oswald, sans-serif`;
-      ctx.fillText(judgeText, w / 2, hitY - Math.min(90, h * 0.3) - (reduced ? 0 : judgeAge * 18));
+      ctx.fillText(judgeText, w / 2, jy);
       ctx.globalAlpha = 1;
     }
     judgeAge += dt;
-    if (combo >= 2) {
-      const s = 1 + comboPulse * 0.25;
-      ctx.fillStyle = C.combo;
-      ctx.font = `700 ${Math.round(Math.min(44, h * 0.12) * s)}px "Bebas Neue", Oswald, sans-serif`;
-      ctx.fillText(`${combo}`, w / 2, h * 0.2);
-      ctx.fillStyle = C.muted;
-      ctx.font = `700 11px Oswald, sans-serif`;
-      ctx.fillText("COMBO", w / 2, h * 0.2 + Math.min(30, h * 0.08));
-    }
-    comboPulse = Math.max(0, comboPulse - dt * 5);
+    // The combo number lives in the HUD gutter (ui/play/PlayHud), not on the canvas.
 
     // Count-in
     if (t < 0) {
       ctx.fillStyle = C.text;
-      ctx.font = `700 ${Math.round(Math.min(72, h * 0.22))}px "Bebas Neue", Oswald, sans-serif`;
-      ctx.globalAlpha = 0.85;
+      ctx.font = `700 ${Math.round(Math.min(120, h * 0.34))}px "Bebas Neue", Oswald, sans-serif`;
+      ctx.globalAlpha = 0.9;
       if (opts.countIn) ctx.fillText(String(countInBeatNumber(t, opts.countIn.beats, opts.countIn.beatSec)), w / 2, h * 0.42);
       ctx.globalAlpha = 1;
     }
@@ -352,9 +351,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
       }
     },
     setCombo(c) {
-      if (c > combo && !reduced) comboPulse = 1;
       if (c > 0 && c % 25 === 0) spark(w / 2, h * 0.2, C["spark-hot"]);
-      combo = c;
     },
     setPaused(p) {
       paused = p;
