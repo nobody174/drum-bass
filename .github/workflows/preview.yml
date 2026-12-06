@@ -37,6 +37,8 @@ jobs:
           cache-dependency-path: |
             redesign/package-lock.json
             classic/package-lock.json
+      - name: Keep the classic service worker away from the preview path
+        run: node redesign/scripts/patch-classic-sw.mjs classic/vite.config.ts
       - name: Build classic at /drum-bass/
         working-directory: classic
         run: npm ci && npm run build
