@@ -76,6 +76,14 @@ export const scaleAt = (hw: Highway, y: number): number => widthAt(hw, y) / hw.b
 /** x of a lane boundary or centre at y. `lanePos` counts lanes from the left: 0 = left edge, 0.5 = centre of lane 0. */
 export const laneX = (hw: Highway, lanePos: number, y: number): number => hw.cx + (lanePos / hw.nLanes - 0.5) * widthAt(hw, y);
 
+/**
+ * Corner points of a lane boundary from the far end to `bottomY`: far end, hit line, bottom. The boundary bends at the
+ * hit line, so drawing must go through all three (a straight far-end-to-bottom line misses the hit line).
+ */
+export function edgePoints(hw: Highway, lanePos: number, bottomY: number): [number, number][] {
+  return [hw.topY, hw.hitY, bottomY].map((y) => [laneX(hw, lanePos, y), y] as [number, number]);
+}
+
 /** Width of one lane at y. */
 export const laneWidthAt = (hw: Highway, y: number): number => widthAt(hw, y) / hw.nLanes;
 

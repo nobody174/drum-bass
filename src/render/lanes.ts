@@ -2,7 +2,7 @@ import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
 import { JUDGE_COLOR, JUDGE_SHAPE, JUDGE_WORD, type ShownJudgement } from "./judgeStyle";
 import { FONTS, MOTION, PLAYFIELD, TYPE_SCALE, colors, withAlpha } from "../tokens";
-import { bandHeight, fitScale, judgeAlpha, laneWidthAt, laneX, makeHighway, scaleAt, yAtTime, type Highway } from "./highwayGeometry";
+import { bandHeight, edgePoints, fitScale, judgeAlpha, laneWidthAt, laneX, makeHighway, scaleAt, yAtTime, type Highway } from "./highwayGeometry";
 import { glowSprite, judgeSprite, noteSprite, type Sprite } from "./sprites";
 
 /**
@@ -129,14 +129,33 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
   let loopA = -1;
   let loopB = -1;
 
-  /** Path of lane span [a, b] (lane positions) between y0 (far) and y1 (near). */
+  /**
+   * Path of lane span [a, b] (lane positions) between y0 (far) and y1 (near). The highway bends at the hit line (it
+   * narrows above it and keeps its width below), so a span crossing the hit line gets a corner there.
+   */
   function quad(g: CanvasRenderingContext2D, a: number, b: number, y0: number, y1: number): void {
+    const bend = y0 < hitY && y1 > hitY;
     g.beginPath();
     g.moveTo(laneX(hw, a, y0), y0);
     g.lineTo(laneX(hw, b, y0), y0);
+    if (bend) g.lineTo(laneX(hw, b, hitY), hitY);
     g.lineTo(laneX(hw, b, y1), y1);
     g.lineTo(laneX(hw, a, y1), y1);
+    if (bend) g.lineTo(laneX(hw, a, hitY), hitY);
     g.closePath();
+  }
+
+  /** Adds a lane boundary line (lane position `p`) from the far end to the bottom, with its corner at the hit line. */
+  function edge(g: CanvasRenderingContext2D, p: number): void {
+    const [far, hit, bottom] = edgePoints(hw, p, h);
+    g.moveTo(far![0], far![1]);
+    g.lineTo(hit![0], hit![1]);
+    g.lineTo(bottom![0], bottom![1]);
+  }
+
+  /** Note head radius for a lane at the hit line (sprites are built at this size and scaled down with depth). */
+  function noteRadius(kind: KitPiece["kind"], laneW: number): number {
+    return kind === "cymbal" ? Math.min(laneW * 0.36, 27) : Math.min(laneW * 0.32, 24);
   }
 
   function labelPx(): number {
@@ -174,20 +193,15 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     g.strokeStyle = C.track;
     g.lineWidth = 1;
     g.beginPath();
-    for (let i = 1; i < nLanes; i++) {
-      g.moveTo(laneX(hw, i, hw.topY), hw.topY);
-      g.lineTo(laneX(hw, i, h), h);
-    }
+    for (let i = 1; i < nLanes; i++) edge(g, i);
     g.stroke();
     // Neon outer edges.
     g.strokeStyle = C.alive;
     g.globalAlpha = 0.55;
     g.lineWidth = 2;
     g.beginPath();
-    g.moveTo(laneX(hw, 0, hw.topY), hw.topY);
-    g.lineTo(laneX(hw, 0, h), h);
-    g.moveTo(laneX(hw, nLanes, hw.topY), hw.topY);
-    g.lineTo(laneX(hw, nLanes, h), h);
+    edge(g, 0);
+    edge(g, nLanes);
     g.stroke();
     // Hit line glow: a few translucent bands above and below the line.
     const xl = laneX(hw, 0, hitY);
@@ -214,18 +228,9 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
 
   function buildSprites(): void {
     const laneW = hw.bottomW / nLanes;
-    noteSpr = lanes.map((l, i) => {
-      if (l.kind === "pedal") return null;
-      const cym = l.kind === "cymbal";
-      const r = cym ? Math.min(laneW * 0.36, 27) : Math.min(laneW * 0.32, 24);
-      return noteSprite(cym ? "cymbal" : "drum", r, laneColor[i]!, OUTLINE, C.white, dpr);
-    });
-    dimSpr = lanes.map((l) => {
-      if (l.kind === "pedal") return null;
-      const cym = l.kind === "cymbal";
-      const r = cym ? Math.min(laneW * 0.36, 27) : Math.min(laneW * 0.32, 24);
-      return noteSprite(cym ? "cymbal" : "drum", r, C["note-dim"], OUTLINE, C["note-dim"], dpr);
-    });
+    const shapeOf = (l: KitPiece) => (l.kind === "cymbal" ? "cymbal" : "drum");
+    noteSpr = lanes.map((l, i) => (l.kind === "pedal" ? null : noteSprite(shapeOf(l), noteRadius(l.kind, laneW), laneColor[i]!, OUTLINE, C.white, dpr)));
+    dimSpr = lanes.map((l) => (l.kind === "pedal" ? null : noteSprite(shapeOf(l), noteRadius(l.kind, laneW), C["note-dim"], OUTLINE, C["note-dim"], dpr)));
     glowSpr = noEffects ? [] : lanes.map((_, i) => glowSprite(Math.max(30, laneW * 0.6), laneColor[i]!, dpr));
     buildJudgeSprites();
   }

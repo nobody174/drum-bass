@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandHeight, fitScale, judgeAlpha, laneWidthAt, laneX, makeHighway, scaleAt, widthAt, yAtTime } from "./highwayGeometry";
+import { bandHeight, edgePoints, fitScale, judgeAlpha, laneWidthAt, laneX, makeHighway, scaleAt, widthAt, yAtTime } from "./highwayGeometry";
 import { laneBox } from "./playfield";
 import { PLAYFIELD } from "../tokens";
 
@@ -40,6 +40,19 @@ describe("highway geometry", () => {
     expect(scaleAt(hw, hw.hitY)).toBeCloseTo(1, 9);
     expect(scaleAt(hw, hw.topY)).toBeCloseTo(0.62, 9);
     expect(laneWidthAt(hw, hw.topY)).toBeLessThan(laneWidthAt(hw, hw.hitY));
+  });
+
+  it("drawn lane edges pass through the hit line where notes and the hit line are placed", () => {
+    const hw = makeHighway({ ...base, topRatio: 0.62 });
+    for (let i = 0; i <= 4; i++) {
+      const [far, hit, bottom] = edgePoints(hw, i, 360);
+      expect(hit![0]).toBeCloseTo(laneX(hw, i, hw.hitY), 9);
+      expect(far![1]).toBe(hw.topY);
+      expect(bottom![1]).toBe(360);
+      // A straight far-end-to-bottom line would miss the hit-line point for the outer edges (the old bug).
+      const straightX = far![0] + ((bottom![0] - far![0]) * (hw.hitY - far![1])) / (bottom![1] - far![1]);
+      if (i === 0) expect(Math.abs(straightX - hit![0])).toBeGreaterThan(5);
+    }
   });
 
   it("below the hit line the lanes keep the hit-line width (label band stays out of the gutters)", () => {

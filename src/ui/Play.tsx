@@ -672,6 +672,8 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
       setStuckTries(0);
       rendererRef.current?.setPaused(false);
       go("playing");
+      // A late start can land while the app is in the background: pause at once, like leaving the app mid-song.
+      if (document.visibilityState === "hidden") pause();
     };
     startingRef.current = true;
     setStarting(true);
@@ -687,7 +689,8 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
         isRunning: () => s.transport.state === "playing",
         onLateStart: enterPlaying,
       });
-      if (myTry !== startTry.current) return;
+      // A newer tap, a new run, or an earlier stuck start that has since begun playing: nothing to report.
+      if (myTry !== startTry.current || phaseRef.current !== "ready") return;
       if (outcome === "started") {
         enterPlaying();
         return;
