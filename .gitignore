@@ -11,3 +11,6 @@ docs/img/redesign/*-740x360.png
 docs/img/redesign/*-915x412.png
 docs/img/redesign/*-portrait.png
 docs/reviews/check-latest.json
+
+# Owner's original generated art (Block D): only derived files in public/art/ are committed
+docs/art-incoming/

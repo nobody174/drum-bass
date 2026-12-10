@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Drum Bass: crossed drum sticks</title>
+  <defs>
+    <!-- One stick along +x: tapered shaft with a round butt (left) and an oval tip (right). -->
+    <g id="db-stick">
+      <path d="M -190 -15 L 128 -7 L 142 -6 L 142 6 L 128 7 L -190 15 A 15 15 0 0 1 -190 -15 Z" />
+      <ellipse cx="158" cy="0" rx="24" ry="15" />
+    </g>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#16161d" />
+  <!--sticks:start-->
+  <g transform="translate(256 256) scale(1.1)" stroke-linejoin="round">
+    <g transform="rotate(-135)">
+      <use href="#db-stick" fill="none" stroke="#27e1ff" stroke-width="20" />
+      <use href="#db-stick" fill="#ff7a1a" />
+    </g>
+    <g transform="rotate(-45)">
+      <use href="#db-stick" fill="none" stroke="#16161d" stroke-width="40" />
+      <use href="#db-stick" fill="none" stroke="#27e1ff" stroke-width="20" />
+      <use href="#db-stick" fill="#ff7a1a" />
+    </g>
+  </g>
+  <!--sticks:end-->
+</svg>

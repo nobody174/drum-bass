@@ -8,6 +8,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PREVIEW = process.argv.includes('--preview');
+// Since Block D the classic icons in public/ come from public/art/icon-sticks.svg (scripts/build-art.mjs).
+// This script now only writes the tinted preview set, so it can never overwrite them.
+if (!PREVIEW) {
+  console.error('generate-icons: public/ icons are made by scripts/build-art.mjs now. Use --preview for the preview set.');
+  process.exit(1);
+}
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = PREVIEW ? join(root, 'assets', 'preview-icons') : join(root, 'public');
 const PFX = PREVIEW ? 'preview-' : '';

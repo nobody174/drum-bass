@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="480" height="240">
+  <title>An empty stage: a drum kit waiting for songs</title>
+  <!-- Hand-made outline art for the "No songs yet" state. Stroke only, Stage Lights colours. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- floor glow lines -->
+    <path d="M60 214 H420" stroke="#3a3a4a" stroke-width="3" />
+    <path d="M130 226 H350" stroke="#27e1ff" stroke-width="3" opacity="0.7" />
+    <!-- kick drum -->
+    <circle cx="240" cy="150" r="58" stroke="#9a98a6" stroke-width="4" />
+    <circle cx="240" cy="150" r="40" stroke="#ff7a1a" stroke-width="3" opacity="0.8" />
+    <path d="M206 206 L196 214 M274 206 L284 214" stroke="#9a98a6" stroke-width="4" />
+    <!-- toms -->
+    <ellipse cx="200" cy="84" rx="30" ry="12" stroke="#9a98a6" stroke-width="4" />
+    <path d="M170 84 V104 Q200 118 230 104 V84" stroke="#9a98a6" stroke-width="4" />
+    <ellipse cx="282" cy="84" rx="30" ry="12" stroke="#9a98a6" stroke-width="4" />
+    <path d="M252 84 V104 Q282 118 312 104 V84" stroke="#9a98a6" stroke-width="4" />
+    <!-- snare and floor tom -->
+    <ellipse cx="128" cy="148" rx="34" ry="12" stroke="#9a98a6" stroke-width="4" />
+    <path d="M94 148 V166 Q128 180 162 166 V148 M108 176 L98 214 M148 176 L158 214" stroke="#9a98a6" stroke-width="4" />
+    <ellipse cx="354" cy="146" rx="36" ry="13" stroke="#9a98a6" stroke-width="4" />
+    <path d="M318 146 V184 Q354 198 390 184 V146 M326 190 L322 214 M382 190 L386 214" stroke="#9a98a6" stroke-width="4" />
+    <!-- cymbals on stands -->
+    <path d="M70 56 L140 46" stroke="#27e1ff" stroke-width="5" />
+    <path d="M105 52 L112 214" stroke="#3a3a4a" stroke-width="3" />
+    <path d="M340 40 L420 52" stroke="#27e1ff" stroke-width="5" />
+    <path d="M380 46 L372 214" stroke="#3a3a4a" stroke-width="3" />
+    <!-- a note waiting above the kit -->
+    <path d="M232 44 V12 L262 6 V36" stroke="#ff3fa4" stroke-width="4" />
+    <circle cx="225" cy="44" r="8" stroke="#ff3fa4" stroke-width="4" />
+    <circle cx="255" cy="38" r="8" stroke="#ff3fa4" stroke-width="4" />
+  </g>
+</svg>

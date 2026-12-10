@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 160" width="600" height="160">
+  <title>DRUM·BASS</title>
+  <!-- Hand-made wordmark: the crossed sticks from icon-sticks.svg plus the name in Bebas Neue (OFL).
+       The app draws this inline (src/components/Logo.tsx) so the web font is used; as a file the text
+       falls back to Oswald or Impact when Bebas Neue is not installed. -->
+  <defs>
+    <g id="db-stick">
+      <path d="M -190 -15 L 128 -7 L 142 -6 L 142 6 L 128 7 L -190 15 A 15 15 0 0 1 -190 -15 Z" />
+      <ellipse cx="158" cy="0" rx="24" ry="15" />
+    </g>
+  </defs>
+  <g transform="translate(80 80) scale(0.34)" stroke-linejoin="round">
+    <g transform="rotate(-135)">
+      <use href="#db-stick" fill="none" stroke="#27e1ff" stroke-width="22" />
+      <use href="#db-stick" fill="#ff7a1a" />
+    </g>
+    <g transform="rotate(-45)">
+      <use href="#db-stick" fill="none" stroke="#0b0b10" stroke-width="44" />
+      <use href="#db-stick" fill="none" stroke="#27e1ff" stroke-width="22" />
+      <use href="#db-stick" fill="#ff7a1a" />
+    </g>
+  </g>
+  <text x="168" y="118" font-family="'Bebas Neue', Oswald, Impact, sans-serif" font-size="112" letter-spacing="4" fill="#f3f1ea">DRUM<tspan fill="#ff7a1a">·</tspan>BASS</text>
+</svg>
