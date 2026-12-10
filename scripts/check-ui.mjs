@@ -4,7 +4,7 @@
 //   npm run check:ui -- --update-baseline              write the current findings as the new baseline
 //   npm run check:ui -- --no-perf                      skip the 30 s frame-time run
 //   npm run check:ui -- --strict                       budgets are absolute (use from phase 4 on)
-//   options: --base /drum-bass/redesign/  --perf-seconds 30  --out docs/img/redesign  --label phase0  --theme classic|stage
+//   options: --base /drum-bass/redesign/  --perf-seconds 30  --out docs/img/redesign  --label phase0  --theme classic|stage  --lanes highway|flat
 //
 // Exit code 1 when a finding is not in the baseline ("no new findings"), when a hard perf budget
 // is missed, or when the browser run itself fails. Serves ./dist itself; needs a local Chrome or Edge
@@ -24,6 +24,7 @@ const BASE = opt("base", "/drum-bass/");
 const OUT = path.resolve(ROOT, opt("out", "docs/img/redesign"));
 const LABEL = opt("label", "latest");
 const THEME = opt("theme", ""); // "classic" or "stage"; empty = the app default
+const LANES = opt("lanes", ""); // "highway" or "flat" (drumbass.playLook); empty = the app default (highway)
 const PERF_SECONDS = Number(opt("perf-seconds", "30"));
 const BASELINE_FILE = path.join(ROOT, "docs/reviews/baseline-findings.json");
 const DIST = path.join(ROOT, "dist");
@@ -180,6 +181,7 @@ async function main() {
     // 1. import the demo song once; its IndexedDB lives in this context only, so keep one context for the whole run.
     const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 800, height: 360 }, hasTouch: true, isMobile: false });
     if (THEME) await ctx.addInitScript((t) => localStorage.setItem("drumbass.theme", t), THEME);
+    if (LANES) await ctx.addInitScript((l) => localStorage.setItem("drumbass.playLook", JSON.stringify({ lanes: l, reducedEffects: false })), LANES);
     const page = await ctx.newPage();
     page.on("pageerror", (e) => findings.push({ route: "console", viewport: "-", kind: "page-error", sel: "window", detail: String(e.message).slice(0, 120) }));
     await page.goto(`${origin}#/library`);
@@ -273,6 +275,31 @@ async function main() {
       await page.waitForTimeout(300);
       if ((await page.locator(".pl-pads").count()) !== 1) findings.push({ route: "play", viewport: "800x360", kind: "kit-lost", sel: ".pl-pads", detail: "pad row did not come back after choosing on-screen pads" });
       await page.evaluate(() => sessionStorage.removeItem("__mockkit"));
+
+      // 5. audio that never starts (the "Tap to play did nothing" bug): resume() never answers. The Ready screen must
+      //    say so and offer a retry, and after the second stuck try a reload.
+      await page.addInitScript(() => {
+        if (!sessionStorage.getItem("__stuckaudio")) return;
+        const P = (window.AudioContext || window.webkitAudioContext).prototype;
+        Object.defineProperty(P, "state", { get() { return "suspended"; }, configurable: true });
+        P.resume = () => new Promise(() => {});
+      });
+      await page.evaluate(() => sessionStorage.setItem("__stuckaudio", "1"));
+      await page.goto(`${origin}#/play/${encodeURIComponent(songId)}`);
+      await page.reload();
+      await page.getByRole("button", { name: /tap to play/i }).click({ timeout: 15000 });
+      await page.waitForTimeout(3600);
+      const retry = page.getByRole("button", { name: /tap to try again/i });
+      if ((await retry.count()) !== 1) {
+        findings.push({ route: "play", viewport: "800x360", kind: "audio-stuck", sel: ".pl-overlay", detail: "no retry offered after a start that never began" });
+      } else {
+        await retry.click();
+        await page.waitForTimeout(3600);
+        if ((await page.getByRole("button", { name: /^reload$/i }).count()) !== 1) findings.push({ route: "play", viewport: "800x360", kind: "audio-stuck", sel: ".pl-overlay", detail: "no reload offered after two stuck starts" });
+      }
+      await page.screenshot({ path: path.join(OUT, `${LABEL}-play-audio-stuck-800x360.png`) });
+      shots.push(`${LABEL}-play-audio-stuck-800x360.png`);
+      await page.evaluate(() => sessionStorage.removeItem("__stuckaudio"));
     }
   } finally {
     await browser.close();
