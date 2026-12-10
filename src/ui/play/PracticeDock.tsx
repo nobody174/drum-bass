@@ -27,12 +27,25 @@ export interface PracticeDockProps {
   hidden: ReadonlySet<PieceId>;
   onToggleHidden: (piece: PieceId) => void;
   wait: boolean;
+  /** Closes the drawer (the HUD button, the close button and Escape all call this). */
+  onClose: () => void;
+  /** Kit view only: ring approach time controls. */
+  approach?: { sec: number; min: number; max: number; onNudge: (dir: 1 | -1) => void };
 }
 
 type Drag = { which: "a" | "b"; a: number; b: number; startX: number; moved: boolean; origA: number; origB: number | null };
 
+/** Practice drawer: slides in from the left, 320 px, over the playfield. Mounted only while open. */
 export function PracticeDock(p: PracticeDockProps) {
-  const [open, setOpen] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") p.onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
   const [dragState, setDragState] = useState<Drag | null>(null);
   // Handlers read the ref: a quick tap fires pointerdown and pointerup before Preact re-renders.
   const dragRef = useRef<Drag | null>(null);
@@ -141,48 +154,26 @@ export function PracticeDock(p: PracticeDockProps) {
   );
 
   return (
-    <div class="pl-dock" role="group" aria-label="Practice controls">
-      {open && (
-        <div class="pl-drawer">
-          <div class="pl-row">
-            <span class="pl-lbl">Speed</span>
-            {RATE_PRESETS.map((r) => (
-              <button key={r} class="pl-chipbtn" aria-pressed={Math.abs(p.rate - r) < 0.001} onClick={() => p.onRate(r)}>{rateLabel(r)}</button>
-            ))}
-            <span class="pl-lbl pl-gap">Loop</span>
-            <button class="pl-chipbtn" onClick={p.onSetA}>Set A here</button>
-            <button class="pl-chipbtn" onClick={p.onSetB} disabled={p.loopA === null}>Set B here</button>
-            <button class="pl-chipbtn" onClick={p.onClearLoop} disabled={p.loopA === null && p.loopB === null}>Clear</button>
-          </div>
-          {p.rateNote && <div class="pl-note" role="status">{p.rateNote}</div>}
-          <div class="pl-row" role="group" aria-label="Show or hide pieces">
-            <span class="pl-lbl">Pieces</span>
-            {p.lanes.map((l) => {
-              const off = p.hidden.has(l.id);
-              return (
-                <button
-                  key={l.id}
-                  class={`pl-piece${off ? " off" : ""}`}
-                  style={{ "--c": l.color } as Record<string, string>}
-                  aria-pressed={!off}
-                  aria-label={`${pieceName(l.id)}: ${off ? "hidden" : "shown"}`}
-                  onClick={() => p.onToggleHidden(l.id)}
-                >
-                  {pieceName(l.id)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-      <div class="pl-dockrow">
-        <div class="pl-speed" role="group" aria-label="Playback speed">
-          <button aria-label="Slower" disabled={shown <= MIN_RATE + 0.001} onClick={() => p.onStepRate(-1)}>-</button>
-          <button class={busy ? "pl-speedval busy" : "pl-speedval"} aria-label={busy ? `Rendering speed ${rateLabel(shown)}` : `Speed ${rateLabel(p.rate)}. Tap for presets`} aria-busy={busy} aria-expanded={open} onClick={() => setOpen(!open)}>
-            {rateLabel(shown)}{busy && <small>Rendering...</small>}
-          </button>
-          <button aria-label="Faster" disabled={shown >= MAX_RATE - 0.001} onClick={() => p.onStepRate(1)}>+</button>
-        </div>
+    <div class="pl-drawer" role="dialog" aria-label="Practice">
+      <div class="pl-drawer-head">
+        <h2>Practice{p.wait ? " (wait mode)" : ""}</h2>
+        <button ref={closeRef} class="pl-close" aria-label="Close practice" onClick={p.onClose}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <div class="pl-row pl-speed" role="group" aria-label="Playback speed">
+        <button aria-label="Slower" disabled={shown <= MIN_RATE + 0.001} onClick={() => p.onStepRate(-1)}>-</button>
+        <span class={busy ? "pl-speedval busy" : "pl-speedval"} aria-live="polite" aria-busy={busy}>
+          {rateLabel(shown)}{busy && <small>Rendering...</small>}
+        </span>
+        <button aria-label="Faster" disabled={shown >= MAX_RATE - 0.001} onClick={() => p.onStepRate(1)}>+</button>
+        {RATE_PRESETS.map((r) => (
+          <button key={r} class="pl-chipbtn" aria-pressed={Math.abs(p.rate - r) < 0.001} onClick={() => p.onRate(r)}>{rateLabel(r)}</button>
+        ))}
+      </div>
+      {p.rateNote && <div class="pl-note" role="status">{p.rateNote}</div>}
+      <div class="pl-sec">
+        <span class="pl-lbl">Loop A-B</span>
         <div class="pl-barwrap">
           <div class="pl-bar" ref={trackRef}>
             <div class="pl-bar-fill" ref={fillRef} />
@@ -192,10 +183,42 @@ export function PracticeDock(p: PracticeDockProps) {
           {a !== null && handle("a", a)}
           {a !== null && b !== null && (drag ? drag.origB !== null : p.loopB !== null) && handle("b", b)}
         </div>
-        <button class="pl-prac" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {p.wait ? "Wait + " : ""}Practice
-        </button>
+        <div class="pl-row">
+          <button class="pl-chipbtn" onClick={p.onSetA}>Set A</button>
+          <button class="pl-chipbtn" onClick={p.onSetB} disabled={p.loopA === null}>Set B</button>
+          <button class="pl-chipbtn" onClick={p.onClearLoop} disabled={p.loopA === null && p.loopB === null}>Clear</button>
+        </div>
       </div>
+      <div class="pl-sec" role="group" aria-label="Show or hide pieces">
+        <span class="pl-lbl">Pieces</span>
+        <div class="pl-row">
+          {p.lanes.map((l) => {
+            const off = p.hidden.has(l.id);
+            return (
+              <button
+                key={l.id}
+                class={`pl-piece${off ? " off" : ""}`}
+                style={{ "--c": l.color } as Record<string, string>}
+                aria-pressed={!off}
+                aria-label={`${pieceName(l.id)}: ${off ? "hidden" : "shown"}`}
+                onClick={() => p.onToggleHidden(l.id)}
+              >
+                {pieceName(l.id)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {p.approach && (
+        <div class="pl-sec" role="group" aria-label="Ring approach time">
+          <span class="pl-lbl">Approach</span>
+          <div class="pl-row pl-speed">
+            <button aria-label="Shorter approach time" disabled={p.approach.sec <= p.approach.min + 0.01} onClick={() => p.approach!.onNudge(-1)}>-</button>
+            <span class="pl-speedval">{p.approach.sec.toFixed(1)} s</span>
+            <button aria-label="Longer approach time" disabled={p.approach.sec >= p.approach.max - 0.01} onClick={() => p.approach!.onNudge(1)}>+</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

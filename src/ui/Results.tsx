@@ -1,8 +1,10 @@
 import { useEffect, useState } from "preact/hooks";
+import { colors } from "../tokens";
 import type { KitPiece } from "../kit/types";
 import type { JudgeSummary } from "../game/judge";
 import type { Difficulty } from "../chart/types";
 import { songStore } from "../storage/songs";
+import { JUDGE_COLOR } from "../render/judgeStyle";
 import { pieceName } from "./play/params";
 import { rateLabel } from "./play/practice";
 import type { PracticeInfo } from "./Play";
@@ -54,7 +56,7 @@ export default function Results({ summary: s, songId, prevBest, difficulty, rank
   }, [s.score, prevBest, songId, difficulty, ranked]);
 
   const maxBin = Math.max(1, ...s.histogram.bins);
-  const color = (id: string) => lanes.find((l) => l.id === id)?.color ?? "#ff7a1a";
+  const color = (id: string) => lanes.find((l) => l.id === id)?.color ?? colors().primary;
   const half = s.histogram.bins.length / 2;
 
   return (
@@ -79,10 +81,10 @@ export default function Results({ summary: s, songId, prevBest, difficulty, rank
           </div>
         </div>
         <div class="rs-counts">
-          <div><b style={{ color: "#ffe066" }}>{s.perfect}</b><span>Perfect</span></div>
-          <div><b style={{ color: "#7dd87d" }}>{s.good}</b><span>Good</span></div>
-          <div><b style={{ color: "#6ab0ff" }}>{s.ok}</b><span>OK</span></div>
-          <div><b style={{ color: "#ff4d4d" }}>{s.miss}</b><span>Miss</span></div>
+          <div><b style={{ color: JUDGE_COLOR.perfect }}>{s.perfect}</b><span>Perfect</span></div>
+          <div><b style={{ color: JUDGE_COLOR.good }}>{s.good}</b><span>Good</span></div>
+          <div><b style={{ color: JUDGE_COLOR.ok }}>{s.ok}</b><span>OK</span></div>
+          <div><b style={{ color: JUDGE_COLOR.miss }}>{s.miss}</b><span>Miss</span></div>
         </div>
         <p class="pp-note" style={{ marginTop: 8 }}>
           {s.mode === "wait"

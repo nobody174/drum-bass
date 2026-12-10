@@ -1,0 +1,58 @@
+# Open real-world tests
+
+Tick a line when tested and note the result; the first line of the next phase prompt carries the summary.
+
+## Phase 0 (preview and safety), accepted with limits
+Reviewer checked the live preview in desktop Chrome. Still open from the phone:
+- [ ] PWA install of the preview; offline use of preview and classic; touch.
+
+## Phase 1 (fixes and cuts), run on the phone by Claude over adb (Galaxy Note20 Ultra, Chrome 158)
+
+- [~] Name and icon: Chrome's install dialog showed "Drum Bass Preview" with the blue/cyan icon, but **the preview cannot be installed as its own app**: the classic
+      WebAPK's scope (`/drum-bass/`) covers `/drum-bass/redesign/`, so Chrome says "This app is already installed". A home-screen **shortcut** was created
+      instead ("Drum Bass Preview", blue icon; opens in Chrome, not standalone). Still to check by eye: both icons side by side on the home screen.
+- [x] Opens on **Home**; nav shows Home, Songs, Progress, Kit, Settings; all labels readable (landscape).
+- [x] Kit > Tools (scrolled panel): On-screen pads and MIDI monitor open by touch; Kit stays highlighted in the nav. Latency calibration link present
+      (not opened). All three are 48 px tall.
+- [x] Play (Synthetic Demo Rock, no hits): missed notes show grey "× MISS" in **kit view and lanes**; no red text.
+- [x] Saved kit keeps its old colours (snare darker red); the on-screen pads use the new brighter snare. Expected.
+- [x] Ready screen: only "Ready", Tap to play, Back.
+- [x] Your song (Synthetic Demo Rock) and kit are present in the preview (shared data).
+- Found and fixed during this run: the classic service worker served the classic app for the preview URL (see progress.md, phase 1 notes).
+- Side effect of the test: the play-view setting was switched to lanes and put back to kit; no score was saved (run paused and left).
+- Still open for you: touch feel with sticks, readability at 70 cm, and the home screen with both icons.
+
+## Phase 2 (foundation), for the phone
+
+- [ ] Default look: open the preview; Home, Songs, Kit, Play, Settings look exactly like phase 1 (no colour shift, nothing missing).
+- [ ] Settings > Appearance > Theme: switch to Stage; the app turns blue/magenta accents on a bluer black. Reload; the choice is kept. Switch back to Classic.
+- [ ] Open `#/dev/components` (type it in Chrome, or add it to the shortcut URL): buttons, chips, switches, slider, rows, badges all readable at arm's length; tap each to feel the press.
+- [ ] In Stage theme open Play on a song: notes, judgement words and the grey "× MISS" still read; note any unreadable text.
+- [ ] Classic still opens untouched at /drum-bass/ and keeps its own settings.
+
+### Phase 2 phone run by Claude over adb (Note20 Ultra, Chrome 158, preview build)
+- [x] Classic (default) Settings > Look looks as before; the new Theme choice (Classic / Stage) is there.
+- [x] Stage: orange/cyan/magenta accents on a bluer black in Settings, Home, Songs, Song start, Play. Grey "× MISS" in kit view, magenta progress bar.
+- [x] Gallery at `#/dev/components` renders all states in both themes. Found two overflows in portrait (cards, then the inline dialog sample); both fixed.
+- [x] Theme put back to Classic and auto-rotate restored after the run.
+- Still yours: touch feel and readability at 70 cm, Stage Play with lanes view and real hits.
+
+## Phase 3 (shell and Home), for the phone
+
+- [ ] Home opens first. The hero shows Continue with your last song, one Play button; tap it, it opens the song's Start screen.
+- [ ] Open a different song, go Home: Continue now shows that one.
+- [ ] Kit chip says "Kit: not connected" without the kit, and "Kit: connected" with the kit plugged in (needs the kit); tapping it opens Kit.
+- [ ] Rail: all five labels readable at arm's length, the selected item has a clear marker, every item is easy to hit with a thumb. Landscape and portrait.
+- [ ] Settings > Look > Theme: Stage default; Classic still works for Home and the rail.
+- [ ] Fresh install or cleared data: Home says "Let's get you playing" and "Add a song" goes to Songs.
+
+## Phase 4 (Play layout), for the phone
+
+Claude ran the layout checks over adb on the Note20 Ultra (Stage theme): READY overlay, count-in, running lanes with grey MISS, kit view with MISS, practice drawer in both views.
+Screenshots: `docs/img/redesign/phone-p4-*.png`. Still yours:
+- [ ] Play a real groove with the sticks: combo (left) and score (right) readable at 70 cm without looking for them; PERFECT / MISS words readable.
+- [ ] Practice drawer while playing: speed, set A and B by touch, drag a handle, close it with the X. Nothing jumps or restarts the song.
+- [ ] Kit connected (needs the kit): pad row disappears, the playfield uses the full height; unplug the cable mid-song: Play pauses and the card appears; pads return.
+- [ ] Pause, Resume, Restart, wait mode (the "Hit:" prompt is now a panel, not a coloured bar), Kit view <-> Lanes switch.
+- [ ] Anything that feels slower or later than before (timing code is unchanged; judge by feel).
+- [ ] Portrait: Play is still usable (not a design target).

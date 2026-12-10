@@ -1,0 +1,72 @@
+name: Preview (redesign)
+
+# Publishes ONE Pages site containing the classic app (tag rock-v1-m5) at /drum-bass/ and the
+# redesign branch at /drum-bass/redesign/. Runs only from the redesign branch. A push to main
+# (deploy.yml) replaces the site with classic only until the next redesign push.
+# Requires `redesign` in the github-pages environment's allowed deployment branches.
+
+on:
+  push:
+    branches: [redesign]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: redesign
+      - uses: actions/checkout@v7
+        with:
+          ref: rock-v1-m5
+          path: classic
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            redesign/package-lock.json
+            classic/package-lock.json
+      - name: Keep the classic service worker away from the preview path
+        run: node redesign/scripts/patch-classic-sw.mjs classic/vite.config.ts
+      - name: Build classic at /drum-bass/
+        working-directory: classic
+        run: npm ci && npm run build
+      - name: Build redesign at /drum-bass/redesign/
+        working-directory: redesign
+        env:
+          DRUMBASS_BASE: /drum-bass/redesign/
+        run: npm ci && npm run build
+      - name: Test redesign
+        working-directory: redesign
+        run: npm test
+      - name: Assemble site
+        run: |
+          mkdir -p site
+          cp -r classic/dist/. site/
+          mkdir -p site/redesign
+          cp -r redesign/dist/. site/redesign/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}redesign/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

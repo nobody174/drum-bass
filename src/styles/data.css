@@ -2,7 +2,7 @@
 .data-section { display: grid; gap: 14px; }
 .data-note {
   margin: 0; color: var(--text); font-size: .9rem;
-  border-left: 4px solid var(--amber); background: rgba(255, 184, 48, .08); padding: 8px 12px; border-radius: 4px;
+  border-left: 4px solid var(--amber); background: color-mix(in srgb, var(--amber) 8%, transparent); padding: 8px 12px; border-radius: 4px;
 }
 .data-usage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: .9rem; color: var(--muted); }
 .data-usage strong { color: var(--amber); }
@@ -14,7 +14,7 @@
 .data-block h3 { margin: 0; color: var(--accent-2); font-size: 1.25rem; }
 .data-block p { margin: 0; }
 .data-muted { color: var(--muted); font-size: .85rem; }
-.data-err { color: #ff8a80; font-size: .9rem; overflow-wrap: anywhere; }
+.data-err { color: var(--danger-text); font-size: .9rem; overflow-wrap: anywhere; }
 .data-ok { color: var(--text); font-size: .9rem; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: grid; gap: 6px; overflow-wrap: anywhere; }
 .data-ok a { color: var(--amber); }
 .data-warn { color: var(--amber); font-size: .8rem; overflow-wrap: anywhere; }
@@ -23,7 +23,7 @@
   display: flex; align-items: flex-start; gap: 10px; min-height: var(--touch); padding: 8px 10px;
   border: 2px solid var(--line); border-radius: 8px; cursor: pointer; color: var(--text);
 }
-.data-choice:has(input:checked) { border-color: var(--accent); background: rgba(229, 35, 43, .1); }
+.data-choice:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .data-choice input { flex: none; width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--accent-2); }
 .data-choice span { display: grid; gap: 2px; min-width: 0; }
 .data-choice small { color: var(--muted); font-size: .78rem; line-height: 1.3; }
@@ -38,7 +38,7 @@
 }
 .data-btn:active { background: var(--panel); }
 .data-btn[aria-pressed="true"] { border-color: var(--accent); }
-.data-danger { border-color: #7a1218; color: #ff8a80; }
+.data-danger { border-color: var(--hot-edge); color: var(--danger-text); }
 .data-btn:disabled, .pedal:disabled { opacity: .45; cursor: not-allowed; }
 .data-confirm { display: grid; gap: 8px; border: 2px dashed var(--accent); border-radius: 8px; padding: 10px; }
 .data-type { display: grid; gap: 4px; font-family: var(--font-sub); letter-spacing: .06em; text-transform: uppercase; }

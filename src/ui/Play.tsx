@@ -7,7 +7,12 @@ import { settingsStore, TIMING_WINDOWS } from "../settings/store";
 import { applyPalette } from "../settings/palette";
 import { buildTimeline, songTempo, type Timeline } from "../game/timeline";
 import { kitStore, matchNote, type KitPiece, type KitPreset, type PieceId } from "../kit";
-import { inputBus, startVirtualKeyboard, stopVirtualKeyboard } from "../midi";
+import { inputBus, startVirtualKeyboard, stopVirtualKeyboard, useWebMidi } from "../midi";
+import { kitChip } from "../home/homeModel";
+import { kitLinkAction, padsVisible } from "./play/kitLink";
+import type { Phase } from "./play/phase";
+import { PlayHud } from "./play/PlayHud";
+import { LAYOUT } from "../tokens";
 import { createLanesRenderer } from "../render/lanes";
 import { createKitViewRenderer, type PlayRenderer } from "../render/kitView";
 import { bestFor, songStore } from "../storage/songs";
@@ -22,8 +27,6 @@ import {
 } from "./play/practice";
 import { clampApproach, stepApproach, MIN_APPROACH_SEC, MAX_APPROACH_SEC } from "../render/kitGeometry";
 import "../styles/play.css";
-
-type Phase = "loading" | "ready" | "playing" | "paused" | "results" | "error";
 
 /** Time after the last note before the run ends on its own (audio may carry on with an outro). */
 const END_TAIL_SEC = 2.5;
@@ -145,6 +148,13 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
   };
   const [prompt, setPrompt] = useState("");
   const [toast, setToast] = useState("");
+  const [practiceOpen, setPracticeOpen] = useState(false);
+  const [forcePads, setForcePads] = useState(false);
+  const [kitLost, setKitLost] = useState(false);
+  const midi = useWebMidi();
+  const kitConnected = kitChip(midi.status, midi.inputs, midi.selectedId).state === "connected";
+  const kitWas = useRef(false);
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const [practice, setPractice] = useState<PracticeInfo | null>(null);
   const lockRef = useRef<WakeLockSentinel | null>(null);
   const keepAwakeRef = useRef(true);
@@ -529,6 +539,7 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
       durationSec: s.timeline.lastTime + END_TAIL_SEC,
       reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
       countIn: s.countIn,
+      gutter: LAYOUT.gutter,
     };
     const r: PlayRenderer = display === "kit"
       ? createKitViewRenderer(canvas, { ...common, pieces: preset.pieces, lanes: s.timeline.lanes, approachSec: approachRef.current })
@@ -619,6 +630,16 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
     };
   }, [phase]);
 
+  // Real kit unplugged during a run: pause and offer the on-screen pads. Only reads the connection state.
+  useEffect(() => {
+    const act = kitLinkAction(kitWas.current, kitConnected, phaseRef.current);
+    if (kitConnected) kitWas.current = true;
+    if (act === "lost") {
+      if (phaseRef.current === "playing") pause();
+      setKitLost(true);
+    } else if (act === "back") setKitLost(false);
+  }, [kitConnected]);
+
   const start = async () => {
     const s = sess.current;
     if (!s) return;
@@ -668,51 +689,59 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
     location.hash = `#/song/${encodeURIComponent(songId)}`;
   };
 
+  const live = phase === "ready" || phase === "playing" || phase === "paused";
+  const showPads = live && padsVisible(kitConnected, forcePads);
+  const closePractice = () => setPracticeOpen(false);
+
   return (
     <div class="play">
-      <canvas key={display} ref={canvasRef} aria-label={display === "kit" ? "Notes on the kit" : "Falling notes"} />
-      {toast && <div class="pl-toast" role="status">{toast}</div>}
-      {prompt && phase === "playing" && <div class="pl-wait" role="status">{prompt}</div>}
-      {sess.current && (phase === "ready" || phase === "playing" || phase === "paused") && (
-        <PracticeDock
-          getTime={() => sess.current?.transport.songTime ?? 0}
-          durationSec={sess.current.songLen}
-          rate={rate}
-          onRate={changeRate}
-          onStepRate={nudgeRate}
-          pendingRate={ratePending}
-          rateNote={rateNote}
-          onMoveA={moveMarkerA}
-          loopA={loop.a}
-          loopB={loop.b}
-          onSetA={setLoopA}
-          onSetB={setLoopB}
-          onClearLoop={() => clearLoop()}
-          onLoopChange={commitLoop}
-          lanes={lanes}
-          hidden={hidden}
-          onToggleHidden={togglePiece}
-          wait={waitOn}
-        />
-      )}
-      <PadRow lanes={lanes} hidden={hidden} />
-      {(phase === "ready" || phase === "playing" || phase === "paused") && (
-        <button class="pl-mode" aria-label={display === "kit" ? "Switch to lanes view" : "Switch to kit view"} onClick={switchDisplay}>
-          {display === "kit" ? "Lanes" : "Kit view"}
-        </button>
-      )}
-      {display === "kit" && (phase === "ready" || phase === "playing" || phase === "paused") && (
-        <div class="pl-appr" role="group" aria-label="Ring approach time">
-          <button aria-label="Shorter approach time" disabled={approach <= MIN_APPROACH_SEC + 0.01} onClick={() => nudgeApproach(-1)}>-</button>
-          <span>Approach {approach.toFixed(1)} s</span>
-          <button aria-label="Longer approach time" disabled={approach >= MAX_APPROACH_SEC - 0.01} onClick={() => nudgeApproach(1)}>+</button>
-        </div>
-      )}
-      {phase === "playing" && (
-        <button class="pl-pause" aria-label="Pause" onClick={pause}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
-        </button>
-      )}
+      <div class="pl-field">
+        <canvas key={display} ref={canvasRef} aria-label={display === "kit" ? "Notes on the kit" : "Falling notes"} />
+        {live && (
+          <PlayHud
+            getCombo={() => sess.current?.judge.combo ?? 0}
+            getScore={() => {
+              const j = sess.current?.judge;
+              if (!j) return { score: 0, grade: null };
+              const sm = j.summary();
+              return { score: sm.score, grade: sm.perfect + sm.good + sm.ok + sm.miss > 0 ? sm.grade : null };
+            }}
+            reducedMotion={reducedMotion}
+            showPause={phase === "playing"}
+            showTools
+            display={display}
+            practiceOpen={practiceOpen}
+            onPause={pause}
+            onSwitchDisplay={switchDisplay}
+            onPractice={() => setPracticeOpen((o) => !o)}
+          />
+        )}
+        {toast && <div class="pl-toast" role="status">{toast}</div>}
+        {prompt && phase === "playing" && <div class="pl-wait" role="status">{prompt}</div>}
+        {sess.current && live && practiceOpen && (
+          <PracticeDock
+            getTime={() => sess.current?.transport.songTime ?? 0}
+            durationSec={sess.current.songLen}
+            rate={rate}
+            onRate={changeRate}
+            onStepRate={nudgeRate}
+            pendingRate={ratePending}
+            rateNote={rateNote}
+            onMoveA={moveMarkerA}
+            loopA={loop.a}
+            loopB={loop.b}
+            onSetA={setLoopA}
+            onSetB={setLoopB}
+            onClearLoop={() => clearLoop()}
+            onLoopChange={commitLoop}
+            lanes={lanes}
+            hidden={hidden}
+            onToggleHidden={togglePiece}
+            wait={waitOn}
+            onClose={closePractice}
+            approach={display === "kit" ? { sec: approach, min: MIN_APPROACH_SEC, max: MAX_APPROACH_SEC, onNudge: nudgeApproach } : undefined}
+          />
+        )}
       {phase === "results" && summary && sess.current && (
         <div class="pl-results">
           <Results
@@ -726,26 +755,37 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
       {phase === "ready" && (
         <div class="pl-overlay">
           <h2>Ready</h2>
-          <p>Tap to unlock audio and start{sess.current && sess.current.params.countIn > 0 ? ` (${sess.current.params.countIn}-beat count-in)` : ""}.</p>
           {(rate !== 1 || waitOn || hidden.size > 0) && (
             <p class="pl-ctx">
               {[rate !== 1 ? `Speed ${rateLabel(rate)}` : "", waitOn ? "Wait mode" : "", hidden.size > 0 ? `${hidden.size} piece${hidden.size === 1 ? "" : "s"} hidden` : ""].filter(Boolean).join(" - ")}
             </p>
           )}
           <div class="pl-menu">
-            <button class="pedal" onClick={() => void start()}>Tap to play</button>
-            <button class="btn" onClick={back}>Back</button>
+            <button class="ds-btn ds-btn-play" onClick={() => void start()}>Tap to play</button>
+            <button class="ds-btn" onClick={back}>Back</button>
           </div>
         </div>
       )}
-      {phase === "paused" && (
+      {phase === "paused" && !kitLost && (
         <div class="pl-overlay">
           <h2>Paused</h2>
           <div class="pl-menu">
-            <button class="pedal" onClick={() => void resume()}>Resume</button>
-            <button class="btn accent" onClick={restart}>Restart</button>
-            {((loop.a !== null && loop.b !== null) || waitOn) && <button class="btn" onClick={() => finishRef.current()}>Finish</button>}
-            <button class="btn" onClick={back}>Back</button>
+            <button class="ds-btn ds-btn-play" onClick={() => void resume()}>Resume</button>
+            <button class="ds-btn" onClick={restart}>Restart</button>
+            {((loop.a !== null && loop.b !== null) || waitOn) && <button class="ds-btn" onClick={() => finishRef.current()}>Finish</button>}
+            <button class="ds-btn" onClick={back}>Back</button>
+          </div>
+        </div>
+      )}
+      {kitLost && (phase === "paused" || phase === "playing") && (
+        <div class="pl-overlay">
+          <div class="pl-card" role="alertdialog" aria-labelledby="pl-lost-title">
+            <h2 id="pl-lost-title">Kit disconnected</h2>
+            <p>The run is paused. Check the USB cable, or carry on with the on-screen pads.</p>
+            <div class="pl-menu">
+              <button class="ds-btn ds-btn-play" onClick={() => { setForcePads(true); setKitLost(false); }}>Use on-screen pads</button>
+              <button class="ds-btn" onClick={back}>Back</button>
+            </div>
           </div>
         </div>
       )}
@@ -754,11 +794,13 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
           <h2>Cannot play</h2>
           <p class="pl-err" role="alert">{error}</p>
           <div class="pl-menu">
-            <button class="btn accent" onClick={() => setRun((n) => n + 1)}>Try again</button>
-            <button class="btn" onClick={back}>Back</button>
+            <button class="ds-btn ds-btn-play" onClick={() => setRun((n) => n + 1)}>Try again</button>
+            <button class="ds-btn" onClick={back}>Back</button>
           </div>
         </div>
       )}
+      </div>
+      {showPads && <PadRow lanes={lanes} hidden={hidden} />}
     </div>
   );
 }

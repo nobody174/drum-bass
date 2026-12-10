@@ -5,3 +5,9 @@ dev-dist
 # user-provided fixtures (copyrighted songs must never be committed)
 fixtures/local/
 .DS_Store
+
+# UI check output: keep the 800x360 screenshots and the committed baselines only
+docs/img/redesign/*-740x360.png
+docs/img/redesign/*-915x412.png
+docs/img/redesign/*-portrait.png
+docs/reviews/check-latest.json

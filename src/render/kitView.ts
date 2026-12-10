@@ -1,5 +1,7 @@
 import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
+import { JUDGE_COLOR, JUDGE_TEXT } from "./judgeStyle";
+import { TYPE_SCALE, colors, withAlpha } from "../tokens";
 import type { FlashKind, LaneNotes, PracticeView } from "./lanes";
 import {
   DEFAULT_APPROACH_SEC, DEFAULT_RINGS_PER_PIECE, RING_GRACE_SEC, clampApproach, createRingSelection, fitStage, litAmount,
@@ -44,8 +46,8 @@ const SHORT: Record<string, string> = {
   crash1: "C1", crash2: "C2", crash3: "C3", ride: "RIDE", splash: "SPL", china: "CHN",
 };
 const KINDS: FlashKind[] = ["perfect", "good", "ok", "miss", "stray"];
-const KIND_COLOR = ["#ffe066", "#7dd87d", "#6ab0ff", "#ff4d4d", "#8d8b94"];
-const KIND_TEXT = ["PERFECT", "GOOD", "OK", "MISS", ""];
+const KIND_COLOR = KINDS.map((k) => JUDGE_COLOR[k]);
+const KIND_TEXT = KINDS.map((k) => JUDGE_TEXT[k]);
 const FLASH_SEC = 0.32;
 const TEXT_SEC = 0.75;
 
@@ -61,9 +63,9 @@ function resolveColor(c: string): string {
   const m = /^var\((--[\w-]+)\)$/.exec(c.trim());
   if (!m) return c;
   try {
-    return getComputedStyle(document.documentElement).getPropertyValue(m[1]!).trim() || "#888888";
+    return getComputedStyle(document.documentElement).getPropertyValue(m[1]!).trim() || colors().muted;
   } catch {
-    return "#888888";
+    return colors().muted;
   }
 }
 
@@ -133,7 +135,7 @@ function paintPiece(c: CanvasRenderingContext2D, p: KitPiece, g: PieceGeo, color
   } else {
     ellipsePath(c, cx, cy, rx, ry);
     c.fill();
-    c.strokeStyle = "#d8d6d0";
+    c.strokeStyle = colors()["ring-edge"];
     c.lineWidth = Math.max(3, rx * 0.09);
     c.stroke();
     c.strokeStyle = shade(color, 0.35);
@@ -148,8 +150,8 @@ function paintPiece(c: CanvasRenderingContext2D, p: KitPiece, g: PieceGeo, color
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.lineWidth = 3;
-  c.strokeStyle = "rgba(0,0,0,.75)";
-  c.fillStyle = "#fff";
+  c.strokeStyle = withAlpha(colors().black, 0.75);
+  c.fillStyle = colors().white;
   const ly = cy + (p.id === "hihat" ? ry * 0.35 : 0);
   void small;
   c.strokeText(text, cx, ly);
@@ -159,6 +161,9 @@ function paintPiece(c: CanvasRenderingContext2D, p: KitPiece, g: PieceGeo, color
 
 export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOptions): PlayRenderer {
   const ctx = canvas.getContext("2d", { alpha: false })!;
+  const C = colors(); // theme colours, read once per renderer
+  const SHADE = withAlpha(C.black, 0.55);
+  const TEXT_OUTLINE = withAlpha(C.black, 0.8);
   const { lanes, pieces } = opts;
   const nLanes = lanes.length;
   const { times, laneOf, state } = opts.notes;
@@ -183,8 +188,6 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
   let w = 0;
   let h = 0;
   let dpr = 1;
-  let combo = 0;
-  let comboPulse = 0;
   let paused = false;
   let raf = 0;
   let getTime: (() => number) | null = null;
@@ -220,11 +223,11 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
   function paintStatic(): void {
     const c = lctx;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    c.fillStyle = "#0d0d0f";
+    c.fillStyle = C.bg;
     c.fillRect(0, 0, w, h);
     const bg = c.createRadialGradient(w / 2, stage.y + stage.h * 0.55, stage.h * 0.1, w / 2, stage.y + stage.h * 0.55, Math.max(w, stage.w) * 0.6);
-    bg.addColorStop(0, "#24242a");
-    bg.addColorStop(1, "#0d0d0f");
+    bg.addColorStop(0, C["panel-2"]);
+    bg.addColorStop(1, C.bg);
     c.fillStyle = bg;
     c.fillRect(0, 0, w, h);
     const used = new Set(lanes.filter((_, i) => !hidden[i]).map((l) => l.id));
@@ -264,7 +267,7 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
         const a = 1 - (t - nt) / RING_GRACE_SEC;
         if (a <= 0) continue;
         ctx.globalAlpha = a * 0.5;
-        ctx.strokeStyle = "#8d8b94";
+        ctx.strokeStyle = C.muted;
         ctx.lineWidth = 2;
         shapePath(ctx, lanePedal[li]!, g.cx, g.cy, g.rx, g.ry);
         ctx.stroke();
@@ -301,7 +304,7 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
       if (frac < 0.06 && rank === 0) {
         // Crossing the edge: crisp white line so the hit moment is obvious.
         ctx.globalAlpha = 0.9;
-        ctx.strokeStyle = "#fff";
+        ctx.strokeStyle = C.white;
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
@@ -347,7 +350,7 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
       for (let li = 0; li < nLanes; li++) {
         if (!required[li] || hidden[li]) continue;
         const g = laneGeo[li]!;
-        ctx.strokeStyle = "#fff";
+        ctx.strokeStyle = C.white;
         ctx.fillStyle = laneColor[li]!;
         ctx.globalAlpha = 0.28;
         shapePath(ctx, lanePedal[li]!, g.cx, g.cy, g.rx, g.ry);
@@ -368,7 +371,7 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     // Judgement text near each piece.
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `700 ${Math.round(Math.max(14, Math.min(26, stage.h * 0.075)))}px "Bebas Neue", Oswald, sans-serif`;
+    ctx.font = `700 ${TYPE_SCALE.judge}px "Bebas Neue", Oswald, sans-serif`;
     for (let li = 0; li < nLanes; li++) {
       const age = textAge[li]!;
       if (age >= TEXT_SEC) continue;
@@ -378,7 +381,7 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
         const y = Math.max(stage.y + 12, g.cy - g.ry - 12 - (reduced ? 0 : age * 22));
         ctx.globalAlpha = 1 - age / TEXT_SEC;
         ctx.lineWidth = 3;
-        ctx.strokeStyle = "rgba(0,0,0,.8)";
+        ctx.strokeStyle = TEXT_OUTLINE;
         ctx.strokeText(txt, g.cx, y);
         ctx.fillStyle = KIND_COLOR[textKind[li]!]!;
         ctx.fillText(txt, g.cx, y);
@@ -387,42 +390,30 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     }
     ctx.globalAlpha = 1;
 
-    // Combo (top left, clear of the stage on wide screens)
-    if (combo >= 2) {
-      const s = 1 + comboPulse * 0.25;
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#ffb830";
-      ctx.font = `700 ${Math.round(Math.min(40, h * 0.11) * s)}px "Bebas Neue", Oswald, sans-serif`;
-      ctx.fillText(`${combo}`, 12, 30);
-      ctx.fillStyle = "#8d8b94";
-      ctx.font = "700 11px Oswald, sans-serif";
-      ctx.fillText("COMBO", 12, 30 + Math.min(26, h * 0.075));
-      ctx.textAlign = "center";
-    }
-    comboPulse = Math.max(0, comboPulse - dt * 5);
+    // The combo number lives in the HUD gutter (ui/play/PlayHud), not on the canvas.
 
     if (t < 0 && opts.countIn) {
-      ctx.fillStyle = "#f1efe9";
-      ctx.font = `700 ${Math.round(Math.min(72, h * 0.22))}px "Bebas Neue", Oswald, sans-serif`;
-      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = C.text;
+      ctx.font = `700 ${Math.round(Math.min(120, h * 0.34))}px "Bebas Neue", Oswald, sans-serif`;
+      ctx.globalAlpha = 0.9;
       ctx.fillText(String(countInBeatNumber(t, opts.countIn.beats, opts.countIn.beatSec)), w / 2, stage.y + stage.h * 0.45);
       ctx.globalAlpha = 1;
     }
     if (paused) {
-      ctx.fillStyle = "rgba(0,0,0,.55)";
+      ctx.fillStyle = SHADE;
       ctx.fillRect(0, 0, w, h);
     }
 
     const prog = Math.max(0, Math.min(1, t / duration));
-    ctx.fillStyle = "#24242a";
+    ctx.fillStyle = C["panel-2"];
     ctx.fillRect(0, 0, w, 4);
-    ctx.fillStyle = "#ff7a1a";
+    ctx.fillStyle = C.reward;
     ctx.fillRect(0, 0, w * prog, 4);
     if (loopA >= 0 && loopB > loopA) {
       const xa = Math.round((loopA / duration) * w);
       const xb = Math.round((loopB / duration) * w);
       ctx.globalAlpha = 0.85;
-      ctx.fillStyle = "#ffb830";
+      ctx.fillStyle = C["loop-mark"];
       ctx.fillRect(xa, 0, Math.max(2, xb - xa), 3);
       ctx.fillRect(xa, 0, 3, 10);
       ctx.fillRect(xb - 3, 0, 3, 10);
@@ -458,9 +449,8 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
         textAge[lane] = 0;
       }
     },
-    setCombo(c) {
-      if (c > combo && !reduced) comboPulse = 1;
-      combo = c;
+    setCombo() {
+      /* the combo number is drawn by the HUD (DOM), not here */
     },
     setPaused(p) {
       paused = p;

@@ -1,5 +1,8 @@
 import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
+import { JUDGE_COLOR, JUDGE_TEXT } from "./judgeStyle";
+import { TYPE_SCALE, colors, withAlpha } from "../tokens";
+import { laneBox } from "./playfield";
 
 /**
  * Canvas 2D falling-lanes renderer. It contains NO game logic: it is fed song time,
@@ -27,6 +30,8 @@ export interface LanesOptions {
   reducedMotion?: boolean;
   /** Count-in shown as beat numbers (beats..1); without it the count-in shows nothing. */
   countIn?: { beats: number; beatSec: number };
+  /** Width in px kept free on each side for the HUD gutters (see render/playfield.ts). */
+  gutter?: number;
 }
 
 /** Practice-mode hooks shared by both renderers. All of them are cheap and allocation-free. */
@@ -54,15 +59,14 @@ const SHORT: Record<string, string> = {
   kick: "KICK", snare: "SNARE", hihat: "HAT", tom1: "T1", tom2: "T2", tom3: "T3", tom4: "T4",
   crash1: "CR1", crash2: "CR2", crash3: "CR3", ride: "RIDE", splash: "SPL", china: "CHN",
 };
-const KIND_COLOR: Record<FlashKind, string> = {
-  perfect: "#ffe066", good: "#7dd87d", ok: "#6ab0ff", miss: "#ff4d4d", stray: "#8d8b94",
-};
-const KIND_TEXT: Record<FlashKind, string> = {
-  perfect: "PERFECT", good: "GOOD", ok: "OK", miss: "MISS", stray: "",
-};
+const KIND_COLOR = JUDGE_COLOR;
+const KIND_TEXT = JUDGE_TEXT;
 
 export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOptions): LanesRenderer {
   const ctx = canvas.getContext("2d", { alpha: false })!;
+  const C = colors(); // theme colours, read once per renderer
+  const SHADE = withAlpha(C.black, 0.55);
+  const TEXT_OUTLINE = withAlpha(C.black, 0.8);
   const lanes = opts.lanes;
   const nLanes = lanes.length;
   const { times, laneOf, state } = opts.notes;
@@ -72,7 +76,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
 
   // Preallocated, reused every frame.
   const flash = new Float32Array(nLanes); // 0..1 decay
-  const flashColor: string[] = new Array(nLanes).fill("#fff");
+  const flashColor: string[] = new Array(nLanes).fill(C.white);
   const laneColor = lanes.map((l) => l.color);
   const laneLabel = lanes.map((l) => SHORT[l.id] ?? l.id.toUpperCase());
   const sx = new Float32Array(MAX_SPARKS);
@@ -80,7 +84,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
   const svx = new Float32Array(MAX_SPARKS);
   const svy = new Float32Array(MAX_SPARKS);
   const slife = new Float32Array(MAX_SPARKS);
-  const scol: string[] = new Array(MAX_SPARKS).fill("#fff");
+  const scol: string[] = new Array(MAX_SPARKS).fill(C.white);
   let sparkCursor = 0;
 
   let w = 0;
@@ -90,12 +94,10 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
   let x0 = 0;
   let hitY = 0;
   let pxPerSec = 0;
-  let combo = 0;
   let paused = false;
   let judgeText = "";
-  let judgeColor = "#fff";
+  let judgeColor: string = C.white;
   let judgeAge = 9;
-  let comboPulse = 0;
   let raf = 0;
   let getTime: (() => number) | null = null;
   let last = 0;
@@ -113,8 +115,9 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    laneW = Math.min(150, w / Math.max(1, nLanes));
-    x0 = (w - laneW * nLanes) / 2;
+    const box = laneBox(w, nLanes, opts.gutter ?? 0);
+    laneW = box.laneW;
+    x0 = box.x0;
     hitY = h - Math.max(26, h * 0.1);
     pxPerSec = hitY / lookahead;
     ctx.textAlign = "center";
@@ -165,23 +168,23 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     const t = getTime ? getTime() : 0;
 
     // Background
-    ctx.fillStyle = "#0d0d0f";
+    ctx.fillStyle = C.bg;
     ctx.fillRect(0, 0, w, h);
 
     // Lanes
     for (let i = 0; i < nLanes; i++) {
       const lx = x0 + i * laneW;
-      ctx.fillStyle = i % 2 ? "#141417" : "#101013";
+      ctx.fillStyle = i % 2 ? C["lane-a"] : C["lane-b"];
       ctx.fillRect(lx, 0, laneW, h);
       if (hidden[i]) {
-        ctx.fillStyle = "rgba(0,0,0,.55)";
+        ctx.fillStyle = SHADE;
         ctx.fillRect(lx, 0, laneW, h);
       } else if (required && required[i]) {
         ctx.globalAlpha = reduced ? 0.3 : 0.22 + 0.16 * (0.5 + 0.5 * Math.sin(now / 160));
         ctx.fillStyle = laneColor[i]!;
         ctx.fillRect(lx, 0, laneW, h);
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = "#fff";
+        ctx.strokeStyle = C.white;
         ctx.lineWidth = 3;
         ctx.strokeRect(lx + 2, hitY - 16, laneW - 4, 32);
       }
@@ -194,7 +197,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
         flash[i] = Math.max(0, f - dt * 3.5);
       }
     }
-    ctx.strokeStyle = "#2a2a30";
+    ctx.strokeStyle = C.track;
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let i = 0; i <= nLanes; i++) {
@@ -205,7 +208,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     ctx.stroke();
 
     // Hit line
-    ctx.fillStyle = "#e5232b";
+    ctx.fillStyle = C["hit-line"];
     ctx.fillRect(x0, hitY - 2, laneW * nLanes, 4);
     ctx.globalAlpha = 0.18;
     ctx.fillRect(x0, hitY - 14, laneW * nLanes, 12);
@@ -234,7 +237,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
       const cx = x0 + li * laneW + laneW / 2;
       if (st === 2) {
         ctx.globalAlpha = 0.28;
-        ctx.fillStyle = "#777";
+        ctx.fillStyle = C["note-dim"];
       } else {
         ctx.globalAlpha = 1;
         ctx.fillStyle = laneColor[li]!;
@@ -242,7 +245,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
       drawNote(lane.kind, cx, cy, laneW);
       if (st === 0 && lane.kind !== "pedal") {
         ctx.globalAlpha = 0.5;
-        ctx.strokeStyle = "#fff";
+        ctx.strokeStyle = C.white;
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
@@ -277,47 +280,43 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     if (judgeAge < 0.7 && judgeText) {
       const a = 1 - judgeAge / 0.7;
       ctx.globalAlpha = a;
+      ctx.font = `700 ${TYPE_SCALE.judge}px "Bebas Neue", Oswald, sans-serif`;
+      const jy = hitY - Math.min(90, h * 0.3) - (reduced ? 0 : judgeAge * 18);
+      ctx.lineWidth = 5;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = TEXT_OUTLINE;
+      ctx.strokeText(judgeText, w / 2, jy);
       ctx.fillStyle = judgeColor;
-      ctx.font = `700 ${Math.round(Math.min(34, h * 0.09))}px "Bebas Neue", Oswald, sans-serif`;
-      ctx.fillText(judgeText, w / 2, hitY - Math.min(90, h * 0.3) - (reduced ? 0 : judgeAge * 18));
+      ctx.fillText(judgeText, w / 2, jy);
       ctx.globalAlpha = 1;
     }
     judgeAge += dt;
-    if (combo >= 2) {
-      const s = 1 + comboPulse * 0.25;
-      ctx.fillStyle = "#ffb830";
-      ctx.font = `700 ${Math.round(Math.min(44, h * 0.12) * s)}px "Bebas Neue", Oswald, sans-serif`;
-      ctx.fillText(`${combo}`, w / 2, h * 0.2);
-      ctx.fillStyle = "#8d8b94";
-      ctx.font = `700 11px Oswald, sans-serif`;
-      ctx.fillText("COMBO", w / 2, h * 0.2 + Math.min(30, h * 0.08));
-    }
-    comboPulse = Math.max(0, comboPulse - dt * 5);
+    // The combo number lives in the HUD gutter (ui/play/PlayHud), not on the canvas.
 
     // Count-in
     if (t < 0) {
-      ctx.fillStyle = "#f1efe9";
-      ctx.font = `700 ${Math.round(Math.min(72, h * 0.22))}px "Bebas Neue", Oswald, sans-serif`;
-      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = C.text;
+      ctx.font = `700 ${Math.round(Math.min(120, h * 0.34))}px "Bebas Neue", Oswald, sans-serif`;
+      ctx.globalAlpha = 0.9;
       if (opts.countIn) ctx.fillText(String(countInBeatNumber(t, opts.countIn.beats, opts.countIn.beatSec)), w / 2, h * 0.42);
       ctx.globalAlpha = 1;
     }
     if (paused) {
-      ctx.fillStyle = "rgba(0,0,0,.55)";
+      ctx.fillStyle = SHADE;
       ctx.fillRect(0, 0, w, h);
     }
 
     // Progress bar (top edge)
     const prog = Math.max(0, Math.min(1, t / duration));
-    ctx.fillStyle = "#24242a";
+    ctx.fillStyle = C["panel-2"];
     ctx.fillRect(0, 0, w, 4);
-    ctx.fillStyle = "#ff7a1a";
+    ctx.fillStyle = C.reward;
     ctx.fillRect(0, 0, w * prog, 4);
     if (loopA >= 0 && loopB > loopA) {
       const xa = Math.round((loopA / duration) * w);
       const xb = Math.round((loopB / duration) * w);
       ctx.globalAlpha = 0.85;
-      ctx.fillStyle = "#ffb830";
+      ctx.fillStyle = C["loop-mark"];
       ctx.fillRect(xa, 0, Math.max(2, xb - xa), 3);
       ctx.fillRect(xa, 0, 3, 10);
       ctx.fillRect(xb - 3, 0, 3, 10);
@@ -352,9 +351,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
       }
     },
     setCombo(c) {
-      if (c > combo && !reduced) comboPulse = 1;
-      if (c > 0 && c % 25 === 0) spark(w / 2, h * 0.2, "#ffb830");
-      combo = c;
+      if (c > 0 && c % 25 === 0) spark(w / 2, h * 0.2, C["spark-hot"]);
     },
     setPaused(p) {
       paused = p;

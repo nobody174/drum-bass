@@ -1,0 +1,108 @@
+# Redesign progress
+
+Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Phase plan: section 12 of
+`2026-12-drum-bass-redesign.md`. Storage rules for the shared origin: `storage-rules.md`.
+
+| # | Phase | Status |
+|---|---|---|
+| 0 | Safety and checks | **done** (accepted by the owner with limits: reviewer loaded the live preview in desktop Chrome and an 800x360 frame; not tested: PWA install, offline, touch, phone frame rate, kit) |
+| 1 | Fixes and cuts | **done** (accepted; phone run over adb) |
+| 2 | Foundation | **done** (reviewer: go; phone run over adb: both themes, gallery) |
+| 3 | Shell and Home | **done** (reviewer: go; phone: Home renders in landscape over adb; rail thumb reach still to judge by hand) |
+| 4 | Play layout | **waiting for real-world test** |
+| 5 | Highway renderer | not started |
+| 6 | Kit view and Results | not started |
+| 7 | First-run journey | not started |
+| 8 | Songs and Song start | not started |
+| 9 | Progress | not started |
+| 10 | Polish and switch | not started |
+
+## Phase 0 notes
+
+- Tag `rock-v1-m5` on `origin/main` (`b6af75f`). Preview deploys from `redesign` (workflow `preview.yml`); `redesign` is allowed in the github-pages environment.
+- Design doc corrections: 494 tests on classic (497 at the end of phase 0), not 672; a `main` push overwrites the preview.
+
+## Phase 1 notes
+
+- Preview build is named "Drum Bass Preview" / "DB Preview" with a cyan/blue icon set (`assets/preview-icons/`, made by
+  `node scripts/generate-icons.mjs --preview`). The classic build output is unchanged.
+- Nav: Home, Songs, Progress, Kit, Settings. Default and unknown routes open Home (placeholder). Progress is a placeholder.
+  Pads and Monitor left the nav; they are links under Kit > Tools (`#/pads`, `#/monitor` still work).
+- MISS is neutral grey with a cross ("× MISS") in lanes and kit view (`src/render/judgeStyle.ts`); no red judgement text.
+- Snare `#e5322d` -> `#ff4b3e` and tom 3 `#9b5de5` -> `#a07bff` in the default preset, palette preview and theme tokens.
+  Saved presets keep their stored colours (storage rule 5); "Reset to Nitro Max default" applies the new ones.
+- Removed the always-on "Tap to unlock audio and start..." paragraph from the Play Ready overlay. The speed/wait/hidden
+  summary line and the dock itself stay until phase 4.
+- Design doc corrections found: the "today" snare and tom 3 colours in 8.1 are the old theme values, the real preset used
+  `#e5322d` and `#9b5de5`; the doc's `drumbass.` key prefix differs from the existing `drum-bass.` keys (kept, new keys only);
+  an IndexedDB version bump would break classic, so no new stores (storage rule 2).
+- **Preview vs classic service worker (found on the phone):** the classic SW (scope `/drum-bass/`, from the tag) answered navigations to
+  `/drum-bass/redesign/` with its precached classic index.html, so a phone with classic installed never showed the preview. Fix in
+  `preview.yml`: `scripts/patch-classic-sw.mjs` adds a `navigateFallbackDenylist` for the preview path to the classic build made from the tag.
+  Nothing on main or in the tag changed. A later push to `main` redeploys unpatched classic and breaks the preview again until the next
+  `redesign` push.
+- **Install limitation:** because the classic WebAPK scope contains `/drum-bass/redesign/`, Chrome offers no separate install for the preview (only a shortcut).
+  If a standalone preview install is needed, serve the preview outside `/drum-bass/` (a second Pages repo), or accept the shortcut.
+- Phase 1 verified on the phone over adb: Home default, 5-item nav, Kit > Tools, grey "× MISS" in both views, Ready screen. See open-tests.md.
+
+## Phase 2 notes
+
+- Tokens live in `src/tokens/tokens.ts` (colours per theme, drum colours, judgement colours, type scale, spacing, radii, motion, touch sizes).
+  `applyTheme()` (called in `main.tsx`) injects the CSS variables and sets `theme-classic` or `theme-stage` on `<html>`. Default is **classic**,
+  whose values are exactly the old CSS values. Choice is stored under the new key `drumbass.theme` (classic never reads it).
+- No colour literals remain in CSS, `src/render`, `ui/kit/draw.ts` or the components; `src/tokens/tokens.test.ts` enforces it. Allowed exceptions:
+  the colour-blind palette and saved/default kit preset colours (`kit/model.ts`, `kit/migrate.ts`, `storage/backup.ts`), which must keep stored values.
+- `judgeStyle.ts` reads `JUDGE_TOKENS`. Canvas renderers read `colors()` once per renderer (a theme change applies the next time Play or Kit view opens).
+- Base components in `src/components/` with `src/styles/components.css` (classes `ds-*`): Button (primary, secondary, ghost, danger), IconButton, Chip,
+  Segmented, Switch, Slider, Card, Stat, ListRow, Badge, ProgressBar, Toast, Dialog. Gallery: `#/dev/components` (not in the nav; also a Theme switch).
+- Existing screens still use their old classes; they switch colours with the theme because they read the tokens. Phase 3+ moves them to the components.
+- Pressed state is a 2 px move, not a scale, so the touch target stays at 48 px (check:ui caught a 46 px target with scale).
+- Classic-theme look compared with the phase 1 build at 800x360 (`scripts/png-diff.mjs`): 0.000% differing pixels on 9 of 10 screens; Monitor 0.18% (removed colour fallbacks).
+- check:ui: now parses `color(srgb ...)` (what `color-mix()` computes to) and audits `dev/components`. 98 unique findings (101 before, 3 resolved), none new.
+- Doc corrections: the design doc's 8.4 has no pressed state for the segmented control (added); test count in doc (672) was wrong, now 527.
+
+## Phase 3 notes
+
+- **Stage is now the default theme** (owner decision, after phase 2). A theme chosen in Settings is kept; Classic stays one tap away
+  (Settings > Look > Theme). This differs from the phase 3 prompt text ("keep classic as default"); the owner's later message wins.
+- Rail: `src/components/NavRail.tsx`, styles in `src/styles/shell.css`. 64 px wide in landscape, labels 14 px sentence case, selected item has a 3 px
+  `--reward` marker, pressed uses `--panel-2`, focus is the cyan ring. Same markup is the bottom bar in portrait. Scratch/noise on the rail only under `.theme-classic`.
+- Home: `HomeView` (presentational), `Home` (loads songs and MIDI state), `src/home/homeModel.ts` (pure: Continue target, kit chip, last-song key).
+  Hero is a tier-3 surface (gradient, SVG stage lights and cymbal rings, angled corner cut, no raster art, no animation). One 56 px Play button.
+  Empty state: "Let's get you playing" with "Add a song" to Songs. Kit status chip links to Kit and says the state in words.
+- New storage key `drumbass.lastSong` (written when a song's Start screen opens). Classic never reads it. No other storage change.
+- New components: LinkButton, StatusChip, Logo, HeroArt (gallery shows them).
+- Design doc corrections: a 56 px rail cannot hold a 14 px "PROGRESS" label (about 62 px); using 64 px and sentence case. Home's "Practice a part", "Goals"
+  and the streak chip need later phases (curriculum, tiers, Progress), so they are not built as dead buttons.
+- Not touched: Play, judge, transport, calibration, MIDI input.
+
+## Phase 4 notes
+
+- **Layout:** Play is full-bleed. `.shell-main.bleed` removes the padding, the canvas fills `.pl-field`, the dock and the old buttons are gone.
+  Playfield share is 86.7% at 800x360 with the pad row visible (48 px row) and 100% with a real kit connected.
+- **Gutter HUD** (`ui/play/PlayHud.tsx`, 120 px gutters over the canvas edges, token `--gutter`): combo left (56 px), score and grade so far right (40 and 36 px),
+  Pause, Kit view / Lanes and Practice buttons (48 px). Numbers are written to text nodes from one RAF loop, so a hit never re-renders Play; score is polled at 10 Hz.
+- **Renderers** take a `gutter` option and share `render/playfield.ts` (`laneBox`), so the phase 5 highway can replace the lanes renderer without touching the HUD.
+  The combo is no longer drawn on the canvas. Judgement text is 36 px (token) with a dark outline. Count-in digits are larger (up to 120 px).
+- **Practice drawer** (`ui/play/PracticeDock.tsx`): slides in from the left, 320 px, over the playfield; speed, presets, A-B loop with handles, Set A/B/Clear,
+  show/hide pieces and (kit view) approach time. Mounted only while open; Escape and the X close it. Same handlers and behaviour as the old dock.
+- **Pad row:** shown only without a connected MIDI input (`kitChip` state), or after "Use on-screen pads". Keyboard virtual input is unchanged.
+- **Disconnect card:** if a connected kit drops during a run, Play pauses and shows "Kit disconnected" (pads come back at once); "Use on-screen pads" dismisses it.
+  Only the connection state is read; MIDI handling is untouched. Checked with a mocked Web MIDI in `check:ui`.
+- **No orange or red UI in Play:** READY heading is text colour, the primary button is `--alive` (`ds-btn-play`), wait prompt is a panel with an `--alive` border
+  (its pulsing glow is gone), error text is plain text, progress and loop marks use `--alive` and `--loop-mark`. Drum colours stay on pads, notes and pieces.
+- **Unchanged:** judge, transport, scoring, latency, MIDI input (`git diff` over `src/game`, `src/kit`, `src/midi`, `src/audio`, `src/storage` is empty).
+  New golden test `ui/play/inputPath.test.ts` pins the recorded-input to judgement results (events, score, combo, grade).
+- No new storage keys.
+- **Design doc corrections:** 8.4 says the Primary button is `--primary` (orange) while 8.8 says no orange in Play; Play uses `--alive` for its one primary action.
+  "Drawer ... focus trapped": implemented as focus-on-open, Escape and a close button, not a full trap (see backlog).
+
+## Phase 4 real-kit smoke test (2026-12-06, phone + Nitro Max connected, adb-driven)
+
+- Play with the kit connected: pad row hidden, lanes full-bleed, score and buttons in the right gutter, MISS grey with a cross, hit line in the stage token colour. Looks as designed.
+- Observed once: "Tap to play" did nothing (the transport's `ctx.resume()` was called on each tap but never resolved, no console error) on a preview tab opened after many Chrome tabs and a prior session. Classic Play started fine; after opening classic Play once, a fresh preview Play tab started normally. Not reproduced on the clean tab. Suspected stale audio state in Chrome or an old tab, not a code regression, but not proven. If it comes back, check: other open Drum Bass tabs, Android audio focus, and whether the tab was restored from the background.
+- Still to do by hand: hit the real pads during a song (judgements, latency feel at 73 ms input) and unplug the cable to see the disconnect card.
+
+### Real-kit run result (2026-12-06, preview Phase 4 build, input latency 73 ms applied)
+
+One full song on "easy" with the real Nitro Max over USB-OTG: grade F, 33.0 %, score 8,450, max combo 5, perfect 43 / good 34 / ok 32 / miss 147, 86 stray hits. Timing histogram roughly centred, overall bias **18 ms early** (kick on time, hi-hat 28 ms early, snare 15 ms early). Kit input path works end to end (MIDI notes reach the lanes, scoring and results screen work). The consistent early bias suggests the 73 ms calibration is about 15-20 ms too high: try 55-60 ms and replay. One run by a beginner, so treat as a hint, not a measurement.

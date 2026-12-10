@@ -1,4 +1,5 @@
 import type { KitPreset, PieceId } from "../kit/types";
+import { THEME_COLORS, THEME_DRUMS, DEFAULT_THEME } from "../tokens/tokens";
 
 /**
  * Colorblind-friendly piece colors. Drums use the Okabe-Ito categorical palette (distinguishable
@@ -22,18 +23,18 @@ export const COLORBLIND_COLORS: Record<PieceId, string> = {
 };
 
 /** Dark theme background the colors are validated against. */
-export const PALETTE_BACKGROUND = "#0d0d0f";
+export const PALETTE_BACKGROUND = THEME_COLORS[DEFAULT_THEME].bg;
 
 /** Pieces shown in the Settings live preview (label + colorblind color + the default theme color). */
 export const PALETTE_PREVIEW: { id: PieceId; label: string; color: string; normal: string }[] = [
-  { id: "kick", label: "Kick", color: COLORBLIND_COLORS.kick, normal: "#ff7a1a" },
-  { id: "snare", label: "Snare", color: COLORBLIND_COLORS.snare, normal: "#e5232b" },
-  { id: "hihat", label: "Hi-hat", color: COLORBLIND_COLORS.hihat, normal: "#f5d90a" },
-  { id: "tom1", label: "Tom 1", color: COLORBLIND_COLORS.tom1, normal: "#3b82f6" },
-  { id: "tom2", label: "Tom 2", color: COLORBLIND_COLORS.tom2, normal: "#14b8a6" },
-  { id: "tom3", label: "Tom 3", color: COLORBLIND_COLORS.tom3, normal: "#8b5cf6" },
-  { id: "crash1", label: "Crash", color: COLORBLIND_COLORS.crash1, normal: "#22d3ee" },
-  { id: "ride", label: "Ride", color: COLORBLIND_COLORS.ride, normal: "#e8f1f5" },
+  { id: "kick", label: "Kick", color: COLORBLIND_COLORS.kick, normal: THEME_DRUMS[DEFAULT_THEME].kick },
+  { id: "snare", label: "Snare", color: COLORBLIND_COLORS.snare, normal: THEME_DRUMS[DEFAULT_THEME].snare },
+  { id: "hihat", label: "Hi-hat", color: COLORBLIND_COLORS.hihat, normal: THEME_DRUMS[DEFAULT_THEME].hat },
+  { id: "tom1", label: "Tom 1", color: COLORBLIND_COLORS.tom1, normal: THEME_DRUMS[DEFAULT_THEME].tom1 },
+  { id: "tom2", label: "Tom 2", color: COLORBLIND_COLORS.tom2, normal: THEME_DRUMS[DEFAULT_THEME].tom2 },
+  { id: "tom3", label: "Tom 3", color: COLORBLIND_COLORS.tom3, normal: THEME_DRUMS[DEFAULT_THEME].tom3 },
+  { id: "crash1", label: "Crash", color: COLORBLIND_COLORS.crash1, normal: THEME_DRUMS[DEFAULT_THEME].crash },
+  { id: "ride", label: "Ride", color: COLORBLIND_COLORS.ride, normal: THEME_DRUMS[DEFAULT_THEME].ride },
 ];
 
 /** Returns a new preset; with colorblind=false the same preset object is returned unchanged. */

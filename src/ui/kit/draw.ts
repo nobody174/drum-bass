@@ -1,4 +1,5 @@
 import type { KitPiece } from "../../kit";
+import { colors, withAlpha } from "../../tokens";
 import { isCymbal, PIECE_NAMES, PIECE_SHORT } from "./zones";
 
 export const FLASH_MS = 380;
@@ -54,7 +55,7 @@ function shade(hex: string, amt: number): string {
 /** Resolve "var(--x)" style colors against the document. */
 function resolveColor(c: string, css: DrawOpts["css"]): string {
   const m = /^var\((--[\w-]+)\)$/.exec(c.trim());
-  return m ? css(m[1], "#888888") : c;
+  return m ? css(m[1], colors().muted) : c;
 }
 
 /** Returns true while any flash is still animating (caller keeps the RAF loop alive). */
@@ -65,13 +66,13 @@ export function drawStage(ctx: CanvasRenderingContext2D, o: DrawOpts): boolean {
 
   // Floor
   const bg = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.1, W / 2, H * 0.55, W * 0.7);
-  bg.addColorStop(0, o.css("--panel-2", "#24242a"));
-  bg.addColorStop(1, o.css("--bg", "#0d0d0f"));
+  bg.addColorStop(0, o.css("--panel-2", colors()["panel-2"]));
+  bg.addColorStop(1, o.css("--bg", colors().bg));
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
   if (o.snap) {
-    ctx.strokeStyle = "rgba(255,255,255,.07)";
+    ctx.strokeStyle = withAlpha(colors().white, 0.07);
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x = o.gridStep; x < 1; x += o.gridStep) { ctx.moveTo(x * W, 0); ctx.lineTo(x * W, H); }
@@ -80,7 +81,7 @@ export function drawStage(ctx: CanvasRenderingContext2D, o: DrawOpts): boolean {
   }
 
   // Drummer's seat marker
-  ctx.fillStyle = "rgba(255,255,255,.18)";
+  ctx.fillStyle = withAlpha(colors().white, 0.18);
   ctx.font = `600 ${Math.max(9, H * 0.04)}px ${o.css("--font-sub", "sans-serif")}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
@@ -153,12 +154,12 @@ function drawPiece(ctx: CanvasRenderingContext2D, p: KitPiece, rx: number, ry: n
 
   // Drum: filled circle with a rim and head ring.
   ellipse(ctx, rx, ry); ctx.fill();
-  ctx.strokeStyle = "#d8d6d0"; ctx.lineWidth = Math.max(3, rx * 0.09); ctx.stroke();
+  ctx.strokeStyle = colors()["ring-edge"]; ctx.lineWidth = Math.max(3, rx * 0.09); ctx.stroke();
   ctx.shadowBlur = 0;
   ctx.strokeStyle = shade(base, 0.35); ctx.lineWidth = 1.5;
   ellipse(ctx, rx * 0.72, ry * 0.72); ctx.stroke();
   if (p.id === "kick") {
-    ctx.fillStyle = "rgba(0,0,0,.45)";
+    ctx.fillStyle = withAlpha(colors().black, 0.45);
     ellipse(ctx, rx * 0.22, ry * 0.22); ctx.fill();
   }
 }
@@ -166,7 +167,7 @@ function drawPiece(ctx: CanvasRenderingContext2D, p: KitPiece, rx: number, ry: n
 function sheen(ctx: CanvasRenderingContext2D, rx: number, ry: number, dy: number) {
   ctx.save();
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = "rgba(255,255,255,.55)";
+  ctx.strokeStyle = withAlpha(colors().white, 0.55);
   ctx.lineWidth = Math.max(1.5, ry * 0.12);
   ctx.lineCap = "round";
   ctx.beginPath();
@@ -198,8 +199,8 @@ function drawLabel(ctx: CanvasRenderingContext2D, p: KitPiece, g: Geo, o: DrawOp
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 3;
-  ctx.strokeStyle = "rgba(0,0,0,.75)";
-  ctx.fillStyle = "#fff";
+  ctx.strokeStyle = withAlpha(colors().black, 0.75);
+  ctx.fillStyle = colors().white;
   const y = g.cy + (p.id === "hihat" ? g.ry * 0.35 : 0);
   ctx.strokeText(text, g.cx, y);
   ctx.fillText(text, g.cx, y);
@@ -211,7 +212,7 @@ export function handlePos(g: Geo): { x: number; y: number } {
 }
 
 function drawSelection(ctx: CanvasRenderingContext2D, g: Geo, o: DrawOpts) {
-  const amber = o.css("--amber", "#ffb830");
+  const amber = o.css("--amber", colors().amber);
   ctx.save();
   ctx.strokeStyle = amber;
   ctx.lineWidth = 2.5;
@@ -223,7 +224,7 @@ function drawSelection(ctx: CanvasRenderingContext2D, g: Geo, o: DrawOpts) {
   if (!o.locked) {
     const h = handlePos(g);
     ctx.fillStyle = amber;
-    ctx.strokeStyle = "#000";
+    ctx.strokeStyle = colors().black;
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(h.x, h.y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     // Move handles (visual hint: drag anywhere on the piece).

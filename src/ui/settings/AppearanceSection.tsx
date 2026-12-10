@@ -1,13 +1,23 @@
 import { settingsStore } from "../../settings/store";
 import { PALETTE_PREVIEW } from "../../settings/palette";
-import { Toggle } from "./controls";
+import { Choice, Toggle } from "./controls";
+import { useState } from "preact/hooks";
+import { getTheme, setTheme, type ThemeName } from "../../tokens";
 import { useAppSettings } from "./PlaySection";
 
 export default function AppearanceSection() {
   const s = useAppSettings();
   const cb = s.colorblindPalette;
+  const [theme, setT] = useState<ThemeName>(getTheme());
   return (
     <div>
+      <Choice
+        label="Theme"
+        hint="Stage is the new look. Classic is the previous Rock look."
+        value={theme}
+        options={[{ value: "classic", label: "Classic" }, { value: "stage", label: "Stage" }]}
+        onChange={(t) => { setTheme(t); setT(t); }}
+      />
       <Toggle
         label="Colorblind-friendly colors"
         hint="Okabe-Ito palette for the drum pieces; cymbals turn white/grey."

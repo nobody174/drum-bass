@@ -10,9 +10,11 @@ import {
 import { MAX_APPROACH_SEC, MIN_APPROACH_SEC } from "../render/kitGeometry";
 import { MAX_RATE, MIN_RATE, RATE_PRESETS, RATE_STEP, clampRate, loadPractice, rateLabel, sanitizeHidden, savePractice, toggleHidden } from "./play/practice";
 import { pieceName } from "./play/params";
+import { rememberSong } from "../home/homeModel";
 import "../styles/play.css";
 
 export default function PrePlay({ songId }: { songId: string }) {
+  useEffect(() => rememberSong(songId), [songId]); // Home "Continue" target
   const [song, setSong] = useState<StoredSong | null>(null);
   const [preset, setPreset] = useState<KitPreset | null>(null);
   const [error, setError] = useState<string | null>(null);

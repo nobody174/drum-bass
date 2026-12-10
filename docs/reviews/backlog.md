@@ -1,0 +1,45 @@
+# Redesign backlog
+
+- Clean up `shadowBlur` and per-frame radial gradients in `src/render/kitView.ts` and `src/ui/kit/draw.ts` (phase 6; sprites).
+- Extend the check script to the Home, Progress and first-run routes as they appear; add the portrait "rotate" card check (phase 3/4).
+- Measure input-to-flash latency in the check (needs a virtual input hook) so the "timing path unchanged" claim is numeric.
+- Run the check on the phone's real frame rate (remote debugging) once phase 5 lands.
+- Consider a `pull_request` check job that runs `check:ui` in CI (needs Chrome on the runner; ubuntu-latest has it).
+
+## Added in phase 1
+- Play hit line is still `#e5232b` red in `src/render/lanes.ts` (phase 4/5: hit line becomes `--reward`).
+- Combo spark uses amber `#ffb830` in lanes; review against the no-orange rule in phase 5.
+- Judgement shapes for PERFECT (star), GOOD (tick), OK (dot) come with the judgement words in phase 5; only MISS has its cross now.
+- Colour literals still live in `lanes.ts`, `kitView.ts`, `judgeStyle.ts`; move to a token module in phase 2.
+- Existing saved kit presets keep the old snare/tom 3 colours; decide in phase 6 whether to offer "apply new colours".
+- Backup/restore must include new `drumbass.` keys when they exist (phase 9); see `storage-rules.md`.
+- The "Learn all pads" button stays at the top of the Kit panel (also reachable from the wizard); the design wants it under Tools in phase 3/7.
+- Dock paragraph / pad row / approach pill removals belong to phase 4.
+
+## Added after the phone run
+- Decide how the preview should be installed: shortcut only (now), or a standalone app by serving it outside `/drum-bass/` (second Pages repo).
+- Lanes view: the "Kit view" button overlaps the top-right kick note (phase 4 layout).
+- Kit view: several "× MISS" labels overlap when many notes are missed at once (phase 5/6).
+- Monitor screen still uses a red "Connect MIDI" button (not Play; restyle in phase 2/3).
+
+## Added in phase 2
+- Canvas renderers read the theme when created; a theme change while Play is open applies on the next open (acceptable for a settings switch).
+- Existing screens still use the old classes (`.btn`, `.seg`, `set-switch`); migrate them to `src/components` while building phases 3 to 9, then delete the old rules.
+- `kitView.ts` still uses `shadowBlur` and a radial gradient (phase 6); `ui/kit/draw.ts` (kit editor) too.
+- The gallery has no automated visual test; the stage theme is covered by unit contrast tests only, check:ui audits the default theme.
+
+## Added in phase 3
+- Home: streak chip (phase 9), "Practice a part" and goals strip (phases 8 and 9 / curriculum), first-run journey button (phase 7).
+- Hero art is gradient and SVG only; owner-generated key art (`home-hero.webp`) is optional later.
+- The hero's corner cut clips its border at the cut; draw a diagonal edge in phase 10 if it bothers.
+- Portrait "rotate your phone" card (design 8.7) is not built; the rail becomes a bottom bar instead.
+- Rail labels are sentence case Oswald (the old nav was uppercase).
+
+## Added in phase 4
+- Practice drawer is not a full focus trap (focus on open, Escape, close button only).
+- Drawer content below the loop controls (pieces, approach) needs a scroll at 360 px height; consider two columns.
+- Kit view: several "× MISS" labels at 36 px still overlap when many notes are missed together (phase 5/6).
+- Grade "F" shows at 0 score after the first miss; consider showing the grade only after 8 resolved notes.
+- Pad row cannot be forced on while a kit is connected (only after a disconnect); add a toggle if wanted.
+- Results screen still uses the old classes and colours (phase 6).
+- The pad row and Results/PrePlay still read `--accent*` tokens (orange in Stage); only Play's own UI was moved off orange.

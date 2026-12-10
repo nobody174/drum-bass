@@ -46,7 +46,7 @@ interface PieceDefaults {
 const DEFAULTS: Record<PieceId, PieceDefaults> = {
   kick: { kind: 'pedal', x: 0.58, y: 0.83, size: 0.2, color: '#ff7a1a', notes: { head: STARTER_NOTES.kick } },
   snare: {
-    kind: 'drum', x: 0.44, y: 0.6, size: 0.24, color: '#e5322d',
+    kind: 'drum', x: 0.44, y: 0.6, size: 0.24, color: '#ff4b3e',
     notes: { head: STARTER_NOTES.snare, rim: STARTER_NOTES.snareRim },
   },
   // Single-zone cymbal pad plus foot controller; the pedal (44) is a zone, not a separate piece.
@@ -59,7 +59,7 @@ const DEFAULTS: Record<PieceId, PieceDefaults> = {
   },
   tom1: { kind: 'drum', x: 0.48, y: 0.35, size: 0.19, color: '#2f7bff', notes: { head: STARTER_NOTES.tom1 } },
   tom2: { kind: 'drum', x: 0.62, y: 0.36, size: 0.19, color: '#17c3b2', notes: { head: STARTER_NOTES.tom2 } },
-  tom3: { kind: 'drum', x: 0.67, y: 0.61, size: 0.19, color: '#9b5de5', notes: { head: STARTER_NOTES.tom3 } },
+  tom3: { kind: 'drum', x: 0.67, y: 0.61, size: 0.19, color: '#a07bff', notes: { head: STARTER_NOTES.tom3 } },
   tom4: { kind: 'drum', x: 0.88, y: 0.8, size: 0.2, color: '#e056a0', notes: { head: EXTRA_PIECE_NOTES.tom4 } },
   crash1: { kind: 'cymbal', x: 0.44, y: 0.14, size: 0.24, color: '#27d3ff', notes: { bow: STARTER_NOTES.crash1 } },
   // GM crash cymbal 2 = 57 (CYM 2 expansion input on the real module).
