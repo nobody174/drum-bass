@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { KitPiece, PieceId } from "../../kit/types";
 import { MAX_RATE, MIN_RATE, RATE_PRESETS, dragHandle, minLoopForHandles, movedEnough, rateLabel, secToFrac, xToSec } from "./practice";
 import { pieceName } from "./params";
+import type { PlayLook } from "../../settings/playLook";
 
 export interface PracticeDockProps {
   /** Current song time in seconds (read in the bar's own RAF loop, never through state). */
@@ -31,6 +32,9 @@ export interface PracticeDockProps {
   onClose: () => void;
   /** Kit view only: ring approach time controls. */
   approach?: { sec: number; min: number; max: number; onNudge: (dir: 1 | -1) => void };
+  /** Lanes view only: Highway or Flat, and Reduced effects (saved, same setting as in Settings). */
+  look?: PlayLook;
+  onLook?: (patch: Partial<PlayLook>) => void;
 }
 
 type Drag = { which: "a" | "b"; a: number; b: number; startX: number; moved: boolean; origA: number; origB: number | null };
@@ -209,6 +213,16 @@ export function PracticeDock(p: PracticeDockProps) {
           })}
         </div>
       </div>
+      {p.look && p.onLook && (
+        <div class="pl-sec" role="group" aria-label="Lanes look">
+          <span class="pl-lbl">View</span>
+          <div class="pl-row">
+            <button class="pl-chipbtn" aria-pressed={p.look.lanes === "highway"} onClick={() => p.onLook!({ lanes: "highway" })}>Highway</button>
+            <button class="pl-chipbtn" aria-pressed={p.look.lanes === "flat"} onClick={() => p.onLook!({ lanes: "flat" })}>Flat</button>
+            <button class="pl-chipbtn" aria-pressed={p.look.reducedEffects} onClick={() => p.onLook!({ reducedEffects: !p.look!.reducedEffects })}>Reduced effects</button>
+          </div>
+        </div>
+      )}
       {p.approach && (
         <div class="pl-sec" role="group" aria-label="Ring approach time">
           <span class="pl-lbl">Approach</span>

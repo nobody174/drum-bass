@@ -1,14 +1,17 @@
 import { settingsStore } from "../../settings/store";
 import { PALETTE_PREVIEW } from "../../settings/palette";
 import { Choice, Toggle } from "./controls";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { getTheme, setTheme, type ThemeName } from "../../tokens";
 import { useAppSettings } from "./PlaySection";
+import { loadPlayLook, savePlayLook, subscribePlayLook, type LanesStyle } from "../../settings/playLook";
 
 export default function AppearanceSection() {
   const s = useAppSettings();
   const cb = s.colorblindPalette;
   const [theme, setT] = useState<ThemeName>(getTheme());
+  const [look, setLook] = useState(loadPlayLook);
+  useEffect(() => subscribePlayLook(setLook), []);
   return (
     <div>
       <Choice
@@ -17,6 +20,19 @@ export default function AppearanceSection() {
         value={theme}
         options={[{ value: "classic", label: "Classic" }, { value: "stage", label: "Stage" }]}
         onChange={(t) => { setTheme(t); setT(t); }}
+      />
+      <Choice<LanesStyle>
+        label="Lanes"
+        hint="Highway leans the lanes back like a stage. Flat keeps every lane straight; rhythm spacing is the same in both."
+        value={look.lanes}
+        options={[{ value: "highway", label: "Highway" }, { value: "flat", label: "Flat" }]}
+        onChange={(v) => savePlayLook({ lanes: v })}
+      />
+      <Toggle
+        label="Reduced effects"
+        hint="No glow and no sparks while playing. Try it if the notes ever stutter."
+        checked={look.reducedEffects}
+        onChange={(v) => savePlayLook({ reducedEffects: v })}
       />
       <Toggle
         label="Colorblind-friendly colors"
@@ -33,7 +49,7 @@ export default function AppearanceSection() {
         ))}
       </div>
       <p class="set-hint set-note">
-        Animations (hit flashes, shakes) switch off automatically when your device has "reduce motion" turned on. There is no separate setting for that.
+        Motion (moving judgement words, pulsing lanes) is reduced automatically when your device has "reduce motion" turned on.
       </p>
     </div>
   );
