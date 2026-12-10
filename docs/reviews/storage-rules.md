@@ -24,3 +24,4 @@ database `drum-bass`. These rules keep classic working and keep the owner's data
 
 - `drumbass.theme` (phase 2): "classic" or "stage". Default when absent: stage (since phase 3).
 - `drumbass.lastSong` (phase 3): id of the song whose Start screen was opened last. Not part of backup yet (phase 9 decides what progress data is backed up).
+- `drumbass.playLook` (polish sprint Block B): JSON `{ lanes: "highway" | "flat", reducedEffects: boolean }`. Default when absent: highway, effects on. Not part of backup yet (same rule as `drumbass.theme`).

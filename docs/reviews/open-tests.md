@@ -56,3 +56,14 @@ Screenshots: `docs/img/redesign/phone-p4-*.png`. Still yours:
 - [ ] Pause, Resume, Restart, wait mode (the "Hit:" prompt is now a panel, not a coloured bar), Kit view <-> Lanes switch.
 - [ ] Anything that feels slower or later than before (timing code is unchanged; judge by feel).
 - [ ] Portrait: Play is still usable (not a design target).
+
+## Polish sprint Block B (Phase 5 Highway, start fix, grade), for the phone
+
+No phone was attached in the build session: nothing below was checked on the Note20 Ultra. Screens from the desktop check: `docs/img/redesign/phase5-*.png`.
+- [ ] Lanes look like a lit highway (far end narrower), notes readable at 70 cm, kick bar and diamonds clear; the notes move smoothly with no stutter.
+- [ ] Settings > Appearance > Lanes: Flat, then open a song: straight lanes. Switch back to Highway from the Play drawer (Practice > View) while paused.
+- [ ] Reduced effects on: no glow at the hit line, no sparks; notes still clear.
+- [ ] Judgement words appear in the lane you hit: PERFECT (star), GOOD (tick), OK (dot), MISS (grey cross). Readable at 70 cm, not red.
+- [ ] Score shows no grade for the first notes; the grade letter appears after about 8 notes.
+- [ ] "Tap to play" starts the count-in every time, also after leaving the app in the background and coming back. If it ever says "Sound did not start", tap "Tap to try again"; note whether it then started, and whether other Drum Bass tabs were open.
+- [ ] With the kit: hit along with a groove; the flash and word land in the right lane, nothing feels later than before (timing code unchanged).

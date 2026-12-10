@@ -68,3 +68,15 @@ Per route text-size findings: default 12, kit 24, library 15, monitor 15, pads 1
 
 `baseline-findings.json` now holds the phase 1 findings, so later phases cannot bring the resolved ones back.
 The classic numbers stay in `check-classic.json`. New routes since phase 1: Home (default) and Progress.
+
+## Polish sprint Block B numbers (Phase 5 Highway, `check:ui --strict`)
+
+| Metric | Before (phase 4, main `e553db0`) | After Block B |
+|---|---|---|
+| Unit tests | 547 | 581 passed, 0 failed |
+| Findings (unique keys) | 89 | 89 (0 new, 0 resolved) |
+| Playfield share @800x360 | 86.7% (100% with kit) | 86.7% (100% with kit) |
+| Frame p50 / p95, 4x throttle, Highway | 16.7 / 16.8 ms | 16.7 / 16.8 ms, 0 long tasks |
+| Same, Flat (`--lanes flat`) | n/a | 16.7 / 16.8 ms, 0 long tasks |
+
+New scenario: a faked audio context whose `resume()` never answers must lead to "Tap to try again" and then a Reload offer.

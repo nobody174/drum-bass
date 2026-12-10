@@ -10,7 +10,7 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 | 2 | Foundation | **done** (reviewer: go; phone run over adb: both themes, gallery) |
 | 3 | Shell and Home | **done** (reviewer: go; phone: Home renders in landscape over adb; rail thumb reach still to judge by hand) |
 | 4 | Play layout | **waiting for real-world test** |
-| 5 | Highway renderer | not started |
+| 5 | Highway renderer | **waiting for real-world test** (polish sprint Block B; phone and kit not checked) |
 | 6 | Kit view and Results | not started |
 | 7 | First-run journey | not started |
 | 8 | Songs and Song start | not started |
@@ -106,3 +106,49 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 ### Real-kit run result (2026-12-06, preview Phase 4 build, input latency 73 ms applied)
 
 One full song on "easy" with the real Nitro Max over USB-OTG: grade F, 33.0 %, score 8,450, max combo 5, perfect 43 / good 34 / ok 32 / miss 147, 86 stray hits. Timing histogram roughly centred, overall bias **18 ms early** (kick on time, hi-hat 28 ms early, snare 15 ms early). Kit input path works end to end (MIDI notes reach the lanes, scoring and results screen work). The consistent early bias suggests the 73 ms calibration is about 15-20 ms too high: try 55-60 ms and replay. One run by a beginner, so treat as a hint, not a measurement.
+
+## Polish sprint (2026-12-11), on `main`
+
+| Block | What | Status |
+|---|---|---|
+| A | Art assets (owner) | not delivered yet; Blocks B-C use gradients/SVG placeholders |
+| B | Phase 5 Highway + judgement words; "Tap to play" fix; grade after 8 notes | **waiting for real-world test** (no phone attached in this session) |
+| C | Phase 6 Kit view + Results; overlapping MISS labels | not started |
+
+### Block B notes (Phase 5: Highway renderer)
+
+- **Highway is the default lanes look, Flat is one tap away.** One renderer (`src/render/lanes.ts`) draws both; the geometry
+  (`src/render/highwayGeometry.ts`) narrows the far end to 62% of the hit-line width (token `PLAYFIELD.topRatio`), and depth is
+  **linear in time**, so equal gaps in time are equal gaps on screen. With ratio 1 every position equals the old flat `laneBox`
+  (unit-tested). Below the hit line the lanes keep the hit-line width, so the label band stays out of the HUD gutters.
+- **Cost:** the static parts (background, spotlight, lanes, dividers, neon edges, hit line and its glow, labels) are drawn once per
+  layout into an offscreen layer; a frame is one `drawImage` of that layer plus sprites. Notes are pre-rendered sprites (lane colour,
+  dark outline, light rim) scaled by depth; kick stays a bar with an outline. Glow is a sprite made of stacked translucent discs
+  (no gradient object, no blur), at most 3 per frame (`PLAYFIELD.glowPerFrame`). `renderRules.test.ts` guards the new files.
+- **Judgement words** sit in their own lane above the hit line, with a shape: PERFECT star, GOOD tick, OK dot, MISS cross
+  (grey, never red). They are sprites (word + shape + dark outline built once, after the web fonts load), faded in over 60 ms and out
+  over 400 ms, scaled down to fit narrow lanes but never under 16 px. A chord shows one word per lane instead of one word in the middle.
+- **Next lane:** a 2 px `--alive` edge runs along both sides of the lane(s) of the next note, from the hit line up to the note.
+  Wait mode keeps its own highlight. Hit line is 5 px `--reward`; progress bar 5 px.
+- **Settings:** Settings > Appearance has *Lanes* (Highway / Flat) and *Reduced effects* (no glow, no sparks, no spotlight);
+  the Play drawer (lanes view) has the same three choices. Stored under the new key `drumbass.playLook`. OS "reduce motion" still
+  removes motion (word rise, pulsing) on its own.
+- **"Tap to play" did nothing (sprint item 3):** the button now (1) calls `resume()` and plays one silent sample synchronously inside
+  the tap, before anything is awaited, and (2) watches the start for 3 s (`ui/play/startAudio.ts`). A start that never begins shows
+  "Sound did not start. Tap again to retry." with **Tap to try again**; after a second stuck try it also offers **Reload** and tells the
+  player to close other Drum Bass tabs. If a stuck start completes later, Play still enters the playing state. Double taps while
+  starting are ignored. The transport is unchanged. Possible cause found while reading the code: `transport.play()` awaits a pending
+  speed render before calling `ctx.resume()`, which then runs outside the tap; the unlock-in-the-tap covers that case too.
+  `check:ui` fakes a context whose `resume()` never answers and checks the retry and Reload offers.
+- **Grade after 8 notes (sprint item 4):** the HUD grade shows only after 8 resolved notes (`ui/play/hudModel.ts`).
+- **Unchanged:** `git diff e553db0 -- src/audio src/game src/midi src/kit src/storage` is empty. Kit view still draws its old way
+  (Block C).
+- **check:ui (strict):** 89 unique findings before and after, 0 new, 0 resolved. Playfield share 86.7% (100% with kit).
+  Frames at 4x CPU throttle, 30 s demo song: before p50 16.7 / p95 16.8 ms; Highway p50 16.7 / p95 16.8 ms (max 50 ms, 0 long tasks);
+  Flat p50 16.7 / p95 16.8 ms. Headless desktop Chrome is capped at 60 Hz, so this shows "no regression", not phone headroom.
+- **Reviewer (fresh agent) before push:** one must-fix, fixed: lane shapes and edges were drawn straight from the far end to the bottom while the geometry bends at the hit line, so the hit line and outer notes sat ~10 px off the drawn lanes (now drawn through the hit-line corner, dgePoints test). Also fixed: a stale stuck counter after a late start, and a late start landing while the app is in the background now pauses at once. Left as backlog: Classic theme draws the neon edges in its amber live colour.
+- **Tests:** 547 -> 581.
+- **Not checked:** no phone was attached (no adb screenshots, no frame rate on the Note20 Ultra, no touch feel), no kit.
+- **Doc corrections:** Settings said there is no reduced-effects setting and mentioned "shakes" (there are none); the check's banned-API
+  grep flags any gradient or even the word `shadowBlur` in a comment under `src/render/`, which is stricter than the hard rule's
+  "per frame" wording; the new code meets the strict version.

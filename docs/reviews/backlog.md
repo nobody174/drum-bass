@@ -9,7 +9,7 @@
 ## Added in phase 1
 - Play hit line is still `#e5232b` red in `src/render/lanes.ts` (phase 4/5: hit line becomes `--reward`).
 - Combo spark uses amber `#ffb830` in lanes; review against the no-orange rule in phase 5.
-- Judgement shapes for PERFECT (star), GOOD (tick), OK (dot) come with the judgement words in phase 5; only MISS has its cross now.
+- Judgement shapes for PERFECT (star), GOOD (tick), OK (dot): done in lanes (Block B); kit view still to do (Block C).
 - Colour literals still live in `lanes.ts`, `kitView.ts`, `judgeStyle.ts`; move to a token module in phase 2.
 - Existing saved kit presets keep the old snare/tom 3 colours; decide in phase 6 whether to offer "apply new colours".
 - Backup/restore must include new `drumbass.` keys when they exist (phase 9); see `storage-rules.md`.
@@ -39,7 +39,16 @@
 - Practice drawer is not a full focus trap (focus on open, Escape, close button only).
 - Drawer content below the loop controls (pieces, approach) needs a scroll at 360 px height; consider two columns.
 - Kit view: several "× MISS" labels at 36 px still overlap when many notes are missed together (phase 5/6).
-- Grade "F" shows at 0 score after the first miss; consider showing the grade only after 8 resolved notes.
+- ~~Grade "F" shows at 0 score after the first miss~~: done in Block B (grade after 8 resolved notes).
 - Pad row cannot be forced on while a kit is connected (only after a disconnect); add a toggle if wanted.
 - Results screen still uses the old classes and colours (phase 6).
 - The pad row and Results/PrePlay still read `--accent*` tokens (orange in Stage); only Play's own UI was moved off orange.
+
+## Added in polish sprint Block B (phase 5)
+- Kit view (`src/render/kitView.ts`) still uses blurred shadows, a radial gradient and centred "× MISS" text; move it to the sprites in `render/sprites.ts` in Block C (phase 6).
+- Backup/restore does not include `drumbass.theme` or `drumbass.playLook` yet (storage rule 6; phase 9).
+- Frame times are measured in headless desktop Chrome, capped at 60 Hz: measure the Highway on the Note20 Ultra (remote debugging, Performance panel) to see real headroom.
+- Judgement words: on 8 narrow lanes a word can shrink to 16 px; check readability at 70 cm with the nephew's kit layout.
+- Choose the default (Highway or Flat) after the nephew has tried both (design doc 2, "Lanes: perspective or flat?").
+- The "Tap to try again" path is checked with a faked stuck audio context only; the original phone bug was not reproduced.
+- Classic theme: the highway's neon edges and next-lane edge use Classic's amber `alive` colour (orange-ish in Play). Stage (default) is cyan. Add a playfield edge token if Classic stays.

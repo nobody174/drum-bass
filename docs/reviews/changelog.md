@@ -1,5 +1,14 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Polish sprint Block B (Phase 5: Highway renderer), on main
+- Highway (light perspective, far end 62%, depth linear in time) is the default lanes look; Flat stays as a toggle (Settings > Appearance, Play drawer).
+- Lanes renderer rebuilt: static layer drawn once per layout, notes and glow as pre-rendered sprites, 5 px hit line, alive edge on the next lane.
+- Judgement words in their own lane with a shape (PERFECT star, GOOD tick, OK dot, MISS cross), 60 ms in, 400 ms out.
+- Reduced effects setting (no glow, sparks or spotlight). New key `drumbass.playLook`.
+- "Tap to play": audio unlocked inside the tap; a start that never begins shows "Tap to try again", then Reload.
+- HUD grade appears only after 8 resolved notes.
+- check:ui: `--lanes highway|flat`, stuck-audio scenario. Tests: 547 -> 581. Findings: 89 unique, none new. Frame p95 16.8 ms (4x throttle), unchanged.
+
 ## Phase 4: Play layout
 - Full-bleed playfield; HUD in two gutters (combo, score and grade, Pause, view switch, Practice).
 - Practice dock became a 320 px drawer; pad row only without a connected kit; disconnect card; larger count-in; judgement text 36 px.
