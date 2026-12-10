@@ -1,12 +1,18 @@
 import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
-import { JUDGE_COLOR, JUDGE_TEXT } from "./judgeStyle";
-import { TYPE_SCALE, colors, withAlpha } from "../tokens";
-import { laneBox } from "./playfield";
+import { JUDGE_COLOR, JUDGE_SHAPE, JUDGE_WORD, type ShownJudgement } from "./judgeStyle";
+import { FONTS, MOTION, PLAYFIELD, TYPE_SCALE, colors, withAlpha } from "../tokens";
+import { bandHeight, fitScale, judgeAlpha, laneWidthAt, laneX, makeHighway, scaleAt, yAtTime, type Highway } from "./highwayGeometry";
+import { glowSprite, judgeSprite, noteSprite, type Sprite } from "./sprites";
 
 /**
- * Canvas 2D falling-lanes renderer. It contains NO game logic: it is fed song time,
- * a read-only view of note times/lanes/states, and judgement events.
+ * Canvas 2D lanes renderer: the light-perspective "Highway" (default) and "Flat" lanes are the same code with a
+ * different far-end width (render/highwayGeometry). It contains NO game logic: it is fed song time, a read-only view
+ * of note times/lanes/states, and judgement events.
+ *
+ * Cost model (design 8.8, 9): everything static (background, spotlight, lanes, edges, hit line, labels) is drawn once
+ * per layout into an offscreen layer and copied with one drawImage per frame. Notes, glow and judgement words are
+ * pre-rendered sprites drawn with drawImage, scale and opacity only. No blurred shadows, no gradient objects.
  */
 
 export interface LaneNotes {
@@ -25,9 +31,14 @@ export interface LanesOptions {
   notes: LaneNotes;
   /** Total song length in seconds for the progress bar (defaults to last note + 2s). */
   durationSec?: number;
-  /** Seconds of look-ahead (note travel time from top to hit line). */
+  /** Seconds of look-ahead (note travel time from the far end to the hit line). */
   lookaheadSec?: number;
+  /** Follows the OS "reduce motion": no word rise, no pulsing. */
   reducedMotion?: boolean;
+  /** "Reduced effects" setting: no glow and no sparks. */
+  reducedEffects?: boolean;
+  /** Light perspective (Highway, default) or flat lanes. */
+  perspective?: boolean;
   /** Count-in shown as beat numbers (beats..1); without it the count-in shows nothing. */
   countIn?: { beats: number; beatSec: number };
   /** Width in px kept free on each side for the HUD gutters (see render/playfield.ts). */
@@ -55,30 +66,38 @@ export interface LanesRenderer extends PracticeView {
 }
 
 const MAX_SPARKS = 48;
+/** A pending note this close behind the song time still counts as "next" (the judge's late window). */
+const NEXT_BEHIND_SEC = 0.15;
 const SHORT: Record<string, string> = {
   kick: "KICK", snare: "SNARE", hihat: "HAT", tom1: "T1", tom2: "T2", tom3: "T3", tom4: "T4",
   crash1: "CR1", crash2: "CR2", crash3: "CR3", ride: "RIDE", splash: "SPL", china: "CHN",
 };
-const KIND_COLOR = JUDGE_COLOR;
-const KIND_TEXT = JUDGE_TEXT;
+const SHOWN: readonly ShownJudgement[] = ["perfect", "good", "ok", "miss"];
+const KIND_INDEX: Record<ShownJudgement, number> = { perfect: 0, good: 1, ok: 2, miss: 3 };
 
 export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOptions): LanesRenderer {
   const ctx = canvas.getContext("2d", { alpha: false })!;
   const C = colors(); // theme colours, read once per renderer
   const SHADE = withAlpha(C.black, 0.55);
-  const TEXT_OUTLINE = withAlpha(C.black, 0.8);
+  const OUTLINE = withAlpha(C.black, 0.85);
   const lanes = opts.lanes;
   const nLanes = lanes.length;
   const { times, laneOf, state } = opts.notes;
   const lookahead = opts.lookaheadSec ?? 1.6;
   const reduced = opts.reducedMotion ?? false;
+  const noEffects = opts.reducedEffects ?? false;
+  const topRatio = opts.perspective === false ? 1 : PLAYFIELD.topRatio;
   const duration = opts.durationSec ?? (times.length ? times[times.length - 1]! + 2 : 1);
+  const flashDecay = 1000 / (2 * MOTION.flash); // full flash fades in 2 x 120 ms
 
   // Preallocated, reused every frame.
   const flash = new Float32Array(nLanes); // 0..1 decay
   const flashColor: string[] = new Array(nLanes).fill(C.white);
   const laneColor = lanes.map((l) => l.color);
   const laneLabel = lanes.map((l) => SHORT[l.id] ?? l.id.toUpperCase());
+  const judgeKind = new Int8Array(nLanes).fill(-1); // index into SHOWN, -1 none
+  const judgeAge = new Float32Array(nLanes); // ms
+  const nextFlags = new Uint8Array(nLanes);
   const sx = new Float32Array(MAX_SPARKS);
   const sy = new Float32Array(MAX_SPARKS);
   const svx = new Float32Array(MAX_SPARKS);
@@ -87,17 +106,20 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
   const scol: string[] = new Array(MAX_SPARKS).fill(C.white);
   let sparkCursor = 0;
 
+  // Built once per layout / font load.
+  const layer = document.createElement("canvas");
+  const lctx = layer.getContext("2d", { alpha: false });
+  let noteSpr: (Sprite | null)[] = [];
+  let dimSpr: (Sprite | null)[] = [];
+  let glowSpr: (Sprite | null)[] = [];
+  let judgeSpr: (Sprite | null)[] = [];
+
   let w = 0;
   let h = 0;
   let dpr = 1;
-  let laneW = 0;
-  let x0 = 0;
+  let hw: Highway = makeHighway({ width: 1, height: 1, nLanes, gutter: 0, topRatio, lookahead, topPad: 0, bandH: 0 });
   let hitY = 0;
-  let pxPerSec = 0;
   let paused = false;
-  let judgeText = "";
-  let judgeColor: string = C.white;
-  let judgeAge = 9;
   let raf = 0;
   let getTime: (() => number) | null = null;
   let last = 0;
@@ -107,6 +129,111 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
   let loopA = -1;
   let loopB = -1;
 
+  /** Path of lane span [a, b] (lane positions) between y0 (far) and y1 (near). */
+  function quad(g: CanvasRenderingContext2D, a: number, b: number, y0: number, y1: number): void {
+    g.beginPath();
+    g.moveTo(laneX(hw, a, y0), y0);
+    g.lineTo(laneX(hw, b, y0), y0);
+    g.lineTo(laneX(hw, b, y1), y1);
+    g.lineTo(laneX(hw, a, y1), y1);
+    g.closePath();
+  }
+
+  function labelPx(): number {
+    return Math.round(Math.max(PLAYFIELD.labelMin, Math.min(PLAYFIELD.labelMax, laneWidthAt(hw, hitY) * 0.2)));
+  }
+
+  /** Static layer: background, spotlight, lanes, edges, hit line and its glow, lane labels. */
+  function buildLayer(): void {
+    if (!lctx) return;
+    layer.width = Math.floor(w * dpr);
+    layer.height = Math.floor(h * dpr);
+    const g = lctx;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.globalAlpha = 1;
+    g.fillStyle = C.bg;
+    g.fillRect(0, 0, w, h);
+    // Spotlight from above the far end: stacked translucent ellipses (no gradient object).
+    if (!noEffects) {
+      g.fillStyle = C["panel-2"];
+      g.globalAlpha = 0.1;
+      for (let k = 0; k < 10; k++) {
+        const f = 1 - k / 11;
+        g.beginPath();
+        g.ellipse(hw.cx, hw.topY, hw.bottomW * 0.75 * f, h * 1.05 * f, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+    for (let i = 0; i < nLanes; i++) {
+      quad(g, i, i + 1, hw.topY, h);
+      g.fillStyle = i % 2 ? C["lane-a"] : C["lane-b"];
+      g.fill();
+    }
+    // Lane dividers.
+    g.strokeStyle = C.track;
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let i = 1; i < nLanes; i++) {
+      g.moveTo(laneX(hw, i, hw.topY), hw.topY);
+      g.lineTo(laneX(hw, i, h), h);
+    }
+    g.stroke();
+    // Neon outer edges.
+    g.strokeStyle = C.alive;
+    g.globalAlpha = 0.55;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(laneX(hw, 0, hw.topY), hw.topY);
+    g.lineTo(laneX(hw, 0, h), h);
+    g.moveTo(laneX(hw, nLanes, hw.topY), hw.topY);
+    g.lineTo(laneX(hw, nLanes, h), h);
+    g.stroke();
+    // Hit line glow: a few translucent bands above and below the line.
+    const xl = laneX(hw, 0, hitY);
+    const xr = laneX(hw, nLanes, hitY);
+    g.fillStyle = C["hit-line"];
+    if (!noEffects) {
+      for (let k = 1; k <= 5; k++) {
+        g.globalAlpha = 0.05;
+        g.fillRect(xl, hitY - k * 4, xr - xl, k * 8);
+      }
+    }
+    g.globalAlpha = 1;
+    g.fillRect(xl, hitY - PLAYFIELD.hitLine / 2, xr - xl, PLAYFIELD.hitLine);
+    // Lane labels in the band under the hit line.
+    g.font = `700 ${labelPx()}px ${FONTS.sub}`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    const ly = hitY + (h - hitY) / 2 + 1;
+    for (let i = 0; i < nLanes; i++) {
+      g.fillStyle = laneColor[i]!;
+      g.fillText(laneLabel[i]!, laneX(hw, i + 0.5, ly), ly);
+    }
+  }
+
+  function buildSprites(): void {
+    const laneW = hw.bottomW / nLanes;
+    noteSpr = lanes.map((l, i) => {
+      if (l.kind === "pedal") return null;
+      const cym = l.kind === "cymbal";
+      const r = cym ? Math.min(laneW * 0.36, 27) : Math.min(laneW * 0.32, 24);
+      return noteSprite(cym ? "cymbal" : "drum", r, laneColor[i]!, OUTLINE, C.white, dpr);
+    });
+    dimSpr = lanes.map((l) => {
+      if (l.kind === "pedal") return null;
+      const cym = l.kind === "cymbal";
+      const r = cym ? Math.min(laneW * 0.36, 27) : Math.min(laneW * 0.32, 24);
+      return noteSprite(cym ? "cymbal" : "drum", r, C["note-dim"], OUTLINE, C["note-dim"], dpr);
+    });
+    glowSpr = noEffects ? [] : lanes.map((_, i) => glowSprite(Math.max(30, laneW * 0.6), laneColor[i]!, dpr));
+    buildJudgeSprites();
+  }
+
+  function buildJudgeSprites(): void {
+    judgeSpr = SHOWN.map((k) => judgeSprite(JUDGE_SHAPE[k], JUDGE_WORD[k], JUDGE_COLOR[k], OUTLINE, TYPE_SCALE.judge, FONTS.head, dpr));
+  }
+
   function layout(): void {
     const rect = canvas.getBoundingClientRect();
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -115,17 +242,16 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const box = laneBox(w, nLanes, opts.gutter ?? 0);
-    laneW = box.laneW;
-    x0 = box.x0;
-    hitY = h - Math.max(26, h * 0.1);
-    pxPerSec = hitY / lookahead;
+    hw = makeHighway({ width: w, height: h, nLanes, gutter: opts.gutter ?? 0, topRatio, lookahead, topPad: PLAYFIELD.progress + 4, bandH: bandHeight(h) });
+    hitY = hw.hitY;
+    buildLayer();
+    buildSprites();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
   }
 
   function spark(x: number, y: number, color: string): void {
-    if (reduced) return;
+    if (reduced || noEffects) return;
     for (let i = 0; i < 4; i++) {
       const k = sparkCursor++ % MAX_SPARKS;
       sx[k] = x;
@@ -139,27 +265,6 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     }
   }
 
-  function drawNote(kind: string, cx: number, cy: number, laneWidth: number): void {
-    if (kind === "pedal") {
-      const bw = laneWidth * 0.86;
-      ctx.fillRect(cx - bw / 2, cy - 6, bw, 12);
-    } else if (kind === "cymbal") {
-      const r = Math.min(laneWidth * 0.36, 22);
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - r);
-      ctx.lineTo(cx + r, cy);
-      ctx.lineTo(cx, cy + r);
-      ctx.lineTo(cx - r, cy);
-      ctx.closePath();
-      ctx.fill();
-    } else {
-      const r = Math.min(laneWidth * 0.32, 19);
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
   function frame(now: number): void {
     if (destroyed) return;
     raf = requestAnimationFrame(frame);
@@ -167,55 +272,46 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     last = now;
     const t = getTime ? getTime() : 0;
 
-    // Background
-    ctx.fillStyle = C.bg;
-    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(layer, 0, 0, w, h);
 
-    // Lanes
+    // Per-lane overlays: hidden, wait-mode required, hit flash (+ at most PLAYFIELD.glowPerFrame glow sprites).
+    let glows = 0;
     for (let i = 0; i < nLanes; i++) {
-      const lx = x0 + i * laneW;
-      ctx.fillStyle = i % 2 ? C["lane-a"] : C["lane-b"];
-      ctx.fillRect(lx, 0, laneW, h);
       if (hidden[i]) {
+        quad(ctx, i, i + 1, hw.topY, h);
         ctx.fillStyle = SHADE;
-        ctx.fillRect(lx, 0, laneW, h);
+        ctx.fill();
       } else if (required && required[i]) {
         ctx.globalAlpha = reduced ? 0.3 : 0.22 + 0.16 * (0.5 + 0.5 * Math.sin(now / 160));
+        quad(ctx, i, i + 1, hw.topY, h);
         ctx.fillStyle = laneColor[i]!;
-        ctx.fillRect(lx, 0, laneW, h);
+        ctx.fill();
         ctx.globalAlpha = 1;
+        quad(ctx, i + 0.03, i + 0.97, hitY - 16, hitY + 16);
         ctx.strokeStyle = C.white;
         ctx.lineWidth = 3;
-        ctx.strokeRect(lx + 2, hitY - 16, laneW - 4, 32);
+        ctx.stroke();
       }
       const f = flash[i]!;
       if (f > 0.01) {
         ctx.globalAlpha = f * 0.45;
+        quad(ctx, i, i + 1, hitY - 90, h);
         ctx.fillStyle = flashColor[i]!;
-        ctx.fillRect(lx, hitY - 90, laneW, 90 + (h - hitY));
+        ctx.fill();
+        const gs = glowSpr[i];
+        if (gs && glows < PLAYFIELD.glowPerFrame) {
+          glows++;
+          ctx.globalAlpha = f;
+          ctx.drawImage(gs.canvas, laneX(hw, i + 0.5, hitY) - gs.w / 2, hitY - gs.h / 2, gs.w, gs.h);
+        }
         ctx.globalAlpha = 1;
-        flash[i] = Math.max(0, f - dt * 3.5);
+        flash[i] = Math.max(0, f - dt * flashDecay);
       }
     }
-    ctx.strokeStyle = C.track;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 0; i <= nLanes; i++) {
-      const lx = Math.round(x0 + i * laneW) + 0.5;
-      ctx.moveTo(lx, 0);
-      ctx.lineTo(lx, h);
-    }
-    ctx.stroke();
-
-    // Hit line
-    ctx.fillStyle = C["hit-line"];
-    ctx.fillRect(x0, hitY - 2, laneW * nLanes, 4);
-    ctx.globalAlpha = 0.18;
-    ctx.fillRect(x0, hitY - 14, laneW * nLanes, 12);
-    ctx.globalAlpha = 1;
 
     // Visible notes only: binary search the first note whose tail is still on screen.
-    const tailSec = (h - hitY + 20) / pxPerSec;
+    const tailSec = ((h - hitY + 30) / Math.max(1, hitY - hw.topY)) * lookahead;
     let lo = 0;
     let hi = times.length;
     const from = t - tailSec;
@@ -225,6 +321,8 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
       else hi = mid;
     }
     const until = t + lookahead + 0.1;
+    nextFlags.fill(0);
+    let nextT = -1;
     for (let i = lo; i < times.length; i++) {
       const nt = times[i]!;
       if (nt > until) break;
@@ -232,35 +330,44 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
       if (st === 1 || st >= 3) continue; // hit, hidden (3) or skipped by a loop reset (4): not drawn
       const li = laneOf[i]!;
       if (hidden[li]) continue;
-      const lane = lanes[li]!;
-      const cy = hitY - (nt - t) * pxPerSec;
-      const cx = x0 + li * laneW + laneW / 2;
-      if (st === 2) {
-        ctx.globalAlpha = 0.28;
-        ctx.fillStyle = C["note-dim"];
+      const y = yAtTime(hw, nt - t);
+      const s = scaleAt(hw, y);
+      const cx = laneX(hw, li + 0.5, y);
+      if (st === 0 && nt >= t - NEXT_BEHIND_SEC) {
+        if (nextT < 0) nextT = nt;
+        if (nt - nextT < 0.005) nextFlags[li] = 1;
+      }
+      ctx.globalAlpha = st === 2 ? 0.28 : 1;
+      if (lanes[li]!.kind === "pedal") {
+        const bw = laneWidthAt(hw, y) * 0.86;
+        const bh = Math.max(6, 14 * s);
+        ctx.fillStyle = st === 2 ? C["note-dim"] : laneColor[li]!;
+        ctx.fillRect(cx - bw / 2, y - bh / 2, bw, bh);
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cx - bw / 2, y - bh / 2, bw, bh);
       } else {
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = laneColor[li]!;
-      }
-      drawNote(lane.kind, cx, cy, laneW);
-      if (st === 0 && lane.kind !== "pedal") {
-        ctx.globalAlpha = 0.5;
-        ctx.strokeStyle = C.white;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+        const sp = st === 2 ? dimSpr[li] : noteSpr[li];
+        if (sp) ctx.drawImage(sp.canvas, cx - (sp.w * s) / 2, y - (sp.h * s) / 2, sp.w * s, sp.h * s);
       }
     }
     ctx.globalAlpha = 1;
 
-    // Lane labels under the hit line
-    ctx.font = `700 ${Math.max(10, Math.min(14, laneW * 0.16))}px Oswald, sans-serif`;
-    for (let i = 0; i < nLanes; i++) {
-      ctx.globalAlpha = hidden[i] ? 0.3 : 1;
-      ctx.fillStyle = laneColor[i]!;
-      ctx.fillText(laneLabel[i]!, x0 + i * laneW + laneW / 2, hitY + (h - hitY) / 2 + 2);
+    // Next lane to hit: a neon edge on both sides, from the hit line up to the note (wait mode has its own highlight).
+    if (!required && nextT >= 0) {
+      const yN = Math.min(hitY, yAtTime(hw, nextT - t));
+      ctx.strokeStyle = C.alive;
+      ctx.lineWidth = PLAYFIELD.nextEdge;
+      ctx.beginPath();
+      for (let i = 0; i < nLanes; i++) {
+        if (!nextFlags[i]) continue;
+        ctx.moveTo(laneX(hw, i, yN), yN);
+        ctx.lineTo(laneX(hw, i, hitY), hitY);
+        ctx.moveTo(laneX(hw, i + 1, yN), yN);
+        ctx.lineTo(laneX(hw, i + 1, hitY), hitY);
+      }
+      ctx.stroke();
     }
-
-    ctx.globalAlpha = 1;
 
     // Sparks
     for (let k = 0; k < MAX_SPARKS; k++) {
@@ -276,27 +383,35 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     }
     ctx.globalAlpha = 1;
 
-    // Judgement text and combo
-    if (judgeAge < 0.7 && judgeText) {
-      const a = 1 - judgeAge / 0.7;
-      ctx.globalAlpha = a;
-      ctx.font = `700 ${TYPE_SCALE.judge}px "Bebas Neue", Oswald, sans-serif`;
-      const jy = hitY - Math.min(90, h * 0.3) - (reduced ? 0 : judgeAge * 18);
-      ctx.lineWidth = 5;
-      ctx.lineJoin = "round";
-      ctx.strokeStyle = TEXT_OUTLINE;
-      ctx.strokeText(judgeText, w / 2, jy);
-      ctx.fillStyle = judgeColor;
-      ctx.fillText(judgeText, w / 2, jy);
-      ctx.globalAlpha = 1;
+    // Judgement words, one per lane, above the hit line (sprites: opacity and position only).
+    const lifeMs = PLAYFIELD.judgeHold + PLAYFIELD.judgeOut;
+    const baseY = hitY - Math.min(70, h * 0.2);
+    for (let i = 0; i < nLanes; i++) {
+      const k = judgeKind[i]!;
+      if (k < 0) continue;
+      const age = judgeAge[i]!;
+      judgeAge[i] = age + dt * 1000;
+      if (age >= lifeMs) {
+        judgeKind[i] = -1;
+        continue;
+      }
+      const sp = judgeSpr[k];
+      if (!sp) continue;
+      const y = baseY - (reduced ? 0 : (age / 1000) * 24);
+      const sc = fitScale(sp.w, laneWidthAt(hw, y) * 0.98, TYPE_SCALE.judge, PLAYFIELD.judgeMin);
+      const dw = sp.w * sc;
+      const dh = sp.h * sc;
+      const x = Math.max(0, Math.min(w - dw, laneX(hw, i + 0.5, y) - dw / 2));
+      ctx.globalAlpha = judgeAlpha(age, PLAYFIELD.judgeIn, PLAYFIELD.judgeHold, PLAYFIELD.judgeOut);
+      ctx.drawImage(sp.canvas, x, y - dh / 2, dw, dh);
     }
-    judgeAge += dt;
+    ctx.globalAlpha = 1;
     // The combo number lives in the HUD gutter (ui/play/PlayHud), not on the canvas.
 
     // Count-in
     if (t < 0) {
       ctx.fillStyle = C.text;
-      ctx.font = `700 ${Math.round(Math.min(120, h * 0.34))}px "Bebas Neue", Oswald, sans-serif`;
+      ctx.font = `700 ${Math.round(Math.min(120, h * 0.34))}px ${FONTS.head}`;
       ctx.globalAlpha = 0.9;
       if (opts.countIn) ctx.fillText(String(countInBeatNumber(t, opts.countIn.beats, opts.countIn.beatSec)), w / 2, h * 0.42);
       ctx.globalAlpha = 1;
@@ -309,9 +424,9 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     // Progress bar (top edge)
     const prog = Math.max(0, Math.min(1, t / duration));
     ctx.fillStyle = C["panel-2"];
-    ctx.fillRect(0, 0, w, 4);
+    ctx.fillRect(0, 0, w, PLAYFIELD.progress);
     ctx.fillStyle = C.reward;
-    ctx.fillRect(0, 0, w * prog, 4);
+    ctx.fillRect(0, 0, w * prog, PLAYFIELD.progress);
     if (loopA >= 0 && loopB > loopA) {
       const xa = Math.round((loopA / duration) * w);
       const xb = Math.round((loopB / duration) * w);
@@ -327,6 +442,18 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => layout()) : null;
   ro?.observe(canvas);
   layout();
+  // Sprites and labels are drawn with the web fonts: rebuild once they are loaded (first open of Play).
+  const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+  if (fonts?.load) {
+    void Promise.all([fonts.load(`${TYPE_SCALE.judge}px ${FONTS.head}`), fonts.load(`700 ${PLAYFIELD.labelMax}px ${FONTS.sub}`)])
+      .then(() => {
+        if (!destroyed) {
+          buildLayer();
+          buildJudgeSprites();
+        }
+      })
+      .catch(() => {});
+  }
 
   return {
     start(fn) {
@@ -341,13 +468,11 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     judgement(lane, kind) {
       if (lane < 0 || lane >= nLanes) return;
       flash[lane] = 1;
-      flashColor[lane] = KIND_COLOR[kind];
-      const cx = x0 + lane * laneW + laneW / 2;
-      if (kind === "perfect" || kind === "good") spark(cx, hitY, laneColor[lane]!);
+      flashColor[lane] = JUDGE_COLOR[kind];
+      if (kind === "perfect" || kind === "good") spark(laneX(hw, lane + 0.5, hitY), hitY, laneColor[lane]!);
       if (kind !== "stray") {
-        judgeText = KIND_TEXT[kind];
-        judgeColor = KIND_COLOR[kind];
-        judgeAge = 0;
+        judgeKind[lane] = KIND_INDEX[kind];
+        judgeAge[lane] = 0;
       }
     },
     setCombo(c) {
@@ -371,6 +496,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
       cancelAnimationFrame(raf);
       ro?.disconnect();
       getTime = null;
+      layer.width = layer.height = 0;
     },
   };
 }

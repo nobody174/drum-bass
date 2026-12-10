@@ -154,6 +154,25 @@ export const TOUCH = { min: 48, primary: 56 } as const;
 /** Layout constants in px. */
 export const LAYOUT = { rail: 64, cut: 28, gutter: 120, drawer: 320 } as const;
 
+/**
+ * Playfield (canvas) constants (design 9, screen 3). Sizes in CSS px, times in ms.
+ * topRatio: width of the highway's far end relative to the hit line (1 = flat lanes).
+ * judgeIn/judgeOut: judgement word fade in and out. glowPerFrame: glow sprites drawn per frame at most.
+ */
+export const PLAYFIELD = {
+  topRatio: 0.62,
+  hitLine: 5,
+  progress: 5,
+  labelMin: 16,
+  labelMax: 18,
+  judgeMin: 16,
+  judgeIn: 60,
+  judgeHold: 300,
+  judgeOut: 400,
+  glowPerFrame: 3,
+  nextEdge: 2,
+} as const;
+
 export const FONTS = {
   head: '"Bebas Neue", "Oswald", Impact, sans-serif',
   sub: '"Oswald", "Bebas Neue", sans-serif',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { JUDGE_COLOR, JUDGE_TEXT } from "./judgeStyle";
+import { JUDGE_COLOR, JUDGE_SHAPE, JUDGE_TEXT, JUDGE_WORD } from "./judgeStyle";
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
 const lum = ([r, g, b]: [number, number, number]) => {
@@ -24,6 +24,11 @@ describe("judgement style", () => {
     expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(24);
     expect(JUDGE_TEXT.miss).toContain("\u00d7");
     expect(JUDGE_TEXT.miss).toContain("MISS");
+  });
+  it("every shown judgement has a word and its own shape (never colour alone)", () => {
+    expect(JUDGE_SHAPE).toEqual({ perfect: "star", good: "tick", ok: "dot", miss: "cross" });
+    expect(new Set(Object.values(JUDGE_SHAPE)).size).toBe(4);
+    for (const k of ["perfect", "good", "ok", "miss"] as const) expect(JUDGE_WORD[k]).toBe(JUDGE_TEXT[k].replace("× ", ""));
   });
   it("every judgement colour reads on the stage background (4.5:1)", () => {
     for (const hex of Object.values(JUDGE_COLOR)) expect(contrast(hex, "#0b0b10")).toBeGreaterThanOrEqual(4.5);
