@@ -1,16 +1,23 @@
+import { ART, HERO_WIDTHS } from "../art";
+
 /**
- * Hero backdrop for Home: stage-light beams and a cymbal ring, drawn as static SVG with token colours.
- * No raster art, no animation (the owner approves generated key art later, see design doc section 10).
+ * Hero backdrop for Home: the owner's stage key art (public/art/home-hero.webp, a phone-sized variant in the srcset)
+ * placed so the drum kit sits on the right, with a dark scrim under the text. No animation.
  */
 export function HeroArt() {
   return (
-    <svg class="ds-hero-art" viewBox="0 0 800 300" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
-      <polygon class="beam beam-a" points="560,0 640,0 760,300 420,300" />
-      <polygon class="beam beam-b" points="700,0 760,0 800,300 640,300" />
-      <polygon class="beam beam-c" points="470,0 520,0 540,300 330,300" />
-      <ellipse class="ring" cx="650" cy="220" rx="150" ry="34" />
-      <ellipse class="ring" cx="650" cy="220" rx="104" ry="23" />
-      <ellipse class="ring" cx="650" cy="220" rx="58" ry="12" />
-    </svg>
+    <>
+      <img
+        class="ds-hero-img"
+        src={ART.heroSmall}
+        srcset={`${ART.heroSmall} ${HERO_WIDTHS.heroSmall}w, ${ART.hero} ${HERO_WIDTHS.hero}w`}
+        sizes="(max-width: 600px) 100vw, 60vw"
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        draggable={false}
+      />
+      <div class="ds-hero-scrim" aria-hidden="true" />
+    </>
   );
 }

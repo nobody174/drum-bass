@@ -153,7 +153,7 @@ a.ds-status:focus-visible { outline: 3px solid var(--alive); outline-offset: 2px
 
 /* Logo */
 .ds-logo { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--text); }
-.ds-logo-sticks { width: 32px; height: 32px; fill: var(--primary); stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+.ds-logo-sticks { width: 32px; height: 32px; flex: none; display: block; }
 .ds-logo-word { font-family: var(--font-head); font-size: var(--fs-title); letter-spacing: .08em; line-height: 1; }
 .ds-logo-dot { color: var(--primary); }
 .ds-logo-lg .ds-logo-sticks { width: 48px; height: 48px; }

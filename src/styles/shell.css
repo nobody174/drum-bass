@@ -42,20 +42,47 @@
   border: 2px solid var(--primary); border-radius: var(--r-hero);
   clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
 }
-.home-hero-text { position: relative; z-index: 1; display: grid; gap: var(--sp-2); justify-items: start; max-width: 70%; }
+.home-hero-text { position: relative; z-index: 1; display: grid; gap: var(--sp-2); justify-items: start; max-width: 48%; }
 .home-eyebrow { margin: 0; font-family: var(--font-sub); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .12em; color: var(--alive); }
 .home-title { margin: 0; font-size: var(--fs-display); line-height: 1.05; letter-spacing: .04em; overflow-wrap: anywhere; }
 .home-sub { margin: 0; font-size: var(--fs-body); color: var(--muted); }
 
-.ds-hero-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ds-hero-art .beam { fill: color-mix(in srgb, var(--alive) 14%, transparent); }
-.ds-hero-art .beam-b { fill: color-mix(in srgb, var(--reward) 12%, transparent); }
-.ds-hero-art .beam-c { fill: color-mix(in srgb, var(--white) 6%, transparent); }
-.ds-hero-art .ring { fill: none; stroke: color-mix(in srgb, var(--text) 22%, transparent); stroke-width: 3; }
+/* Hero key art: full height, centred at --hero-x so the drum kit sits right of the text; a dark scrim keeps text at 4.5:1. */
+.home-hero { --hero-x: 73%; background: var(--bg); }
+.ds-hero-img {
+  position: absolute; top: 0; left: var(--hero-x); height: 100%; width: auto; max-width: none;
+  transform: translateX(-50%); pointer-events: none; user-select: none;
+}
+.ds-hero-scrim {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--bg) var(--scrim-strong), transparent) 0%,
+    color-mix(in srgb, var(--bg) var(--scrim-strong), transparent) 50%,
+    color-mix(in srgb, var(--bg) var(--scrim-soft), transparent) 58%,
+    transparent 70%);
+}
+
+/* Brushed-metal texture, Stage theme only, Home tiles and Settings panels (design 8.3: a faint Rock accent). */
+.theme-stage .home-side .ds-btn,
+.theme-stage .settings .panel {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--panel-2) var(--metal-veil), transparent), color-mix(in srgb, var(--panel) var(--metal-veil), transparent)),
+    var(--art-metal);
+  background-size: auto, var(--metal-tile);
+  background-repeat: repeat;
+}
+.theme-stage .settings .panel::before, .theme-stage .settings .panel::after { display: none; }
 
 @media (max-width: 600px) {
   .home-body { grid-template-columns: minmax(0, 1fr); }
   .home-side { grid-template-columns: 1fr 1fr; }
   .home-hero-text { max-width: 100%; }
   .home-title { font-size: var(--fs-title); }
+  /* Narrow screens: the art is a full-width band on top and the text sits below it on the plain background. */
+  .home-hero { flex-direction: column; align-items: stretch; padding-top: 0; }
+  .ds-hero-img {
+    position: static; transform: none; display: block; width: calc(100% + 2 * var(--sp-4)); height: auto;
+    margin: 0 calc(-1 * var(--sp-4)) var(--sp-2);
+  }
+  .ds-hero-scrim { display: none; }
 }

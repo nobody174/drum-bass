@@ -62,7 +62,7 @@ export default defineConfig({
       },
       workbox: {
         // Precache the whole built app incl. self-hosted fonts so it works offline after first load.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff,woff2,webmanifest}'],
         navigateFallback: `${BASE}index.html`,
         cleanupOutdatedCaches: true,
         // Audio/large user data lives in IndexedDB, not here, but keep headroom for font files.

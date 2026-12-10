@@ -4,6 +4,7 @@ import { displayBest, requestPersistentStorageOnce, songStore, type SongSummary 
 import "../styles/theme.css";
 import "../styles/play.css";
 import "../styles/library.css";
+import { ART } from "../art";
 
 const DEMO_DIR = `${import.meta.env.BASE_URL}demo/demo-rock/`;
 /** Optional manifest (["song.ini","notes.mid",...]); otherwise these common names are probed. */
@@ -177,6 +178,7 @@ export default function Library() {
 
       {songs && songs.length === 0 && !loadErr && (
         <section class="panel lib-empty">
+          <img class="lib-empty-art" src={ART.emptySongs} alt="" aria-hidden="true" width={480} height={240} draggable={false} />
           <h2>No songs yet</h2>
           <p>Import a Clone Hero song folder (or its .zip), or a General MIDI drum file. Everything stays on this device.</p>
         </section>

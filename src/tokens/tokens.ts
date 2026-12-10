@@ -155,6 +155,13 @@ export const TOUCH = { min: 48, primary: 56 } as const;
 export const LAYOUT = { rail: 64, cut: 28, gutter: 120, drawer: 320 } as const;
 
 /**
+ * Art surfaces (Block D). Percentages are the share of the solid colour over the art:
+ * scrimStrong/scrimSoft: dark scrim under the Home hero text; metalVeil: panel colour over the brushed-metal texture
+ * (82% veil = the texture shows at 18%). metalTile: CSS size of one texture tile in px.
+ */
+export const SURFACE = { scrimStrong: 90, scrimSoft: 72, metalVeil: 82, metalTile: 256 } as const;
+
+/**
  * Playfield (canvas) constants (design 9, screen 3). Sizes in CSS px, times in ms.
  * topRatio: width of the highway's far end relative to the hit line (1 = flat lanes).
  * judgeIn/judgeOut: judgement word fade in and out. glowPerFrame: glow sprites drawn per frame at most.
@@ -191,6 +198,8 @@ export function sharedCss(): string {
   for (const [k, v] of Object.entries(MOTION)) out.push(decl(`dur-${k}`, `${v}ms`));
   out.push(decl("rail", `${LAYOUT.rail}px`), decl("cut", `${LAYOUT.cut}px`), decl("gutter", `${LAYOUT.gutter}px`), decl("drawer", `${LAYOUT.drawer}px`));
   out.push(decl("touch", `${TOUCH.min}px`), decl("touch-primary", `${TOUCH.primary}px`));
+  out.push(decl("scrim-strong", `${SURFACE.scrimStrong}%`), decl("scrim-soft", `${SURFACE.scrimSoft}%`));
+  out.push(decl("metal-veil", `${SURFACE.metalVeil}%`), decl("metal-tile", `${SURFACE.metalTile}px`));
   out.push(decl("font-head", FONTS.head), decl("font-sub", FONTS.sub), decl("font-body", FONTS.body));
   return out.join(" ");
 }
