@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { remapToKit } from "../chart/remap";
-import { createTransport, type TransportImpl } from "../audio/transportImpl";
+import { createTransport, getSharedAudioContext, type TransportImpl } from "../audio/transportImpl";
 import { Judge, type JudgeSummary } from "../game/judge";
 import { createWaitMode, snapLoopToBeats, type PassStats, type WaitHit, type WaitMode } from "../game";
 import { settingsStore, TIMING_WINDOWS } from "../settings/store";
@@ -26,6 +26,9 @@ import {
   clampRate, detectWrap, loopInside, rateNoticeText, waitLimit, hiddenFlags, waitTransportAction, hiddenToParam, isPracticeRun, passLabel, rateLabel, sanitizeHidden, savePractice, snapToBeat, stepRate, toggleHidden,
 } from "./play/practice";
 import { clampApproach, stepApproach, MIN_APPROACH_SEC, MAX_APPROACH_SEC } from "../render/kitGeometry";
+import { loadPlayLook, savePlayLook, subscribePlayLook, type PlayLook } from "../settings/playLook";
+import { gradeSoFar } from "./play/hudModel";
+import { START_TIMEOUT_MS, startCopy, unlockAudio, watchStart } from "./play/startAudio";
 import "../styles/play.css";
 
 /** Time after the last note before the run ends on its own (audio may carry on with an outro). */
@@ -156,6 +159,13 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
   const kitWas = useRef(false);
   const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const [practice, setPractice] = useState<PracticeInfo | null>(null);
+  const [look, setLook] = useState<PlayLook>(loadPlayLook);
+  useEffect(() => subscribePlayLook(setLook), []);
+  // Start button: a tap that never gets audio going is noticed (watchdog) and offered again, then a reload.
+  const [starting, setStarting] = useState(false);
+  const startingRef = useRef(false);
+  const [stuckTries, setStuckTries] = useState(0);
+  const startTry = useRef(0);
   const lockRef = useRef<WakeLockSentinel | null>(null);
   const keepAwakeRef = useRef(true);
   const queryStr = query.toString();
@@ -387,6 +397,10 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
     go("loading");
     setSummary(null);
     setError(null);
+    startingRef.current = false;
+    setStarting(false);
+    setStuckTries(0);
+    startTry.current++;
     startVirtualKeyboard();
 
     /** `early`: leaving a loop / wait session by hand: only notes up to the last played position are scored. */
@@ -543,7 +557,7 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
     };
     const r: PlayRenderer = display === "kit"
       ? createKitViewRenderer(canvas, { ...common, pieces: preset.pieces, lanes: s.timeline.lanes, approachSec: approachRef.current })
-      : createLanesRenderer(canvas, { ...common, lanes: s.timeline.lanes });
+      : createLanesRenderer(canvas, { ...common, lanes: s.timeline.lanes, perspective: look.lanes === "highway", reducedEffects: look.reducedEffects });
     r.setCombo(s.judge.combo);
     r.setHidden(s.hiddenFlags);
     const lp = loopRef.current;
@@ -557,7 +571,8 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
       r.destroy();
       if (rendererRef.current === r) rendererRef.current = null;
     };
-  }, [display, sessVer]);
+    // look: kit view ignores it, so only the lanes renderer is rebuilt when Highway/Flat or effects change.
+  }, [display, sessVer, display === "kit" ? "" : `${look.lanes}|${look.reducedEffects}`]);
 
   const switchDisplay = () => {
     const next: DisplayMode = display === "kit" ? "lanes" : "kit";
@@ -642,7 +657,24 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
 
   const start = async () => {
     const s = sess.current;
-    if (!s) return;
+    if (!s || startingRef.current || phaseRef.current !== "ready") return;
+    // Inside the tap, before anything is awaited: resume the audio context and play one silent sample.
+    try {
+      unlockAudio(getSharedAudioContext());
+    } catch {
+      /* no Web Audio: play() below reports it */
+    }
+    const myTry = ++startTry.current;
+    const enterPlaying = () => {
+      if (sess.current !== s || phaseRef.current !== "ready") return;
+      startingRef.current = false;
+      setStarting(false);
+      setStuckTries(0);
+      rendererRef.current?.setPaused(false);
+      go("playing");
+    };
+    startingRef.current = true;
+    setStarting(true);
     try {
       // play() must run synchronously inside this tap so the browser lets audio start.
       const f = flagsRef.current;
@@ -650,10 +682,23 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
       f.minRate = f.maxRate = practiceRef.current.rate;
       f.hiddenUsed = practiceRef.current.hidden.size > 0;
       f.loopUsed = loopRef.current.a !== null && loopRef.current.b !== null;
-      await s.transport.play({ countInBeats: s.params.countIn, bpm: s.bpm });
-      rendererRef.current?.setPaused(false);
-      go("playing");
+      const outcome = await watchStart(s.transport.play({ countInBeats: s.params.countIn, bpm: s.bpm }), {
+        timeoutMs: START_TIMEOUT_MS,
+        isRunning: () => s.transport.state === "playing",
+        onLateStart: enterPlaying,
+      });
+      if (myTry !== startTry.current) return;
+      if (outcome === "started") {
+        enterPlaying();
+        return;
+      }
+      startingRef.current = false;
+      setStarting(false);
+      if (outcome === "stuck") setStuckTries((n) => n + 1);
     } catch (e) {
+      if (myTry !== startTry.current) return;
+      startingRef.current = false;
+      setStarting(false);
       setError(e instanceof Error ? e.message : String(e));
       go("error");
     }
@@ -692,6 +737,7 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
   const live = phase === "ready" || phase === "playing" || phase === "paused";
   const showPads = live && padsVisible(kitConnected, forcePads);
   const closePractice = () => setPracticeOpen(false);
+  const copy = startCopy(stuckTries, starting);
 
   return (
     <div class="play">
@@ -704,7 +750,7 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
               const j = sess.current?.judge;
               if (!j) return { score: 0, grade: null };
               const sm = j.summary();
-              return { score: sm.score, grade: sm.perfect + sm.good + sm.ok + sm.miss > 0 ? sm.grade : null };
+              return { score: sm.score, grade: gradeSoFar(sm) };
             }}
             reducedMotion={reducedMotion}
             showPause={phase === "playing"}
@@ -740,6 +786,8 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
             wait={waitOn}
             onClose={closePractice}
             approach={display === "kit" ? { sec: approach, min: MIN_APPROACH_SEC, max: MAX_APPROACH_SEC, onNudge: nudgeApproach } : undefined}
+            look={display === "kit" ? undefined : look}
+            onLook={(patch) => savePlayLook(patch)}
           />
         )}
       {phase === "results" && summary && sess.current && (
@@ -760,8 +808,10 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
               {[rate !== 1 ? `Speed ${rateLabel(rate)}` : "", waitOn ? "Wait mode" : "", hidden.size > 0 ? `${hidden.size} piece${hidden.size === 1 ? "" : "s"} hidden` : ""].filter(Boolean).join(" - ")}
             </p>
           )}
+          {copy.note && <p class="pl-ctx pl-stuck" role="alert">{copy.note}</p>}
           <div class="pl-menu">
-            <button class="ds-btn ds-btn-play" onClick={() => void start()}>Tap to play</button>
+            <button class="ds-btn ds-btn-play" aria-busy={starting} onClick={() => void start()}>{copy.button}</button>
+            {copy.reload && <button class="ds-btn" onClick={() => location.reload()}>Reload</button>}
             <button class="ds-btn" onClick={back}>Back</button>
           </div>
         </div>
