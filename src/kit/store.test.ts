@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultPreset, duplicatePreset, movePiece, renamePreset } from './model';
 import { MIGRATION_META_KEY, NITRO_MAX_EXTRA_NAME, OLD_DEFAULT_PIECES, isOldDefaultKit } from './migrate';
-import { createIdbBackend, createKitStore, kitStore, type KitBackend } from './store';
+import { HIHAT_REPAIR_META_KEY, createIdbBackend, createKitStore, kitStore, type KitBackend } from './store';
 import type { KitPreset } from './types';
 
 /** In-memory backend; clones on the way in/out like IndexedDB's structured clone. */
@@ -211,5 +211,47 @@ describe('migration to the real Nitro Max kit', () => {
     const b = memoryBackend();
     await createKitStore(b).ensureDefault();
     expect(b.meta.get(MIGRATION_META_KEY)).toBe('2');
+  });
+});
+
+describe('one-time hi-hat repair (Learn wizard lost closed and pedal, 2026-12-06)', () => {
+  const broken = (): KitPreset => {
+    const p = createDefaultPreset();
+    p.name = 'Alesis Nitro Max (real kit)';
+    const hh = p.pieces.find((x) => x.id === 'hihat')!;
+    // As read from the owner's phone: open 46, half-open 23, 44 in the splash slot, no closed, no pedal.
+    hh.midiNotes = { open: 46, halfOpen: 23, splash: 44 };
+    return p;
+  };
+
+  it('puts 44 back on the pedal and 42 back on closed, once', async () => {
+    const b = memoryBackend();
+    const p = broken();
+    b.kits.set(p.id, structuredClone(p));
+    b.meta.set(MIGRATION_META_KEY, '2');
+    const s = createKitStore(b);
+    const active = await s.ensureDefault();
+    const hh = active.pieces.find((x) => x.id === 'hihat')!;
+    expect(hh.midiNotes).toEqual({ open: 46, halfOpen: 23, pedal: 44, closed: 42 });
+    expect(b.meta.get(HIHAT_REPAIR_META_KEY)).toBe('1');
+    // Later edits are never repaired again (the user may have cleared a zone on purpose).
+    const edited = structuredClone(b.kits.get(p.id)!);
+    delete edited.pieces.find((x) => x.id === 'hihat')!.midiNotes.closed;
+    await s.savePreset(edited);
+    await s.ensureDefault();
+    expect('closed' in b.kits.get(p.id)!.pieces.find((x) => x.id === 'hihat')!.midiNotes).toBe(false);
+  });
+
+  it('leaves a healthy kit untouched and a fresh install records the repair as done', async () => {
+    const b = memoryBackend();
+    const healthy = createDefaultPreset();
+    b.kits.set(healthy.id, structuredClone(healthy));
+    b.meta.set(MIGRATION_META_KEY, '2');
+    const before = JSON.stringify([...b.kits.values()]);
+    await createKitStore(b).ensureDefault();
+    expect(JSON.stringify([...b.kits.values()])).toBe(before);
+    const fresh = memoryBackend();
+    await createKitStore(fresh).ensureDefault();
+    expect(fresh.meta.get(HIHAT_REPAIR_META_KEY)).toBe('1');
   });
 });

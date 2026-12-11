@@ -1,0 +1,34 @@
+/* First-run journey (redesign screen 2). Tokens only. Full screen (no rail), one card, actions always at the bottom.
+   Only transform and opacity animate (the "heard" light, once per hit; none with reduced motion). */
+.fr { box-sizing: border-box; min-height: 100%; max-width: 960px; margin: 0 auto; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--sp-2);
+  padding: var(--sp-1) calc(var(--sp-4) + var(--sar)) var(--sp-2) calc(var(--sp-4) + var(--sal)); }
+.fr-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.fr-dots { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.fr-dots li { display: flex; align-items: center; gap: var(--sp-1); font-family: var(--font-sub); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.fr-dots li.now { color: var(--text); }
+.fr-dot { width: var(--sp-3); height: var(--sp-3); border-radius: 50%; border: 2px solid var(--line); box-sizing: border-box; }
+.fr-dots li.past .fr-dot { background: var(--muted); border-color: var(--muted); }
+.fr-dots li.now .fr-dot { background: var(--alive); border-color: var(--alive); }
+@media (max-width: 720px) { .fr-dots li:not(.now) .fr-dot-name { display: none; } }
+.fr-body { display: grid; align-content: start; gap: var(--sp-2); background: var(--panel); border: 2px solid var(--line); border-radius: var(--r-card); padding: var(--sp-3) var(--sp-4); min-height: 0; }
+.fr-title { margin: 0; font-family: var(--font-head); font-size: var(--fs-title); font-weight: 400; letter-spacing: .04em; color: var(--text); }
+.fr-text { margin: 0; font-size: var(--fs-body); color: var(--text); max-width: 60ch; }
+.fr-status { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); font-size: var(--fs-body); color: var(--text); }
+.fr-status-dot { width: var(--sp-3); height: var(--sp-3); border-radius: 50%; border: 2px solid var(--muted); box-sizing: border-box; }
+.fr-status.on .fr-status-dot { background: var(--alive); border-color: var(--alive); }
+.fr-actions { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.fr-actions > :last-child { flex: 1; min-height: var(--touch-primary); }
+.fr-signal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--sp-2); align-items: center; }
+@media (max-width: 600px) { .fr-signal { grid-template-columns: minmax(0, 1fr); } }
+.fr-light { display: grid; place-items: center; min-height: calc(var(--touch) * 1.5); border-radius: var(--r-card); border: 2px solid var(--line); background: var(--panel-2);
+  font-size: var(--fs-body); color: var(--muted); text-align: center; padding: var(--sp-2); }
+.fr-light.on { border-color: var(--fr-c, var(--alive)); color: var(--text); animation: fr-heard var(--dur-reveal) ease-out both; }
+.fr-light b { font-family: var(--font-head); font-size: var(--fs-title); font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
+@keyframes fr-heard { from { transform: scale(1.06); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fr-light.on { animation: none; } }
+.fr-pads { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.fr-pad { min-height: var(--touch); min-width: var(--touch); padding: 0 var(--sp-3); border-radius: var(--r-button); border: 2px solid var(--line); background: var(--panel-2);
+  color: var(--text); font-family: var(--font-sub); font-size: var(--fs-label); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; touch-action: manipulation; }
+.fr-pad:active { transform: scale(.96); }
+.fr-pad:focus-visible { outline: 3px solid var(--alive); outline-offset: 2px; }
+.fr-learn, .fr-cal { min-width: 0; }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addPiece, canAdd, clearNote, countGroup, createDefaultPreset, duplicatePreset, findConflicts,
   matchNote, movePiece, pieceGroup, PIECE_LIMITS, piecesOverlap, removePiece, renamePreset,
-  resetToNitroMaxDefault, resizePiece, setLocked, setMirrored, setNote, STAGE_ASPECT, nextKitName, uniqueName,
+  repairHihatZones, resetToNitroMaxDefault, resizePiece, setLocked, setMirrored, setNote, STAGE_ASPECT, nextKitName, uniqueName,
 } from './model';
 import type { KitPreset, PieceId } from './types';
 
@@ -321,5 +321,30 @@ describe('resetToNitroMaxDefault', () => {
     expect(r.template).toEqual({ id: 'nitro-max', version: 2 });
     expect(r.pieces).toEqual(createDefaultPreset().pieces);
     expect(custom.pieces.some((p) => p.id === 'tom4')).toBe(true); // input untouched
+  });
+});
+
+describe('repairHihatZones', () => {
+  const withHihat = (notes: Record<string, number>) => {
+    const p = createDefaultPreset();
+    p.pieces = p.pieces.map((x) => (x.id === 'hihat' ? { ...x, midiNotes: notes } : x));
+    return p;
+  };
+  it('moves the pedal note out of the splash slot and restores closed', () => {
+    const r = repairHihatZones(withHihat({ open: 46, halfOpen: 23, splash: 44 }));
+    expect(r.fixed).toEqual(['pedal', 'closed']);
+    expect(r.preset.pieces.find((x) => x.id === 'hihat')!.midiNotes).toEqual({ open: 46, halfOpen: 23, pedal: 44, closed: 42 });
+  });
+  it('returns the same object for a healthy kit or a kit without hi-hat', () => {
+    const ok = createDefaultPreset();
+    expect(repairHihatZones(ok).preset).toBe(ok);
+    const none = removePiece(createDefaultPreset(), 'hihat');
+    expect(repairHihatZones(none).preset).toBe(none);
+  });
+  it('never takes a note another zone or piece already uses', () => {
+    const p = setNote(withHihat({ open: 46, pedal: 44 }), 'snare', 'rim', 42);
+    const r = repairHihatZones(p);
+    expect(r.fixed).toEqual([]);
+    expect(findConflicts(r.preset)).toEqual([]);
   });
 });

@@ -4,8 +4,8 @@ import { inputBus, useWebMidi } from "../../midi";
 import { VirtualPads, sendNote } from "./VirtualPads";
 import { findConflicts } from "../../kit";
 import {
-  CONFIRM_MS, advanceAndReplay, back, buildReport, captureNote, conflictLines, createSession, currentStep, goTo,
-  isListening, progress, redo, resolveDuplicate, skip, statusText, stepHelp, summaryRows,
+  CONFIRM_MS, advanceAndReplay, back, buildReport, canReplace, captureNote, conflictLines, createSession, currentStep,
+  duplicateHint, finishRepairs, goTo, isListening, progress, redo, resolveDuplicate, skip, statusText, stepHelp, summaryRows,
 } from "./learnPlan";
 import type { CaptureResult, Cc4Info, LearnSession, NoteEffect } from "./learnPlan";
 
@@ -105,6 +105,12 @@ export function LearnWizard({ preset, onApply, onTarget, onExit }: LearnWizardPr
       catch { setCopied("fail"); }
     };
     const differs = rows.filter((r) => r.differs).length;
+    // Required zones left without a note get their manual default back on Finish (never a note in use elsewhere).
+    const repairs = finishRepairs(session);
+    const finish = () => {
+      if (repairs.effects.length) applyRef.current(repairs.effects);
+      onExit(true);
+    };
     return (
       <div class="kw" role="region" aria-label="Learn all pads: summary">
         <h2 class="kw-title">Summary</h2>
@@ -117,6 +123,9 @@ export function LearnWizard({ preset, onApply, onTarget, onExit }: LearnWizardPr
             <p><b>Note conflicts remain.</b> Two zones on one note cannot be told apart. Redo one of them.</p>
             {conflictLines(conflicts).map((l) => <p key={l}>{l}</p>)}
           </div>
+        )}
+        {repairs.labels.length > 0 && (
+          <p class="kw-sub kw-relearn" role="status">Finish puts the manual default back on: {repairs.labels.join(", ")}. Redo a row to learn it instead.</p>
         )}
         <p class="kw-sub">
           {device ? <>Device: <b>{device}</b>. </> : "No MIDI device connected. "}
@@ -143,7 +152,7 @@ export function LearnWizard({ preset, onApply, onTarget, onExit }: LearnWizardPr
         <div class="ke-row kw-actions">
           <button class="ke-btn accent" onClick={() => void copy()}>Copy report</button>
           <button class="ke-btn" onClick={() => nav(back)}>Back</button>
-          <button class="ke-btn on" onClick={() => onExit(true)}>Finish</button>
+          <button class="ke-btn on" onClick={finish}>Finish</button>
         </div>
         <p class="kw-sub" role="status" aria-live="polite">
           {copied === "ok" && "Report copied as Markdown. Paste it into docs/m3-kit-verification.md."}
@@ -155,6 +164,8 @@ export function LearnWizard({ preset, onApply, onTarget, onExit }: LearnWizardPr
   }
 
   const dup = session.duplicate ? { label: session.duplicate.otherLabel } : null;
+  const replaceOk = canReplace(session);
+  const hint = duplicateHint(session);
   return (
     <div class="kw" role="region" aria-label="Learn all pads">
       <div class="kw-head">
@@ -192,10 +203,13 @@ export function LearnWizard({ preset, onApply, onTarget, onExit }: LearnWizardPr
       {session.phase === "duplicate" && dup && session.duplicate && (
         <div class="kw-dup" role="alert">
           <p>Note <b>{session.duplicate.note}</b> is already assigned to <b>{dup.label}</b>. Two zones on one note cannot be told apart.
-            Replace clears {dup.label}'s note and it must be learned again; Keep leaves it and drops this hit.</p>
+            {replaceOk
+              ? <> Replace clears {dup.label}'s note and it must be learned again; Keep leaves it and drops this hit.</>
+              : <> {dup.label} needs it, so this optional step cannot take it: Keep, then Skip.</>}</p>
+          {hint && <p class="kw-help">{hint}</p>}
           <div class="ke-row">
             <button class="ke-btn accent" onClick={() => pickDuplicate("keep")}>Keep {dup.label}</button>
-            <button class="ke-btn danger" onClick={() => pickDuplicate("replace")}>Replace with {step?.label}</button>
+            {replaceOk && <button class="ke-btn danger" onClick={() => pickDuplicate("replace")}>Replace with {step?.label}</button>}
           </div>
         </div>
       )}

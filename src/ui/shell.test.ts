@@ -52,6 +52,15 @@ describe("HomeView", () => {
     expect(chip.getAttribute("href")).toBe("#/kit");
     expect(chip.classList.contains("ds-status-on")).toBe(true);
   });
+  it("a fresh start offers the first-run journey as the one primary action", () => {
+    render(h(HomeView, { target: { kind: "empty" }, kit: chipOff, setup: true }), root);
+    const cta = root.querySelectorAll(".home-hero .ds-btn-primary");
+    expect(cta).toHaveLength(1);
+    expect(cta[0]!.getAttribute("href")).toBe("#/start");
+    expect(cta[0]!.textContent).toBe("Start setup");
+    // Songs stays one tap away, so the journey is never forced.
+    expect([...root.querySelectorAll(".home-side a")].some((a) => a.getAttribute("href") === "#/library")).toBe(true);
+  });
   it("has exactly one hero", () => {
     render(h(HomeView, { target: { kind: "empty" }, kit: chipOff }), root);
     expect(root.querySelectorAll(".home-hero")).toHaveLength(1);

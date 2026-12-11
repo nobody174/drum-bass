@@ -197,6 +197,7 @@ export function captureNote(s: LearnSession, note: number, now: number): Capture
 export function resolveDuplicate(s: LearnSession, choice: "keep" | "replace"): CaptureResult {
   const d = s.duplicate;
   if (s.phase !== "duplicate" || !d) return { session: s, kind: "ignored", effects: [] };
+  if (choice === "replace" && !canReplace(s)) return { session: s, kind: "ignored", effects: [] };
   if (choice === "keep") return { session: { ...s, phase: "listening", duplicate: null }, kind: "ignored", effects: [] };
   const cur = s.steps[s.index]!;
   const sep = d.otherKey.indexOf(":");
@@ -213,6 +214,58 @@ export function resolveDuplicate(s: LearnSession, choice: "keep" | "replace"): C
     kind: "captured",
     effects: [{ piece: oldPiece, zone: oldZone, note: null }, { piece: cur.piece, zone: cur.zone, note: d.note }],
   };
+}
+
+/**
+ * Whether the duplicate warning may offer Replace. An optional step never takes the note of a required zone: on the
+ * owner's kit (2026-12-06) the splash step heard the pedal's 44, Replace moved it, and the hi-hat pedal was left with
+ * no note. Keep (or Skip) is the only way out then; the required zone keeps its note.
+ */
+export function canReplace(s: LearnSession): boolean {
+  const d = s.duplicate;
+  const cur = currentStep(s);
+  if (s.phase !== "duplicate" || !d || !cur) return false;
+  if (!cur.optional) return true;
+  const other = d.otherIndex >= 0 ? s.steps[d.otherIndex] : null;
+  return other ? other.optional : true;
+}
+
+/**
+ * Plain help for a duplicate between two hi-hat zones, or null. Closed and open are one pad: the kit picks the note
+ * from the foot pedal's position, so a closed hit with the pedal up sends the open note.
+ */
+export function duplicateHint(s: LearnSession): string | null {
+  const d = s.duplicate;
+  const cur = currentStep(s);
+  if (!d || !cur || cur.piece !== "hihat" || !d.otherKey.startsWith("hihat:")) return null;
+  const other = d.otherKey.slice("hihat:".length);
+  if (cur.optional) {
+    return `Your kit sends the same note as ${d.otherLabel} here, so it may have no separate ${cur.label.toLowerCase()} note. Keep ${d.otherLabel} and skip this step.`;
+  }
+  const pair = new Set([cur.zone, other]);
+  if (pair.has("closed") && pair.has("open")) {
+    return "The hi-hat sends a different note for closed and open, chosen by the foot pedal. For closed, keep the pedal pressed down while you hit; for open, lift your foot, then hit.";
+  }
+  if (pair.has("pedal")) return "The pedal note comes from pressing the foot pedal alone, without hitting the pad.";
+  return null;
+}
+
+/**
+ * Notes to put back when the wizard finishes: every required zone left without a note gets the manual default
+ * again, if no other zone holds that note. A required hi-hat zone with no note turns every hit on it into a stray hit
+ * (the owner's saved kit lost "closed" this way). Optional zones are left as they are.
+ */
+export function finishRepairs(s: LearnSession): { effects: NoteEffect[]; labels: string[] } {
+  const effects: NoteEffect[] = [];
+  const labels: string[] = [];
+  const taken = new Set(Object.values(s.held));
+  for (const st of s.steps) {
+    if (st.optional || st.expected === undefined || s.held[st.key] !== undefined || taken.has(st.expected)) continue;
+    taken.add(st.expected);
+    effects.push({ piece: st.piece, zone: st.zone, note: st.expected });
+    labels.push(`${st.label} (${st.expected})`);
+  }
+  return { effects, labels };
 }
 
 /** Moves on after the confirmation (or Skip). Past the last step the session is done. */

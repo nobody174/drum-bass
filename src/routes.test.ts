@@ -24,6 +24,8 @@ describe("routes", () => {
   });
   it("serves the hidden component gallery at #/dev, outside the nav", () => {
     expect(routeIdFor("dev")).toBe("dev");
+    expect(routeIdFor("start")).toBe("start");
+    expect(navIdFor("start")).toBe("home");
     expect(NAV_IDS).not.toContain("dev");
     expect(navIdFor("dev")).toBe("settings");
   });

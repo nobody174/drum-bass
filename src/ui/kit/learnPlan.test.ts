@@ -3,7 +3,7 @@ import { createDefaultPreset, findConflicts, resetToNitroMaxDefault, setLocked, 
 import type { KitPiece, KitPreset, PieceId } from "../../kit";
 import {
   stepHelp, advance, advanceAndReplay, back, conflictLines, statusText, buildPlan, buildReport, captureNote, createSession, currentStep, isListening, progress, redo,
-  resolveDuplicate, skip, summaryRows,
+  resolveDuplicate, skip, summaryRows, canReplace, duplicateHint, finishRepairs,
 } from "./learnPlan";
 import { stepLabel, zonesFor } from "./zones";
 
@@ -335,5 +335,68 @@ describe("stepHelp", () => {
     for (const st of buildPlan(createDefaultPreset())) expect(stepHelp(st.piece, st.zone).length, st.key).toBeGreaterThan(10);
     expect(stepHelp("snare", "rim")).toContain("edge/rim");
     expect(stepHelp("hihat", "pedal")).toContain("foot pedal");
+  });
+});
+
+describe("hi-hat zones (owner's run 2026-12-06: closed lost, pedal 44 in the splash slot)", () => {
+  /** Plays `note` at the current step and moves on; returns the result of the capture. */
+  let clock = 0;
+  const hit = (s: ReturnType<typeof createSession>, note: number) => captureNote(s, note, (clock += 1000));
+  const toStep = (key: string) => {
+    let s = createSession(FULL, REF);
+    while (currentStep(s)!.key !== key) s = advance(hit(s, currentStep(s)!.expected!).session);
+    return s;
+  };
+
+  it("closed with the pedal up sends the open note: the open step warns and explains the pedal", () => {
+    const s = toStep("hihat:closed");
+    const r = hit(s, 46); // pedal not pressed: the kit sends open (46) for the closed step
+    expect(r.kind).toBe("duplicate");
+    expect(canReplace(r.session)).toBe(true); // both required: the player decides
+    expect(duplicateHint(r.session)).toMatch(/pedal pressed down/);
+    // Replace there, then the open step hears 46 again: same warning the other way round.
+    const open = hit(advance(resolveDuplicate(r.session, "replace").session), 46);
+    expect(open.kind).toBe("duplicate");
+    expect(duplicateHint(open.session)).toMatch(/pedal pressed down/);
+  });
+
+  it("an optional step can never take a required zone's note (splash vs pedal 44)", () => {
+    let s = toStep("hihat:splash");
+    const r = hit(s, 44);
+    expect(r.kind).toBe("duplicate");
+    expect(canReplace(r.session)).toBe(false);
+    expect(duplicateHint(r.session)).toMatch(/Keep Hi-hat pedal and skip/i);
+    const tried = resolveDuplicate(r.session, "replace");
+    expect(tried.kind).toBe("ignored");
+    expect(tried.effects).toEqual([]);
+    s = resolveDuplicate(r.session, "keep").session;
+    expect(s.held["hihat:pedal"]).toBe(44);
+    expect(s.held["hihat:splash"]).toBe(21);
+  });
+
+  it("a required step may still replace an optional zone's note", () => {
+    const pre = kit(FULL.pieces.map((p) => (p.id === "hihat" ? { ...p, midiNotes: { ...p.midiNotes, splash: 44, pedal: 60 } } : p)));
+    let s = createSession(pre, REF);
+    while (currentStep(s)!.key !== "hihat:pedal") s = advance(hit(s, currentStep(s)!.expected!).session);
+    const r = hit(s, 44);
+    expect(r.kind).toBe("duplicate");
+    expect(canReplace(r.session)).toBe(true);
+    expect(resolveDuplicate(r.session, "replace").effects).toContainEqual({ piece: "hihat", zone: "splash", note: null });
+  });
+
+  it("finishing puts the manual default back on a required zone left without a note", () => {
+    let s = toStep("hihat:closed");
+    s = advance(resolveDuplicate(hit(s, 46).session, "replace").session); // closed takes 46 from open
+    const r = resolveDuplicate(hit(s, 46).session, "replace"); // open takes it back, closed is cleared
+    expect(r.session.held["hihat:closed"]).toBeUndefined();
+    const fix = finishRepairs(r.session);
+    expect(fix.effects).toEqual([{ piece: "hihat", zone: "closed", note: 42 }]);
+    expect(fix.labels).toEqual(["Hi-hat closed (42)"]);
+  });
+
+  it("finishing never restores a note another zone holds, nor an optional zone", () => {
+    const s = createSession(kit(FULL.pieces.map((p) => (p.id === "hihat" ? { ...p, midiNotes: { open: 42, pedal: 44 } } : p))), REF);
+    expect(finishRepairs(s).effects).toEqual([]); // closed's default 42 is held by open: the player must sort it out
+    expect(finishRepairs(createSession(FULL, REF)).effects).toEqual([]);
   });
 });

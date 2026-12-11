@@ -13,6 +13,7 @@ import { LearnWizard } from "./kit/LearnWizard";
 import type { NoteEffect } from "./kit/learnPlan";
 import { FlashStore } from "./kit/flash";
 import { PIECE_NAMES, stepLabel, zoneName, zonesFor } from "./kit/zones";
+import { LinkButton } from "../components";
 import "./kitEditor.css";
 
 const SAVE_DEBOUNCE_MS = 400;
@@ -340,6 +341,7 @@ export default function KitEditor() {
           <LearnWizard preset={preset} onApply={applyNotes} onTarget={setWizardTarget} onExit={exitWizard} />
         ) : (<>
         <button class="ke-btn accent ke-learnall" onClick={startWizard}>Learn all pads</button>
+        <div class="ke-setup"><LinkButton href="#/start?step=0">Run first-time setup again</LinkButton></div>
         <details open class="ke-sec">
           <summary>Monitor</summary>
           <div class="ke-monitor" role="status" aria-live="off">

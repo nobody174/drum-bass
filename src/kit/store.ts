@@ -1,5 +1,5 @@
 import { openAppDb } from '../storage/db';
-import { createDefaultPreset } from './model';
+import { createDefaultPreset, repairHihatZones } from './model';
 import { MIGRATION_DONE_VALUE, MIGRATION_META_KEY, planNitroMaxMigration } from './migrate';
 import type { KitPreset } from './types';
 
@@ -10,6 +10,9 @@ export interface KitBackend {
   getMeta(key: string): Promise<string | null>;
   setMeta(key: string, v: string | null): Promise<void>;
 }
+
+/** Meta key recording that saved hi-hats were repaired once (see repairHihatZones). */
+export const HIHAT_REPAIR_META_KEY = 'kitRepair.hihat';
 
 /** IndexedDB backend. The DB is opened lazily on first call, never at import time. */
 export function createIdbBackend(
@@ -104,6 +107,21 @@ export function createKitStore(backend: KitBackend): KitStore {
     return { skipped: false, replacedIds: plan.replace.map((p) => p.id), addedIds: plan.add.map((p) => p.id) };
   };
 
+  /** One-time repair of hi-hats that lost a required zone in the Learn wizard. Returns the ids it changed. */
+  const repairHihats = async (): Promise<string[]> => {
+    if ((await backend.getMeta(HIHAT_REPAIR_META_KEY)) === '1') return [];
+    const changed: string[] = [];
+    for (const p of await backend.getAll()) {
+      const r = repairHihatZones(p);
+      if (r.fixed.length) {
+        await backend.put(r.preset);
+        changed.push(p.id);
+      }
+    }
+    await backend.setMeta(HIHAT_REPAIR_META_KEY, '1');
+    return changed;
+  };
+
   let ensuring: Promise<KitPreset> | null = null;
   const ensureOnce = async (): Promise<KitPreset> => {
     let all = await list();
@@ -112,10 +130,12 @@ export function createKitStore(backend: KitBackend): KitStore {
       await backend.put(d);
       await backend.setMeta(ACTIVE_KEY, d.id);
       await backend.setMeta(MIGRATION_META_KEY, MIGRATION_DONE_VALUE); // fresh install: already new
+      await backend.setMeta(HIHAT_REPAIR_META_KEY, '1');
       all = [d];
     } else {
       const r = await migrate();
-      if (!r.skipped) all = await list();
+      const fixed = await repairHihats();
+      if (!r.skipped || fixed.length) all = await list();
     }
     const id = (await getActiveId())!;
     return all.find((p) => p.id === id) ?? all[0]!;

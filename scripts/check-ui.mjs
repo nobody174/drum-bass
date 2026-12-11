@@ -35,7 +35,7 @@ const VIEWPORTS = [
   { name: "915x412", width: 915, height: 412 },
   { name: "412x915-portrait", width: 412, height: 915, informational: true },
 ];
-const ROUTES = ["", "library", "progress", "kit", "pads", "monitor", "settings", "dev/components", "dev/results", "dev/results?v=practice", "dev/results?v=nohits"]; // "" = default route (Home since phase 1); play is added after the demo import
+const ROUTES = ["", "library", "progress", "kit", "pads", "monitor", "settings", "dev/components", "dev/results", "dev/results?v=practice", "dev/results?v=nohits", "start", "start?step=1", "start?step=4"]; // "" = default route (Home since phase 1); play is added after the demo import
 
 // Budgets (design doc section 11).
 const MIN_TOUCH = 48, MIN_TEXT = 14, MIN_TEXT_PLAY = 16, MIN_CONTRAST = 4.5;

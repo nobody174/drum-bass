@@ -143,6 +143,41 @@ export function uniqueName(base: string, existing: readonly string[]): string {
   for (let n = 2; ; n++) if (!used.has(`${base} ${n}`.toLowerCase())) return `${base} ${n}`;
 }
 
+/** Hi-hat zones every kit needs a note for (half-open and splash are optional). */
+export const HIHAT_REQUIRED_ZONES = ['closed', 'open', 'pedal'] as const;
+
+/**
+ * Repairs a saved hi-hat that lost a required zone in the Learn wizard (owner's kit, 2026-12-06: the pedal's 44 sat
+ * in the splash slot and closed had no note, so closed hits and pedal chicks were stray hits).
+ * - Pedal missing and splash holding the pedal default (44): the note moves back to pedal; splash is dropped (the
+ *   kit evidently sends no separate splash note).
+ * - Any other required zone still missing gets its default note back, if no other zone holds it.
+ * Pure. Returns the same preset object when nothing changes; `fixed` lists the zones it filled.
+ */
+export function repairHihatZones(preset: KitPreset): { preset: KitPreset; fixed: string[] } {
+  const hh = preset.pieces.find((p) => p.id === 'hihat');
+  if (!hh) return { preset, fixed: [] };
+  const notes: Record<string, number> = { ...hh.midiNotes };
+  const fixed: string[] = [];
+  const pedalDefault = DEFAULTS.hihat.notes.pedal!;
+  if (!('pedal' in notes) && notes.splash === pedalDefault) {
+    notes.pedal = pedalDefault;
+    delete notes.splash;
+    fixed.push('pedal');
+  }
+  const taken = new Set<number>();
+  for (const p of preset.pieces) for (const n of Object.values(p.id === 'hihat' ? notes : p.midiNotes)) taken.add(n);
+  for (const zone of HIHAT_REQUIRED_ZONES) {
+    const d = DEFAULTS.hihat.notes[zone];
+    if (zone in notes || d === undefined || taken.has(d)) continue;
+    notes[zone] = d;
+    taken.add(d);
+    fixed.push(zone);
+  }
+  if (!fixed.length) return { preset, fixed };
+  return { preset: mapPiece(preset, 'hihat', (p) => ({ ...p, midiNotes: notes })), fixed };
+}
+
 /** The real Alesis Nitro Max (8 pieces, notes from the manual). Fresh id on every call. */
 export function createDefaultPreset(): KitPreset {
   return {

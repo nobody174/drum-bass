@@ -4,8 +4,9 @@ import { LinkButton, StatusChip } from "../components";
 import type { ContinueTarget, KitChip } from "../home/homeModel";
 
 /** Presentational Home screen. Data comes in through props so it can be rendered and tested without storage. */
-export function HomeView(props: { target: ContinueTarget | null; kit: KitChip }) {
-  const { target, kit } = props;
+/** `setup`: offer the first-run journey as the main action (fresh start: journey not done and no songs yet). */
+export function HomeView(props: { target: ContinueTarget | null; kit: KitChip; setup?: boolean }) {
+  const { target, kit, setup } = props;
   return (
     <div class="home">
       <header class="home-head">
@@ -17,7 +18,15 @@ export function HomeView(props: { target: ContinueTarget | null; kit: KitChip })
           <HeroArt />
           <div class="home-hero-text">
             {target === null && <p class="home-eyebrow">Loading</p>}
-            {target?.kind === "empty" && (
+            {target?.kind === "empty" && setup && (
+              <>
+                <p class="home-eyebrow">Welcome</p>
+                <h1 class="home-title">Let's get you playing</h1>
+                <p class="home-sub">Five short steps: connect the kit, check it, learn the pads, calibrate, then a first groove.</p>
+                <LinkButton kind="primary" href="#/start">Start setup</LinkButton>
+              </>
+            )}
+            {target?.kind === "empty" && !setup && (
               <>
                 <p class="home-eyebrow">Welcome</p>
                 <h1 class="home-title">Let's get you playing</h1>

@@ -104,6 +104,7 @@
 
 /* Learn all pads wizard + reset confirm */
 .ke-learnall { width: 100%; }
+.ke-setup { display: grid; margin-top: var(--sp-2); }
 .ke-reset { margin-top: 8px; }
 .ke-confirm { border: 2px solid var(--accent); border-radius: 8px; padding: 8px 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .ke-confirm p { margin: 0 0 8px; font-size: .85rem; }
