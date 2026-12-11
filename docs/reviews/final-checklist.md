@@ -18,12 +18,12 @@ Before you start: Settings > Data > Export > **Everything incl. songs and audio*
 
 ## Kit, tomorrow (Nitro Max over USB-OTG)
 
-- [ ] **Connect:** module on, USB-OTG cable into the phone. Kit > Run first-time setup again. Step 1 shows "Kit connected: Alesis Nitro Max".
+- [x] **Connect (2026-12-11):** module on, USB-OTG cable into the phone. Kit > Run first-time setup again. Step 1 shows "Kit connected: Alesis Nitro Max".
 - [ ] **Check signal:** hit each pad; the right piece name lights up. Next unlocks.
 - [x] **Learn pads (2026-12-11, all notes match the manual):** walk all steps. Hi-hat: closed with the pedal pressed down = 42, open = 46, pedal alone = 44. If the splash step hears 44, choose Keep, then Skip. The summary shows closed 42 and pedal 44. Write the notes in `docs/m3-kit-verification.md`.
 - [~] **Calibrate (2026-12-11):** nine runs gave no stable result (-15 to +277 ms); latency kept at 73 ms. The wizard has no countdown (backlog). Repeat with the owner.
-- [ ] **First groove:** opens the demo at 75%, wait mode, only hi-hat and kick. Play it through: hits land on time, closed hi-hat and pedal chicks count (no stray hits), Results shows stars and a grade.
-- [ ] Afterwards: Progress shows the run; a second song at full speed feels in sync with the audio.
+- [x] **First groove (2026-12-11):** played through with the kit: 100%, 3 stars, 184 of 184 PERFECT, practice run so no grade and no best (wait mode, timing not measured). Stray hits from closed hi-hat or pedal chicks not confirmed.
+- [~] Afterwards: Progress shows the run (done, as a practice run); a second song at full speed feels in sync with the audio.
 - [ ] Kit > Presets: the older "Alesis Nitro Max" preset has closed and pedal both on 42; fix it with Learn all pads or delete it.
 
 ## Final phone pass (Block H, 2026-12-11): what looks wrong, not fixed yet

@@ -185,3 +185,15 @@ Run on the phone by a second player; Claude read the saved preset back from the 
 Closes the two open rows of 2026-12-06: closed (42) is stored and the pedal is 44, separate from closed. The same values were on the phone before the run (the one-time repair), so this confirms them on real hits. The Monitor's last captured note was 44, velocity 77, channel 10.
 
 Still open: the older preset "Alesis Nitro Max" still has hi-hat closed and pedal both on 42 (and tom 2 on 47, tom 3 on 45); fix with Learn all pads or delete it. CC4 for hi-hat openness, crash choke, snare cross-stick, first groove with real hits, and Results/Progress after a real run are not done yet.
+
+### First groove with real hits (2026-12-11, same session)
+
+First-run journey > First groove on the phone: demo song at 75% with wait mode, only hi-hat and kick to play (snare, toms, crashes and ride hidden). Second player at the kit; Claude read the screen over adb.
+- The kit drove the run: the "HIT:" prompt showed HI-HAT, KICK and KICK + HI-HAT as the pads were hit, the combo and score climbed steadily, the grade showed S.
+- Results: **GREAT RUN, 100.0%, 3 stars, 184 PERFECT, 0 GOOD, 0 OK, 0 MISS, combo 184, score 67,900**, "Practice run: not saved as best", tip about wait mode. Per piece: kick 100%, hi-hat 100%. Run time about 2 min 10 s.
+- Wait mode means timing is not measured ("the song waited for each note"), so this run says nothing about latency or audio sync. A normal run at full speed without wait mode is still needed for that.
+- Progress: 1 day in a row, 1 day played, the run under Last runs with "Today, Easy, 100%, Practice"; no personal best and 0 stars total, as designed for a practice run (stored with 3 stars, no grade).
+- Minor oddity: the Results per-piece list also shows hidden pieces (snare, tom 1) as "0% no hits", although they were hidden and not part of the run.
+- Not confirmed: that closed hi-hat and pedal chicks cause no stray hits (wait mode would hide a stray hit); ask the player, or check in a normal run.
+
+Next: play a normal run (no wait mode, 100% speed) on the demo or a real song to judge the feel of the 73 ms latency and the audio sync.
