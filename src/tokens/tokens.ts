@@ -191,6 +191,10 @@ export const PLAYFIELD = {
   kitStretch: 1.5,
   /** Kit view: least px between two pieces (the lit rim and the hit flash stay clear of the neighbour). */
   kitGap: 20,
+  /** Kit view: widest ring halo (px) around a piece; the halo sprite is built at this spread. */
+  kitHalo: 14,
+  /** Kit view: px kept under the lowest piece so its halo and hit flash stay above the pad row (kitMargin + kitHalo). */
+  kitBottom: 28,
   nextEdge: 2,
 } as const;
 

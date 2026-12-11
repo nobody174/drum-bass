@@ -228,6 +228,8 @@ export interface KitFitOptions {
   top: number;
   /** Px kept around the kit's outer edges (ring stroke and halo). */
   margin: number;
+  /** Px kept under the lowest piece (its halo and hit flash; the pad row sits right below). Defaults to margin. */
+  bottom?: number;
   /** Most the piece positions may be spread sideways beyond the 16:9 stage (1 = never). */
   maxStretch: number;
   /** Least px between two piece outlines (room for the lit rim and the flash). Pieces shrink a little if needed. */
@@ -301,7 +303,7 @@ function fitKitAt(
   const left = Math.max(0, o.gutter) + o.margin;
   const availW = Math.max(1, w - 2 * Math.max(0, o.gutter) - 2 * o.margin);
   const top = o.top + o.margin;
-  const availH = Math.max(1, h - o.top - 2 * o.margin);
+  const availH = Math.max(1, h - o.top - o.margin - Math.max(o.margin, o.bottom ?? o.margin));
   if (pieces.length === 0) return { ...fitStage(w, h, o.top), k: 1 };
   const ext = pieces.map((p) => extents(p, k));
   let y0 = Infinity;

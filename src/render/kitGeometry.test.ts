@@ -216,7 +216,7 @@ describe("wordRooms (kit view words never overlap)", () => {
 });
 
 describe("fitKit (kit view fills the playfield)", () => {
-  const opts = { gutter: LAYOUT.gutter, top: PLAYFIELD.progress + 4, margin: PLAYFIELD.kitMargin, maxStretch: PLAYFIELD.kitStretch, minGap: PLAYFIELD.kitGap };
+  const opts = { gutter: LAYOUT.gutter, top: PLAYFIELD.progress + 4, margin: PLAYFIELD.kitMargin, bottom: PLAYFIELD.kitBottom, maxStretch: PLAYFIELD.kitStretch, minGap: PLAYFIELD.kitGap };
   // Play field canvas sizes: 800x360 phone minus the pad row, a narrower phone, a larger one, and the owner's phone in
   // a Chrome tab (808x331 viewport, 808x281 canvas: measured over adb).
   const sizes: [number, number][] = [[800, 306], [740, 306], [915, 358], [808, 281]];
@@ -246,7 +246,12 @@ describe("fitKit (kit view fills the playfield)", () => {
       const right = Math.max(...geo.map((g) => g.cx + g.rx));
       // Fills the height up to the margins (was ~85% of a 16:9 box before).
       expect(top).toBeCloseTo(opts.top + opts.margin, 3);
-      expect(bottom).toBeCloseTo(h - opts.margin, 3);
+      expect(bottom).toBeCloseTo(h - opts.bottom, 3);
+      // Every piece is fully visible above the pad row: outline, lit halo and the hit flash (grows by up to 15%).
+      geo.forEach((g, i) => {
+        const reachDown = g.ry * 1.15 + PLAYFIELD.kitHalo;
+        expect(g.cy + reachDown, `${pieces[i]!.id} reaches the pad row`).toBeLessThanOrEqual(h);
+      });
       // Inside the area between the HUD gutters.
       expect(left).toBeGreaterThanOrEqual(LAYOUT.gutter + opts.margin - 1e-6);
       expect(right).toBeLessThanOrEqual(w - LAYOUT.gutter - opts.margin + 1e-6);

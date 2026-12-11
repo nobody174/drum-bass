@@ -60,7 +60,7 @@ const KIND_COLOR = KINDS.map((k) => JUDGE_COLOR[k]);
 const SHOWN: readonly ShownJudgement[] = ["perfect", "good", "ok", "miss"];
 const FLASH_SEC = 0.32;
 /** Largest ring glow (px) from kitGeometry.ringGlow: the halo sprite is built at this spread. */
-const HALO_SPREAD = 14;
+const HALO_SPREAD = PLAYFIELD.kitHalo;
 
 function shade(hex: string, amt: number): string {
   const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
@@ -273,7 +273,7 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    stage = fitKit(pieces, w, h, { gutter: opts.gutter ?? 0, top: PLAYFIELD.progress + 4, margin: PLAYFIELD.kitMargin, maxStretch: PLAYFIELD.kitStretch, minGap: PLAYFIELD.kitGap });
+    stage = fitKit(pieces, w, h, { gutter: opts.gutter ?? 0, top: PLAYFIELD.progress + 4, margin: PLAYFIELD.kitMargin, bottom: PLAYFIELD.kitBottom, maxStretch: PLAYFIELD.kitStretch, minGap: PLAYFIELD.kitGap });
     for (let i = 0; i < nLanes; i++) {
       laneGeo[i] = pieceGeo(lanes[i]!, stage);
       laneTravel[i] = ringTravel(laneGeo[i]!.rx);
