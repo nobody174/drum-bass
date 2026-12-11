@@ -89,3 +89,13 @@ No phone was attached. Screens: `docs/img/redesign/blockd-*.png` (desktop Chrome
 - [ ] Update the app: the home-screen icon becomes the orange crossed sticks on a dark badge, and Samsung's launcher crop does not cut the sticks. (An installed PWA can take a while to refresh its icon; uninstall and reinstall to force it. Back up first: Settings > Data.)
 - [ ] Settings in Stage: panels show a faint brushed metal; no visible tile repeat.
 - [ ] Offline: open the app with flight mode on; the hero and icons still show.
+
+## Polish sprint Block E (first-run journey, hi-hat, kit view fit, Results without hits), for the phone and the kit
+
+Checked by Claude over adb in a Chrome tab (live deploy, demo song, no input): kit view and Highway at 60 fps (p95 16.7 ms), Results without hits, journey steps 1, 2 and 5, and the hi-hat repair of the saved "(real kit)" preset (closed 42, open 46, pedal 44, half-open 23). Not checked: the kit, real hits, the installed app full screen, a full journey on the phone (Learn, Calibrate and the groove start were run in desktop Chrome only).
+- [ ] Kit > Presets: "Alesis Nitro Max" (not the real-kit one) has hi-hat closed and pedal both on 42 (an older conflict). Fix it with Learn all pads or delete that preset if it is not used.
+- [ ] Fresh start (or Kit > Run first-time setup again): Connect with the kit plugged in shows "Kit connected: Alesis Nitro Max"; Check lights the piece you hit; Learn all pads; Calibrate; First groove opens the demo at 75% with wait mode, only hi-hat and kick to play. Skip, Back and Close work on every step.
+- [ ] Learn all pads, hi-hat: closed with the pedal pressed down gives 42, open gives 46, pressing the pedal alone gives 44. If the splash step hears 44, the box offers only Keep; keep and skip. The summary shows closed 42 and pedal 44.
+- [ ] After the update, Kit shows the hi-hat zones of "Alesis Nitro Max (real kit)" as closed 42, open 46, pedal 44, half-open 23 (the one-time repair). Play: closed hi-hat hits and pedal chicks count (no stray hits).
+- [ ] Kit view at 70 cm: pieces fill the height, none overlap, the MISS and PERFECT words read well on the pieces without a plate.
+- [ ] Play the demo without touching anything: Results says "No hits detected. Is the kit connected?" with Kit and Monitor; no stars, no grade, no tip, no chart.

@@ -62,10 +62,20 @@
 
 ## Added in polish sprint Block C (phase 6)
 - The phone run was in a Chrome tab (viewport 808x331 because of the URL bar), not the installed app; check the installed app full screen.
-- A normal (ranked) run still shows its grade letter, also an "F 0.0%" when nothing was hit; the bible only removes the letter for practice runs. Decide whether a normal run under 1 star (or under some accuracy) should hide it too.
+- ~~A normal (ranked) run still shows its grade letter, also an "F 0.0%" when nothing was hit~~ (Block E: a run without hits shows no letter; a run with hits still does); the bible only removes the letter for practice runs. Decide whether a normal run under 1 star (or under some accuracy) should hide it too.
 - Results has no "Next up" button yet (needs the curriculum, M9); it offers Try again and Songs.
 - Lanes: notes are now clipped at the top of the label band, so a passed (missed) note disappears just under the hit line. Judge by feel whether that reads well.
 - Kit view: a piece's label hides while its judgement word shows and returns 150 ms after the word fades. With many quick notes on one piece the label may stay hidden for long stretches; that is intended (the word carries the piece's state).
 - PrePlay's offset slider shows "5 ms" for +5 (the Slider component prints the raw value; the old screen printed "+5 ms").
 - MIDI monitor: Pause is a toggle chip (pressed state) next to buttons; it is a little smaller than the buttons beside it.
 - Frame times are vsync-capped both on desktop and on the phone; a CPU-time-per-frame number (Performance panel trace) would show the real headroom.
+
+## Added in polish sprint Block E (phase 7)
+- The Learn wizard and the calibration section inside the journey still use the classic kit-editor and settings styles (`ke-btn`, `.btn`); restyle them with the tokens (the bible asks for "restyled"). check:ui only sees step 1, 2 and 5 of the journey.
+- The first groove saves its practice settings for the demo song (75%, wait mode, hidden pieces), like any practice run; opening the demo later starts with those. Decide whether the journey should clear them afterwards.
+- Connect: there is no device picker in the journey; with several MIDI inputs it shows the selected or first connected one. Kit > Monitor has the picker.
+- Check signal only proves that notes arrive and which piece they map to; it does not check velocity or double triggers.
+- The hi-hat repair runs once per device. If the real kit turns out to send a splash note after all, learn it again (the repair dropped 44 from the splash slot).
+- Kit view stretch is capped at 1.5x; on a very wide screen the kit stays centred with space either side. Revisit after the owner sees it at 70 cm.
+- The journey walk (desktop, fresh profile, virtual input) and the phone run are one-off scripts in the session scratchpad; move them into `scripts/` (with the phone serial and URLs as arguments, never in the repo).
+- Kit view: approach rings still pass over neighbouring pieces while they shrink (by design); only the pieces, lit rims and flashes keep the 20 px gap.

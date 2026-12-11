@@ -1,5 +1,13 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Polish sprint Block E (Phase 7 first-run journey, hi-hat fix, Block C review fixes), on main
+- Kit view: the kit fills the playfield height and spreads into the free width between the HUD gutters; at least 20 px between pieces; judgement words have no plate.
+- Phone (Note20 Ultra over adb): kit view and Highway at 60 fps, p95 16.7 ms.
+- Results after a run with no hits: "No hits detected. Is the kit connected?" with Kit, Monitor, Try again and Back; no stars, grade, tip or best. The empty timing chart is gone when there is no timing.
+- First-run journey (`#/start`): Connect, Check signal, Learn pads, Calibrate, First groove (demo song, 75%, wait mode, hi-hat and kick only). Skip, Back and Close on every step. Offered on Home on a fresh start; Kit can run it again.
+- Hi-hat: Learn all pads can no longer lose closed or pedal (optional steps cannot take a required note; hints about the pedal; defaults restored on Finish); saved kits are repaired once.
+- Tests: 615 -> 643. Findings: 48 unique, none new.
+
 ## Polish sprint Block C (Phase 6: kit view and Results), on main
 - Kit view restyled with tokens and sprites: flat piece bodies with a soft highlight, ring halo sprite, no blurred shadows or gradients (also in the kit editor stage).
 - One judgement word per lane or piece, never overlapping: lanes put it in the label band under the hit line (notes clipped above it), kit view on the piece; the label hides while the word shows. Under 16 px only the shape is drawn.
