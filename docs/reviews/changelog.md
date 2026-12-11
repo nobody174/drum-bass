@@ -1,5 +1,12 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Groove editor block G1 (2026-12-11, no UI yet)
+- New chart format `editor` (no audio): `src/groove/grid.ts` (16th-note step grid <-> notes, tempo, bars, validation) and `src/groove/buildSong.ts` (`buildEditorSong`). `SongStore.saveEditorSong` creates or updates a groove (unique title, an edit drops its bests). Backups accept the `editor` format. Runs of editor songs are ranked even though they play to the click (`isRankedRun`); imported songs in Click only stay practice.
+- Known gap (for G3): a "Kits and settings only" backup carries no songs, so grooves are only in an "Everything" backup.
+- Tests: 688 -> 715. check:ui: 0 new findings, p95 16.8 ms at 4x throttle. Frozen folders (audio, game, midi) untouched.
+- Phone check (Note20 Ultra, installed app, deployed build): a generated backup with one 8-bar, 100-note groove imported with "Add"; it showed in Songs as "My groove - medium", opened with the click-only notice, played to the click; Results graded it (F 4.8% from a few keyboard hits) with "NEW BEST!", and Progress listed it under Last runs and Personal bests (not marked Practice). The phone was then returned to its earlier state (IndexedDB and localStorage compared equal to the snapshot).
+- Seen, not changed: the song screen still says "Practice runs do not change your best score" next to the click-only notice; for grooves it is misleading (copy fix in G2).
+
 ## After the freeze (2026-12-11, docs only)
 - README: live link, install steps for current Chrome, back up / update / reinstall section, what a backup does and does not hold; Block I screenshots.
 - Reinstall on the phone with the new icon and a full data restore logged in `final-checklist.md`; storage rules note the active kit and latency restore.
