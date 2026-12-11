@@ -5,6 +5,7 @@ import { useWebMidi } from "../midi/useWebMidi";
 import { DEMO_PATTERN, playMock } from "../midi/mockInput";
 import { KEYBOARD_MAP, startVirtualKeyboard, stopVirtualKeyboard } from "../midi/virtualKeyboard";
 import "./midiMonitor.css";
+import { monitorStatus } from "./midiStatus";
 import { Button, Chip } from "../components";
 
 const MAX_LOG = 50;
@@ -28,14 +29,6 @@ interface NoteStat {
   channels: Set<number>;
 }
 
-const STATUS_TEXT: Record<string, string> = {
-  unsupported: "Web MIDI is not supported in this browser (use Chrome on Android or desktop).",
-  idle: "Not connected. Tap Connect MIDI to ask for permission.",
-  requesting: "Waiting for permission...",
-  denied: "Permission denied. Allow MIDI access in the browser site settings, then try again.",
-  ready: "Connected.",
-  error: "Error while opening MIDI.",
-};
 
 function fmtTime(ms: number): string {
   return (ms / 1000).toFixed(3);
@@ -164,14 +157,15 @@ export default function MidiMonitor() {
 
   const rows = rowsRef.current;
   const notes = [...statsRef.current.entries()].sort((a, b) => a[0] - b[0]);
+  const status = monitorStatus(midi);
   const canConnect = midi.status === "idle" || midi.status === "denied" || midi.status === "error" || midi.status === "ready";
 
   return (
     <section class="mm">
       <header class="mm-head">
-        <div class={`mm-status mm-status-${midi.status}`} role="status">
+        <div class={`mm-status mm-status-${status.tone}`} role="status">
           <span class="mm-dot" aria-hidden="true" />
-          <span>{STATUS_TEXT[midi.status]}</span>
+          <span>{status.text}</span>
           {midi.error ? <span class="mm-err"> {midi.error}</span> : null}
         </div>
         <div class="mm-actions">
