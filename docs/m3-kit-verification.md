@@ -197,3 +197,14 @@ First-run journey > First groove on the phone: demo song at 75% with wait mode, 
 - Not confirmed: that closed hi-hat and pedal chicks cause no stray hits (wait mode would hide a stray hit); ask the player, or check in a normal run.
 
 Next: play a normal run (no wait mode, 100% speed) on the demo or a real song to judge the feel of the 73 ms latency and the audio sync.
+
+### Normal run at full speed with real hits (2026-12-11, same session)
+
+Demo song, Easy, 100% speed, wait mode off, all pieces visible, count-in 4, lanes view (Highway). Second player at the kit; input latency 73 ms, output 0 ms.
+- Results: **grade B, 77.4%, score 25,225, combo 21, 2 stars, NEW BEST**. 153 PERFECT, 49 GOOD, 17 OK, 37 MISS. "2 stray hits (not counted)".
+- Timing: the histogram is centred on zero and the summary says "on time". Per piece: kick 71%, 12 ms early; hi-hat 81%, on time; snare 78%, 9 ms late; tom 1 75%, on time. The early kick and late snare roughly cancel, so **73 ms looks about right for this player**; no reason to change it. (This is real playing, unlike the calibration wizard, which gave no stable number.)
+- Progress after the run: 1 day in a row, 2 stars, the run under Last runs with "77% B" (above the practice run), and a personal best row "Easy 25,225 B" with grade and stars.
+- The 2 stray hits were not counted, so closed hi-hat or pedal chicks did not add stray scoring (at most 2 hits outside any note window in the whole run).
+- Audio sync was judged by the run feeling normal to the player; not measured. Still to try: a real Clone Hero song with the full mix, and a harder difficulty.
+
+Open: ask the player whether the sound felt early or late against the notes; if it did, nudge the input latency by 5 ms steps in Settings > Calibration and replay.
