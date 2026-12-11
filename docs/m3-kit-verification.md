@@ -122,3 +122,31 @@ TODO next session: hit the hi-hat closed, pedal and splash on the Monitor to set
 ### Latency calibration (2026-12-06, same session)
 
 Run twice on the phone, result applied: **input latency 73 ms**, output latency 0 ms (read from `drum-bass.settings.app` on the phone). Single value after two runs, so the run-to-run spread was not recorded; re-run once on another day to see if 73 ms is stable. Kit-to-sound path: Nitro Max over USB-OTG, phone speaker/audio as at the dinner.
+
+## Session 2026-12-11: latency calibration retest (installed app, kit on USB-OTG)
+
+Phone: Samsung SM-N986B, Android 13, Chrome 158. App: installed app, build `index-DdMzYWh0.js` (tag `show-2026-12-11`). Web MIDI listed the input as "Alesis Nitro Max" (connected). Runs started from Settings > Calibration by Claude over adb; a second player (not the owner) hit the pads. Same sound path as 2026-12-06 (phone audio, no change).
+
+Six runs of the 16-click wizard (90 BPM), nothing applied between them. Input latency stayed at the stored value.
+
+| Run | Hits used | Median | Mean | Spread (SD) | App verdict |
+|---|---|---|---|---|---|
+| 1 | 3 of 4 | +136 ms | +136 ms | 30 ms | too few hits |
+| 2 | 11 of 11 | -11 ms | -5 ms | 37 ms | noisy |
+| 3 | 8 of 15 | -15 ms | -18 ms | 15 ms | good |
+| 4 | 10 of 15 | +65 ms | +61 ms | 16 ms | good |
+| 5 | 7 of 13 | +249 ms | +250 ms | 12 ms | good |
+| 6 | 8 of 11 | -11 ms | -9 ms | 14 ms | good |
+
+Findings:
+- The kit and MIDI path work: every run counted pad hits.
+- The runs do not agree. Medians range from -15 to +249 ms, and runs 3, 4, 5 and 6 are all marked "good" although they differ by up to 264 ms. Runs 2, 3 and 6 cluster at about -11 to -15 ms; runs 1, 4 and 5 are far off. The "good" verdict only checks that hits are evenly spaced, not that they are tied to the right click (a steady offset of one or more clicks' worth of timing looks the same).
+- Only about half the hits were used in runs 3 to 6, so many hits landed far from a click.
+- The -11 ms cluster would change the input latency from +73 to -11 ms (84 ms later). A player who hits ahead of the beat also gives negative numbers, so it was not trusted.
+
+**Decision (owner): keep the input latency at 73 ms** (set 2026-12-06), output 0 ms. Judge it by feel on the first groove with real hits and nudge in steps of 5 ms if needed.
+
+Open:
+- [ ] Repeat with the owner hitting, one pad only (snare), exactly on each click, at least two runs that agree within 15 ms.
+- [ ] Consider making the wizard reject a result whose hits are spread across more than one click period, or show the per-hit offsets, so a shifted run is not marked "good" (idea only, no code change made).
+- [ ] Rest of the kit checklist (Learn all pads, hi-hat zones, first groove, results on Progress) not done in this session.
