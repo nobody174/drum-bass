@@ -1,6 +1,7 @@
 import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
 import { JUDGE_COLOR, JUDGE_SHAPE, JUDGE_WORD, type ShownJudgement } from "./judgeStyle";
+import { fitLabelSize, labelRoom } from "./labelFit";
 import { FONTS, PLAYFIELD, TYPE_SCALE, colors, withAlpha } from "../tokens";
 import { judgeAlpha, labelCover } from "./highwayGeometry";
 import { type Fit, fitJudgement, haloSprite, iconSprite, judgeSprite, type Sprite } from "./sprites";
@@ -190,10 +191,13 @@ function paintPiece(c: CanvasRenderingContext2D, p: KitPiece, g: PieceGeo, color
 /** A piece's label (16 px minimum in Play). Returns the box it covers, so a judgement word can hide it. */
 function paintLabel(c: CanvasRenderingContext2D, p: KitPiece, g: PieceGeo, dim: boolean): { x: number; y: number; w: number; h: number } {
   const text = SHORT[p.id] ?? p.id.toUpperCase();
-  const px = Math.round(Math.max(PLAYFIELD.labelMin, Math.min(PLAYFIELD.labelMax, g.rx * 0.4)));
+  const want = Math.round(Math.max(PLAYFIELD.labelMin, Math.min(PLAYFIELD.labelMax, g.rx * 0.4)));
   c.save();
   c.globalAlpha = dim ? 0.38 : 1;
-  c.font = `700 ${px}px ${FONTS.sub}`;
+  c.font = `700 ${want}px ${FONTS.sub}`;
+  // Inside the piece, never clipped: a small piece (the kick box on a phone) gets a smaller label.
+  const px = fitLabelSize(want, c.measureText(text).width + 3, labelRoom(p.kind === "pedal", g.rx));
+  if (px !== want) c.font = `700 ${px}px ${FONTS.sub}`;
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.lineWidth = 3;

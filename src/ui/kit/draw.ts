@@ -2,6 +2,7 @@ import type { KitPiece } from "../../kit";
 import { TYPE_SCALE, colors, withAlpha } from "../../tokens";
 import { haloSprite, type Sprite } from "../../render/sprites";
 import { isCymbal, PIECE_NAMES, PIECE_SHORT } from "./zones";
+import { fitLabelSize, labelRoom } from "../../render/labelFit";
 
 export const FLASH_MS = 380;
 const CYMBAL_FLAT = 0.55;
@@ -254,8 +255,13 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 function drawLabel(ctx: CanvasRenderingContext2D, p: KitPiece, g: Geo, o: DrawOpts) {
   const small = g.rx * 2 < 64;
   const text = (small ? PIECE_SHORT[p.id] : PIECE_NAMES[p.id]).toUpperCase();
-  const fs = Math.max(TYPE_SCALE.small, Math.min(TYPE_SCALE.label, g.rx * 0.4));
-  ctx.font = `700 ${fs}px ${o.css("--font-sub", "sans-serif")}`;
+  const want = Math.max(TYPE_SCALE.small, Math.min(TYPE_SCALE.label, g.rx * 0.4));
+  const font = o.css("--font-sub", "sans-serif");
+  ctx.font = `700 ${want}px ${font}`;
+  // Inside the piece with air to the rim (the pedal box is 1.4 r wide); smaller text rather than touching the edges.
+  const pedal = p.kind === "pedal";
+  const fs = fitLabelSize(want, ctx.measureText(text).width + 3, labelRoom(pedal, pedal ? g.rx * 0.7 : g.rx));
+  if (fs !== want) ctx.font = `700 ${fs}px ${font}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 3;
