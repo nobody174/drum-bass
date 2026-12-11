@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createDefaultPreset, setMirrored } from "../kit";
+import { LAYOUT, PLAYFIELD } from "../tokens";
 import {
-  MAX_APPROACH_SEC, MIN_APPROACH_SEC, clampApproach, createRingSelection, fitStage, litAmount, pieceGeo, rankAlpha,
+  MAX_APPROACH_SEC, MIN_APPROACH_SEC, clampApproach, createRingSelection, fitKit, fitStage, litAmount, pieceGeo, rankAlpha,
   ringAlpha, ringFraction, ringGlow, ringStroke, readyPulse, stepApproach, DEFAULT_APPROACH_SEC, ringRadius, ringTravel, selectRings, upperBound, windowEnd, windowStart, wordRooms,
 } from "./kitGeometry";
 
@@ -210,6 +211,74 @@ describe("wordRooms (kit view words never overlap)", () => {
       const c = Array.from({ length: 8 }, () => ({ cx: rnd() * 400, cy: rnd() * 200, w: 40 + rnd() * 100, h: 30 + rnd() * 30 }));
       const r = wordRooms(c);
       for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) expect(overlap(c[i]!, r[i]!, c[j]!, r[j]!)).toBe(false);
+    }
+  });
+});
+
+describe("fitKit (kit view fills the playfield)", () => {
+  const opts = { gutter: LAYOUT.gutter, top: PLAYFIELD.progress + 4, margin: PLAYFIELD.kitMargin, maxStretch: PLAYFIELD.kitStretch };
+  // Play field canvas sizes: 800x360 phone minus the pad row, a narrower phone, a larger one.
+  const sizes: [number, number][] = [[800, 306], [740, 306], [915, 358]];
+  /** Outline points of a piece (ellipse, or the pedal's box) for the overlap check. */
+  const outline = (g: ReturnType<typeof pieceGeo>, pedal: boolean) =>
+    Array.from({ length: 72 }, (_, k) => {
+      const a = (k / 72) * Math.PI * 2;
+      if (!pedal) return { x: g.cx + g.rx * Math.cos(a), y: g.cy + g.ry * Math.sin(a) };
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      const t = Math.min(g.rx / Math.abs(c || 1e-9), g.ry / Math.abs(s || 1e-9));
+      return { x: g.cx + t * c, y: g.cy + t * s };
+    });
+  const inside = (pt: { x: number; y: number }, g: ReturnType<typeof pieceGeo>, pedal: boolean, gap: number) =>
+    pedal
+      ? Math.abs(pt.x - g.cx) < g.rx + gap && Math.abs(pt.y - g.cy) < g.ry + gap
+      : ((pt.x - g.cx) / (g.rx + gap)) ** 2 + ((pt.y - g.cy) / (g.ry + gap)) ** 2 < 1;
+
+  for (const [w, h] of sizes) {
+    it(`default Nitro Max at ${w}x${h}: fills the height, stays between the gutters, no two pieces overlap`, () => {
+      const pieces = createDefaultPreset().pieces;
+      const stage = fitKit(pieces, w, h, opts);
+      const geo = pieces.map((p) => pieceGeo(p, stage));
+      const top = Math.min(...geo.map((g) => g.cy - g.ry));
+      const bottom = Math.max(...geo.map((g) => g.cy + g.ry));
+      const left = Math.min(...geo.map((g) => g.cx - g.rx));
+      const right = Math.max(...geo.map((g) => g.cx + g.rx));
+      // Fills the height up to the margins (was ~85% of a 16:9 box before).
+      expect(top).toBeCloseTo(opts.top + opts.margin, 3);
+      expect(bottom).toBeCloseTo(h - opts.margin, 3);
+      // Inside the area between the HUD gutters.
+      expect(left).toBeGreaterThanOrEqual(LAYOUT.gutter + opts.margin - 1e-6);
+      expect(right).toBeLessThanOrEqual(w - LAYOUT.gutter - opts.margin + 1e-6);
+      // Uses most of the free width (the old fit left the kit in the middle third).
+      expect(right - left).toBeGreaterThan(0.8 * (w - 2 * LAYOUT.gutter - 2 * opts.margin));
+      // No two pieces overlap, with at least 4 px between outlines.
+      pieces.forEach((a, i) => pieces.forEach((b, j) => {
+        if (j <= i) return;
+        const hit = outline(geo[i]!, a.kind === "pedal").some((pt) => inside(pt, geo[j]!, b.kind === "pedal", 4));
+        expect(hit, `${a.id} overlaps ${b.id}`).toBe(false);
+      }));
+    });
+  }
+
+  it("keeps the 16:9 proportions when there is no spare width, and shrinks a too-wide kit", () => {
+    const pieces = createDefaultPreset().pieces;
+    const tight = fitKit(pieces, 600, 400, { ...opts, gutter: 0, maxStretch: 1 });
+    expect(tight.w / tight.h).toBeCloseTo(16 / 9, 6);
+    const narrow = fitKit(pieces, 300, 400, { ...opts, gutter: 0 });
+    const g = pieces.map((p) => pieceGeo(p, narrow));
+    expect(Math.min(...g.map((q) => q.cx - q.rx))).toBeGreaterThanOrEqual(opts.margin - 1e-6);
+    expect(Math.max(...g.map((q) => q.cx + q.rx))).toBeLessThanOrEqual(300 - opts.margin + 1e-6);
+  });
+
+  it("a mirrored kit is the mirror image around the playfield centre", () => {
+    const base = createDefaultPreset();
+    const mir = setMirrored(base, true);
+    const a = fitKit(base.pieces, 800, 306, opts);
+    const b = fitKit(mir.pieces, 800, 306, opts);
+    for (const p of base.pieces) {
+      const q = mir.pieces.find((x) => x.id === p.id)!;
+      expect(pieceGeo(p, a).cx + pieceGeo(q, b).cx).toBeCloseTo(800, 6);
+      expect(pieceGeo(q, b).cy).toBeCloseTo(pieceGeo(p, a).cy, 6);
     }
   });
 });

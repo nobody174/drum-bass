@@ -6,7 +6,7 @@ import { songStore } from "../storage/songs";
 import { Badge, Button } from "../components";
 import { pieceName } from "./play/params";
 import { rateLabel } from "./play/practice";
-import { headlineFor, resolvedNotes, showGrade, starsFor, tipFor } from "./play/resultsModel";
+import { headlineFor, noHitsFor, noHitsText, resolvedNotes, showGrade, starsFor, tipFor } from "./play/resultsModel";
 import type { PracticeInfo } from "./Play";
 import "../styles/play.css";
 
@@ -68,6 +68,9 @@ export default function Results({ summary: s, songId, prevBest, difficulty, rank
   const ranked = rankedIn && !isPractice;
   const resolved = resolvedNotes(s);
   const noNotes = resolved === 0;
+  // Notes went by without a single hit: almost always a kit that is not connected. No stars, grade, tip or best.
+  const noHits = noHitsFor(s);
+  const help = noHits ? noHitsText(noHits) : null;
   const stars = starsFor(s);
   const grade = showGrade(s, { ranked: rankedIn, practice: isPractice });
   const lp = practice?.lastPass ?? null;
@@ -84,33 +87,53 @@ export default function Results({ summary: s, songId, prevBest, difficulty, rank
   }, [s.score, prevBest, songId, difficulty, ranked, preview]);
 
   const maxBin = Math.max(1, ...s.histogram.bins);
+  const timed = s.histogram.bins.some((b) => b > 0);
   const color = (id: string) => lanes.find((l) => l.id === id)?.color ?? "var(--alive)";
   const half = s.histogram.bins.length / 2;
 
   return (
     <div class="rs">
       <section class="ds-card rs-hero" aria-label="Result">
-        <StarRow stars={stars} />
-        <h2 class="rs-head">{headlineFor(stars, resolved)}</h2>
-        <div class="rs-main">
+        {help ? (
+          <>
+            <svg class="rs-nohit-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="8" rx="8" ry="3" /><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8" /></svg>
+            <h2 class="rs-head">{help.head}</h2>
+            <p class="rs-nohit" role="status">{help.body}</p>
+          </>
+        ) : (
+          <>
+            <StarRow stars={stars} />
+            <h2 class="rs-head">{headlineFor(stars, resolved)}</h2>
+          </>
+        )}
+        {!help && <div class="rs-main">
           {grade && <div class="rs-letter" aria-label={`Grade ${s.grade}`}>{s.grade}</div>}
           <div class="rs-nums">
             <span class="rs-acc">{noNotes ? "-" : `${s.accuracy.toFixed(1)}%`}</span>
             <span class="rs-sub">Score {s.score.toLocaleString("en-US")} - Combo {s.maxCombo}</span>
           </div>
-        </div>
-        <div class="rs-chips">
+        </div>}
+        {!help && <div class="rs-chips">
           {isPractice && <Badge>Practice run: not saved as best</Badge>}
           {!rankedIn && <Badge>Click-only practice: not saved</Badge>}
           {saved === "new" && <Badge tone="reward">New best!</Badge>}
           {saved === "error" && <span role="alert"><Badge>Could not save best score</Badge></span>}
           {saved === "none" && ranked && prevBest > 0 && <Badge>Best on {difficulty}: {prevBest.toLocaleString("en-US")}</Badge>}
-        </div>
-        <p class="rs-tip"><span class="rs-tip-label">Tip</span> {tipFor(s, { practice: isPractice })}</p>
-        <div class="rs-actions">
-          <Button kind="play" onClick={onRetry}>Try again</Button>
-          <Button onClick={onBack}>Back</Button>
-        </div>
+        </div>}
+        {!help && <p class="rs-tip"><span class="rs-tip-label">Tip</span> {tipFor(s, { practice: isPractice })}</p>}
+        {help ? (
+          <div class="rs-actions rs-actions-grid">
+            <Button kind="play" onClick={() => { location.hash = "#/kit"; }}>Kit</Button>
+            <Button onClick={() => { location.hash = "#/monitor"; }}>Monitor</Button>
+            <Button onClick={onRetry}>Try again</Button>
+            <Button onClick={onBack}>Back</Button>
+          </div>
+        ) : (
+          <div class="rs-actions">
+            <Button kind="play" onClick={onRetry}>Try again</Button>
+            <Button onClick={onBack}>Back</Button>
+          </div>
+        )}
       </section>
 
       <section class="ds-card rs-detail" aria-label="Details">
@@ -129,6 +152,8 @@ export default function Results({ summary: s, songId, prevBest, difficulty, rank
         </div>
         {s.mode === "wait" ? (
           <p class="rs-note">Wait mode: the song waited for each note, so timing is not measured.</p>
+        ) : !timed ? (
+          <h3 class="rs-h">Timing <span class="rs-h-sub">no notes hit, so no timing yet{s.stray > 0 ? ` - ${s.stray} stray hit${s.stray === 1 ? "" : "s"}` : ""}</span></h3>
         ) : (
           <>
             <h3 class="rs-h">Timing <span class="rs-h-sub">{s.stray} stray hit{s.stray === 1 ? "" : "s"} (not counted) - {tendency(s.meanDeltaMs)}</span></h3>
@@ -146,7 +171,7 @@ export default function Results({ summary: s, songId, prevBest, difficulty, rank
             <span class="rs-piece-name">{pieceName(p.piece)}</span>
             <span class="rs-bar"><i style={{ transform: `scaleX(${p.accuracy / 100})`, background: color(p.piece) }} /></span>
             <span class="rs-piece-acc">{Math.round(p.accuracy)}%</span>
-            <span class="rs-piece-t">{tendency(p.meanDeltaMs)}</span>
+            <span class="rs-piece-t">{p.hits > 0 ? tendency(p.meanDeltaMs) : "no hits"}</span>
           </div>
         ))}
       </section>

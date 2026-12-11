@@ -1,12 +1,12 @@
 import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
 import { JUDGE_COLOR, JUDGE_SHAPE, JUDGE_WORD, type ShownJudgement } from "./judgeStyle";
-import { FONTS, PLAYFIELD, RADIUS, TYPE_SCALE, colors, withAlpha } from "../tokens";
+import { FONTS, PLAYFIELD, TYPE_SCALE, colors, withAlpha } from "../tokens";
 import { judgeAlpha, labelCover } from "./highwayGeometry";
-import { type Fit, fitJudgement, haloSprite, iconSprite, judgeSprite, type Plate, type Sprite } from "./sprites";
+import { type Fit, fitJudgement, haloSprite, iconSprite, judgeSprite, type Sprite } from "./sprites";
 import type { FlashKind, LaneNotes, PracticeView } from "./lanes";
 import {
-  DEFAULT_APPROACH_SEC, DEFAULT_RINGS_PER_PIECE, RING_GRACE_SEC, clampApproach, createRingSelection, fitStage, litAmount,
+  DEFAULT_APPROACH_SEC, DEFAULT_RINGS_PER_PIECE, RING_GRACE_SEC, clampApproach, createRingSelection, fitKit, litAmount,
   pieceGeo, rankAlpha, wordRooms, readyPulse, ringAlpha, ringGlow, ringStroke, ringFraction, ringRadius, ringTravel, selectRings, windowEnd, windowStart, type PieceGeo,
 } from "./kitGeometry";
 
@@ -17,7 +17,8 @@ import {
  *
  * Cost model (design 8.8): floor and pieces are drawn once per layout into an offscreen layer; per frame only rings,
  * fills and pre-rendered sprites (ring halo, judgement word) are drawn. No blurred shadows, no gradient objects.
- * Judgement words sit centred on their piece on a dark plate that covers the label, one per piece, fitted to the
+ * Judgement words sit centred on their piece with a dark outline (no plate; the label is covered with the label-free
+ * layer while a word shows), one per piece, fitted to the
  * piece width (shape only when the word would be under 16 px), so words never overlap each other.
  */
 
@@ -34,6 +35,8 @@ export interface KitViewOptions {
   maxRingsPerPiece?: number;
   reducedMotion?: boolean;
   countIn?: { beats: number; beatSec: number };
+  /** Px kept free on each side for the HUD gutters (the kit is fitted between them). */
+  gutter?: number;
 }
 
 /** Same surface as LanesRenderer so Play can swap them live. */
@@ -227,7 +230,6 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
   const flashKind = new Uint8Array(nLanes);
   const judgeKind = new Int8Array(nLanes).fill(-1); // index into SHOWN, -1 none
   const judgeAge = new Float32Array(nLanes); // ms
-  const PLATE: Plate = { color: C.bg, alpha: 1, radius: RADIUS.chip }; // opaque: the label never shows through
   const OUTLINE = withAlpha(C.black, 0.85);
   let haloSpr: (Sprite | null)[] = [];
   let wordSpr: (Sprite | null)[] = [];
@@ -271,7 +273,7 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    stage = fitStage(w, h);
+    stage = fitKit(pieces, w, h, { gutter: opts.gutter ?? 0, top: PLAYFIELD.progress + 4, margin: PLAYFIELD.kitMargin, maxStretch: PLAYFIELD.kitStretch });
     for (let i = 0; i < nLanes; i++) {
       laneGeo[i] = pieceGeo(lanes[i]!, stage);
       laneTravel[i] = ringTravel(laneGeo[i]!.rx);
@@ -291,8 +293,8 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
       const pedal = lanePedal[i]!;
       return haloSprite(g.rx, g.ry, HALO_SPREAD, laneColor[i]!, dpr, (c) => shapePath(c, pedal, 0, 0, g.rx, g.ry));
     });
-    wordSpr = SHOWN.map((k) => judgeSprite(JUDGE_SHAPE[k], JUDGE_WORD[k], JUDGE_COLOR[k], OUTLINE, TYPE_SCALE.judge, FONTS.head, dpr, PLATE));
-    iconSpr = SHOWN.map((k) => iconSprite(JUDGE_SHAPE[k], JUDGE_COLOR[k], OUTLINE, TYPE_SCALE.judge, dpr, PLATE));
+    wordSpr = SHOWN.map((k) => judgeSprite(JUDGE_SHAPE[k], JUDGE_WORD[k], JUDGE_COLOR[k], OUTLINE, TYPE_SCALE.judge, FONTS.head, dpr));
+    iconSpr = SHOWN.map((k) => iconSprite(JUDGE_SHAPE[k], JUDGE_COLOR[k], OUTLINE, TYPE_SCALE.judge, dpr));
   }
 
   /** Floor + all pieces (dimmed when the song never uses them). Built once per layout, blitted per frame. */

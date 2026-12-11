@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JudgeSummary } from "../../game/judge";
-import { STAR_THREE, STAR_TWO, TENDENCY_TIP_MS, headlineFor, showGrade, starsFor, tipFor } from "./resultsModel";
+import { STAR_THREE, STAR_TWO, TENDENCY_TIP_MS, headlineFor, hitNotes, noHitsFor, noHitsText, showGrade, starsFor, tipFor } from "./resultsModel";
 
 function summary(p: Partial<JudgeSummary> = {}): JudgeSummary {
   return {
@@ -18,8 +18,13 @@ describe("results stars", () => {
     expect(starsFor(summary({ perfect: 7, good: 0, ok: 0, miss: 0, accuracy: 100 }))).toBe(0);
   });
 
-  it("forgiving: any run of 8+ notes earns at least one star, even at 0% accuracy", () => {
-    expect(starsFor(summary({ perfect: 0, good: 0, ok: 0, miss: 8, accuracy: 0 }))).toBe(1);
+  it("forgiving: any run of 8+ notes with a hit earns at least one star, even at a very low accuracy", () => {
+    expect(starsFor(summary({ perfect: 0, good: 0, ok: 1, miss: 40, accuracy: 1.2 }))).toBe(1);
+  });
+
+  it("a run without a single hit earns no star (owner review: zero hits said \"Good start!\")", () => {
+    expect(starsFor(summary({ perfect: 0, good: 0, ok: 0, miss: 8, accuracy: 0 }))).toBe(0);
+    expect(starsFor(summary({ perfect: 0, good: 0, ok: 0, miss: 256, stray: 12, accuracy: 0 }))).toBe(0);
   });
 
   it("two and three stars at the thresholds", () => {
@@ -47,6 +52,27 @@ describe("results grade letter", () => {
   it("never shows for an unranked (click-only) run or a short run", () => {
     expect(showGrade(summary(), { ranked: false, practice: false })).toBe(false);
     expect(showGrade(summary({ perfect: 3, good: 0, ok: 0, miss: 1 }), { ranked: true, practice: false })).toBe(false);
+  });
+});
+
+describe("results without hits", () => {
+  const none = summary({ perfect: 0, good: 0, ok: 0, miss: 256, stray: 0, accuracy: 0, grade: "F", score: 0 });
+  it("tells no input at all from hits on the wrong pads", () => {
+    expect(noHitsFor(none)).toBe("none");
+    expect(noHitsFor({ ...none, stray: 5 })).toBe("stray");
+  });
+  it("is not a no-hits run when something was hit, or when no note was due yet", () => {
+    expect(noHitsFor(summary())).toBeNull();
+    expect(noHitsFor(summary({ perfect: 0, good: 0, ok: 1, miss: 30 }))).toBeNull();
+    expect(noHitsFor(summary({ perfect: 0, good: 0, ok: 0, miss: 0, stray: 3 }))).toBeNull();
+  });
+  it("asks whether the kit is connected, and shows no grade letter", () => {
+    const t = noHitsText("none");
+    expect(t.head).toBe("No hits detected");
+    expect(t.body).toMatch(/^Is the kit connected?/);
+    expect(noHitsText("stray").body).toMatch(/Kit/);
+    expect(showGrade(none, { ranked: true, practice: false })).toBe(false);
+    expect(hitNotes(none)).toBe(0);
   });
 });
 

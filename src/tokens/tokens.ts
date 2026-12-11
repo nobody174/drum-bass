@@ -186,6 +186,9 @@ export const PLAYFIELD = {
   /** ms for a lane or piece label to fade back in after its judgement word has gone (they never show together). */
   labelBack: 150,
   glowPerFrame: 3,
+  /** Kit view: px kept around the kit's outer edges, and the most piece positions may spread sideways (x the 16:9 width). */
+  kitMargin: 14,
+  kitStretch: 1.5,
   nextEdge: 2,
 } as const;
 

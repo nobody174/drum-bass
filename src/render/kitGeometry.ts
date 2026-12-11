@@ -213,3 +213,79 @@ export function wordRooms(
     return { w, h };
   });
 }
+
+/** Half extents of a piece in units of the stage height (same shape factors as {@link pieceGeo}). */
+function extents(p: KitPiece): { ex: number; ey: number } {
+  const r = p.size / 2;
+  if (p.kind === "pedal") return { ex: r * 0.7, ey: r * 0.9 };
+  return { ex: r, ey: p.kind === "cymbal" ? r * CYMBAL_FLAT : r };
+}
+
+export interface KitFitOptions {
+  /** Px kept free on each side for the HUD gutters. */
+  gutter: number;
+  /** Px kept free at the top (progress bar). */
+  top: number;
+  /** Px kept around the kit's outer edges (ring stroke and halo). */
+  margin: number;
+  /** Most the piece positions may be spread sideways beyond the 16:9 stage (1 = never). */
+  maxStretch: number;
+}
+
+/**
+ * Frame for the kit view: a "stage" rect for {@link pieceGeo} (x + p.x * w, y + p.y * h, sizes from h) chosen so the
+ * kit's outer edges (not the 16:9 stage box) fill the free area between the gutters. The kit is first sized to fill
+ * the height; positions may then spread sideways up to `maxStretch` times the 16:9 width to use the free width (piece
+ * sizes stay the same, so pieces only move apart). If the kit is too wide at 16:9, everything shrinks to fit.
+ * The result may extend past the canvas: it is a coordinate frame, the pieces themselves stay inside.
+ */
+export function fitKit(
+  pieces: readonly KitPiece[],
+  w: number,
+  h: number,
+  o: KitFitOptions,
+): { x: number; y: number; w: number; h: number } {
+  const left = Math.max(0, o.gutter) + o.margin;
+  const availW = Math.max(1, w - 2 * Math.max(0, o.gutter) - 2 * o.margin);
+  const top = o.top + o.margin;
+  const availH = Math.max(1, h - o.top - 2 * o.margin);
+  if (pieces.length === 0) return fitStage(w, h, o.top);
+  const ext = pieces.map(extents);
+  let y0 = Infinity;
+  let y1 = -Infinity;
+  pieces.forEach((p, i) => {
+    y0 = Math.min(y0, p.y - ext[i]!.ey);
+    y1 = Math.max(y1, p.y + ext[i]!.ey);
+  });
+  // Width of the kit's outline for stage width W and height H, and its left edge.
+  const span = (W: number, H: number) => {
+    let a = Infinity;
+    let b = -Infinity;
+    pieces.forEach((p, i) => {
+      a = Math.min(a, p.x * W - ext[i]!.ex * H);
+      b = Math.max(b, p.x * W + ext[i]!.ex * H);
+    });
+    return { a, w: b - a };
+  };
+  let H = availH / Math.max(1e-6, y1 - y0);
+  const natural = span(H * KIT_STAGE_ASPECT, H).w;
+  if (natural > availW) H *= availW / natural;
+  // Largest stretch (>= 1, <= maxStretch) whose outline still fits; the outline width grows with W, so bisect.
+  const W0 = H * KIT_STAGE_ASPECT;
+  let lo = 1;
+  let hi = Math.max(1, o.maxStretch);
+  if (span(W0 * hi, H).w <= availW) lo = hi;
+  else for (let k = 0; k < 40; k++) {
+    const mid = (lo + hi) / 2;
+    if (span(W0 * mid, H).w <= availW) lo = mid;
+    else hi = mid;
+  }
+  const W = W0 * lo;
+  const s = span(W, H);
+  return {
+    x: left + (availW - s.w) / 2 - s.a,
+    y: top + (availH - (y1 - y0) * H) / 2 - y0 * H,
+    w: W,
+    h: H,
+  };
+}
