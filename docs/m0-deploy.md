@@ -12,7 +12,7 @@ Site URL: https://nobody174.github.io/drum-bass/ (Vite `base` is `/drum-bass/`).
 ## Install on Android (Chrome)
 
 1. Open https://nobody174.github.io/drum-bass/ in Chrome and let it load once (this fills the offline cache).
-2. Chrome menu (three dots) > **Install app** (or **Add to Home screen** > Install). Launch it from the home screen icon; it opens standalone without the address bar.
+2. Chrome menu (three dots) > **Install and create shortcut** > **Install** (older Chrome: **Install app**, or **Add to Home screen** > Install). Launch it from the home screen icon; it opens standalone without the address bar.
 3. Turn the phone sideways: the app uses `orientation: any`, so it is not locked.
 
 ## Updating

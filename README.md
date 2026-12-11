@@ -2,17 +2,19 @@
 
 A private drum-learning app (PWA) for the owner's and his nephew's Alesis Nitro Max e-drum kit. The phone sits on the drum module ledge in landscape, the kit plugs in over USB (Web MIDI), and the app shows what to hit and when: as notes on a highway, or lit up on a picture of your own kit.
 
+**Live app:** <https://nobody174.github.io/drum-bass/>. The version frozen for the showcase is tag `show-2026-12-11`.
+
 **Private use only.** No accounts, no backend, no telemetry, no sharing. Everything stays on the device. The repo holds **no copyrighted songs or charts**: songs are Clone Hero files (or General MIDI drum files) that the player imports from their own device. The only built-in song is a short synthetic demo made for testing.
 
 | Home | Highway |
 |---|---|
-| ![Home with the newest song](docs/img/redesign/blockg-default-800x360.png) | ![Highway play view](docs/img/redesign/blockg-play-running-800x360.png) |
+| ![Home with the newest song](docs/img/redesign/blocki-default-800x360.png) | ![Highway play view](docs/img/redesign/blocki-play-running-800x360.png) |
 | **Kit view** | **Results** |
-| ![Notes drawn on the kit layout](docs/img/redesign/blockg-play-kitview-800x360.png) | ![Results with stars, grade and timing](docs/img/redesign/blockg-devresults-800x360.png) |
-| **Progress** | |
-| ![Progress: streak, stars, last runs, personal bests](docs/img/redesign/blockg-progress-data-800x360.png) | |
+| ![Notes drawn on the kit layout](docs/img/redesign/blocki-kit-label-ready-800x360.png) | ![Results with stars, grade and timing](docs/img/redesign/blocki-devresults-800x360.png) |
+| **Progress** | **Practice drawer** |
+| ![Progress: streak, stars, last runs, personal bests](docs/img/redesign/blockg-progress-data-800x360.png) | ![Practice drawer beside the kit view](docs/img/redesign/blocki-practice-kit-800x360.png) |
 
-Screenshots are from the 800x360 check (desktop Chrome, sample data).
+Screenshots are from the 800x360 check (desktop Chrome, sample data), in the default Stage theme.
 
 ## Try it without a kit
 
@@ -21,7 +23,19 @@ Screenshots are from the 800x360 check (desktop Chrome, sample data).
 3. Open the song, tap **Start**, then **Tap to play**. Without a kit the on-screen pads appear under the playfield; on a computer the keyboard plays too (Space kick, J snare, K hi-hat, F/D/S toms, U crash, I ride).
 4. Switch between **Highway** and **Kit view** with the button on the right. At the end you get Results; **Progress** keeps your runs.
 
-To install it, use Chrome's "Add to Home screen" / "Install app".
+## Install on Android
+
+In Chrome open the live site, then menu (three dots) > **Install and create shortcut** > **Install** (older Chrome: **Install app** or **Add to Home screen**). The icon is the orange and cyan crossed sticks. The app opens full screen and works offline once loaded.
+
+## Back up, update or reinstall
+
+Everything lives in the browser storage of `nobody174.github.io` on the phone. **Uninstalling the app, or clearing that site's data in Chrome, deletes it.** So back up first:
+
+1. Settings > Data > Export > **Everything incl. songs and audio** > Export zip. The file lands in Downloads; copy it off the phone too.
+2. Update or reinstall. A new build normally arrives on its own (reopen the app). To force a new icon: uninstall the app, clear the site data (Chrome > Site settings > nobody174.github.io > Delete), open the site and install again.
+3. Settings > Data > Import > Choose backup file. On an empty app use **Add**, tick **Also apply the settings in the file** and, on the same phone and kit, **Also restore latency calibration**.
+
+A backup holds kits (with MIDI notes), songs with audio, settings and Progress. It does not hold the device choices: theme (Stage by default), lane look, which kit is active (the first kit is chosen after a restore: check Kit > Presets), the last song on Home, and whether first-run setup was done. Details: [storage rules](docs/reviews/storage-rules.md).
 
 ## Features
 

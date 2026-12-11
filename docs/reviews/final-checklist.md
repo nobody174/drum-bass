@@ -6,7 +6,7 @@ Tick each line and note anything odd next to it. Phone: landscape, on the module
 
 Before you start: Settings > Data > Export > **Everything incl. songs and audio**, so the current state is safe.
 
-- [ ] **Install:** open <https://nobody174.github.io/drum-bass/> in Chrome, menu > Install app (or Add to Home screen). The icon is the orange crossed sticks; the launcher does not cut them.
+- [x] **Install:** open <https://nobody174.github.io/drum-bass/> in Chrome, menu > Install and create shortcut > Install (older Chrome: Install app). The icon is the orange and cyan crossed sticks; the launcher does not cut them. (Done 2026-12-11, see below.)
 - [ ] **Open from the home screen:** the app opens full screen (no address bar) on Home, in landscape. Flight mode on, close and reopen: it still opens.
 - [ ] **Demo song with pads:** Songs > Add songs > Import demo song (skip if it is there). Open it, Start, Tap to play. The four on-screen pads play their lanes; hits show PERFECT / GOOD / OK on the highway. Switch to Kit view: the pieces fill the screen, the kick sits clear of the pads, words read at 70 cm.
 - [ ] **Results:** after a run with hits: stars, headline, grade (8+ notes), timing, one tip, Try again and Back. After a run where you touched nothing: "No hits detected" with Kit and Monitor.
@@ -14,7 +14,7 @@ Before you start: Settings > Data > Export > **Everything incl. songs and audio*
 - [ ] **Songs:** Add songs opens Song folder, Files or zip, Import demo song. Delete asks first; Keep leaves the song. The card shows its difficulties and "Best grade".
 - [ ] **Kit:** the saved kit shows; drag a piece and lock; Tools > On-screen pads and MIDI monitor open.
 - [ ] **Settings:** theme, latency, sound settings open and save after a reload.
-- [ ] **Backup/restore:** export a backup (Everything incl. songs and audio); Clear everything (Progress and songs are empty); import the backup with **Replace my data...**: kits, songs, settings and Progress come back.
+- [x] **Backup/restore:** export a backup (Everything incl. songs and audio); clear the data; import the backup (Add on an empty app, or Replace > **Yes, replace my data**; tick the settings and latency boxes): kits, songs, settings and Progress come back. (Done 2026-12-11 with a full site-data clear, see below.)
 
 ## Kit, tomorrow (Nitro Max over USB-OTG)
 
@@ -51,3 +51,15 @@ Fixed and re-shot on the phone (Chrome tab 808x331, live deploy `index-DdMzYWh0.
 - 6 (Song start): fixed. Audio choices two by two; Start at the top right without scrolling. The lower settings still need a scroll at 331 px height.
 - 8 (orange): **the phone uses the Stage theme** (stored "stage"), so the orange was Stage itself, against the bible. Fixed for Stage only: cyan selected choices, magenta tab marker, cyan switches and sliders, neutral Test sound buttons, cyan Learn all pads. Classic is unchanged. Stage was already the default for a fresh install and for a phone with no stored choice.
 - Still open: 7 (dev Results preview rail and fold, developer page only), 9 (disabled Next look), 10 (HUD grade F after 8 misses). Kit editor section "+" and "-" markers and a few Kit/Data headings still use orange (`--accent-2`) in Stage.
+
+## Reinstall with the new icon (2026-12-11)
+
+Claude over adb on the Note20 Ultra, live build `index-DdMzYWh0.js`, after the freeze tag. No repo change.
+- Backup: `drum-bass-everything-2026-12-11.zip` (1.9 MB: 2 kits, 1 song with audio, settings, progress), checked as a valid zip and copied off the phone (outside the repo).
+- Before: Stage theme, input latency 73 ms, active kit "Alesis Nitro Max (real kit)" (kick 36, snare 38 / rim 40, hi-hat closed 42 / open 46 / pedal 44 / half-open 23, toms 48 / 45 / 43, crash 49, ride 51).
+- Old app uninstalled; site data for nobody174.github.io deleted in Chrome (Site controls > Cookies and site data > Delete). After that the app was empty and opened on the first-run Welcome, in Stage.
+- Installed again from Chrome: the install dialog and the home screen show the new crossed-sticks icon ("DrumBass"); it opens full screen from the icon.
+- Restored with Settings > Data > Import (Add, with settings and latency): "2 kits added, 1 song added, settings applied, progress merged".
+- After: Look = Stage, latency 73 ms, both kits with the same notes, demo song with its best (13,150 easy), Progress opens without errors ("No runs yet", as before). The active kit came back as the first kit ("Alesis Nitro Max"), because the active-kit choice is not in a backup; it was switched back to "(real kit)" by hand.
+- The "Drum Bass Preview" shortcut uses the same site storage, so its data was cleared and restored with it.
+- Not checked: offline start of the installed app.

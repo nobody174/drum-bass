@@ -18,7 +18,7 @@ database `drum-bass`. These rules keep classic working and keep the owner's data
 4. **Values of existing keys keep their format.** Add optional fields only; the classic parser must still accept them.
 5. **Stored kit presets are never rewritten by the redesign.** New default colours (snare, tom 3) apply to new or reset
    presets only; a saved preset keeps its colours.
-6. **Backup and restore** (`src/storage/backup.ts`) must cover new `drumbass.` keys that hold the player's own data (phase 9: `drumbass.progress`). Device look and navigation keys (`theme`, `playLook`, `lastSong`, `firstRun`) stay on the device and are not backed up.
+6. **Backup and restore** (`src/storage/backup.ts`) must cover new `drumbass.` keys that hold the player's own data (phase 9: `drumbass.progress`). Device look and navigation keys (`theme`, `playLook`, `lastSong`, `firstRun`) stay on the device and are not backed up. The active kit (`activeKitId` in the `meta` store) is not backed up either; after a restore the first kit is active. Latency calibration is in the backup but is only restored when the import box "Also restore latency calibration" is ticked.
 
 ## New keys
 
