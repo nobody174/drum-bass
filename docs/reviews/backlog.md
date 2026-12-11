@@ -94,3 +94,8 @@
 
 ## Added after the showcase (2026-12-11)
 - **Make your own groove (note editor):** the nephew asked to place drum notes on the lines himself and play the result. Full plan in `docs/reviews/groove-editor-plan.md`. Not started; wait for the owner's go after the freeze. Shares its chart-to-song function with the M9 lesson generator.
+  - Feasibility check done 2026-12-11: `docs/reviews/groove-editor-feasibility.md` (feasible without touching `src/audio`, `src/game` or `src/midi`). Planned blocks, **not started**, waiting for the owner's go:
+    1. Chart builder and song record: `src/groove`, `format: "editor"` in `ChartFormat` and the backup `FORMATS`, `saveEditorSong` (create / update by id / reset bests), Play ranked rule for audio-less songs. Tests and a phone check with a generated backup.
+    2. Tap grid and preview: route `groove` (full screen), 8th/16th grid, tempo, bars, undo/redo, clear/copy bar, loop preview. Tests and a phone check (48 px targets, 60 fps).
+    3. Save, list, edit, delete and backup: "Mine" badge, Edit, restore, kit change safe. Tests and a phone check.
+    4. Record from pads and kit: count-in, overdub, quantize. Tests and a real-kit check.

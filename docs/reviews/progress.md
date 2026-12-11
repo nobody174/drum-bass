@@ -17,6 +17,17 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 | 9 | Progress | **waiting for real-world test** (polish sprint Block G; phone checked over adb in a Chrome tab; kit not checked) |
 | 10 | Polish and switch | not started |
 
+## Planned after the freeze: "Make your own groove" (note editor)
+
+Feasibility check done 2026-12-11 (`groove-editor-feasibility.md`, plan in `groove-editor-plan.md`). Not started; waiting for the owner's go.
+
+| Block | What | Status |
+|---|---|---|
+| G1 | Chart builder and song record (`format: "editor"`, `saveEditorSong`, Play ranked rule, backup format) | planned, not started |
+| G2 | Tap grid screen and loop preview (route `groove`, 8th/16th grid, undo/redo, copy bar) | planned, not started |
+| G3 | Save, list, edit, delete and backup (`Mine` badge, Edit, restore) | planned, not started |
+| G4 | Record from pads and kit (count-in, overdub, quantize) | planned, not started |
+
 ## Phase 0 notes
 
 - Tag `rock-v1-m5` on `origin/main` (`b6af75f`). Preview deploys from `redesign` (workflow `preview.yml`); `redesign` is allowed in the github-pages environment.
