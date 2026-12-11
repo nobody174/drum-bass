@@ -1,9 +1,32 @@
 import type { KitPiece } from "../../kit";
-import { colors, withAlpha } from "../../tokens";
+import { TYPE_SCALE, colors, withAlpha } from "../../tokens";
+import { haloSprite, type Sprite } from "../../render/sprites";
 import { isCymbal, PIECE_NAMES, PIECE_SHORT } from "./zones";
 
 export const FLASH_MS = 380;
 const CYMBAL_FLAT = 0.55;
+/** Spread (px) of the hit glow around a piece. */
+const HALO_SPREAD = 22;
+
+/**
+ * Hit glows are pre-rendered halo sprites (no blurred shadows, design 8.8), cached per piece shape, size and colour.
+ * A piece only gets a new one when it is resized or recoloured.
+ */
+const halos = new Map<string, Sprite | null>();
+function haloFor(p: KitPiece, rx: number, ry: number, color: string, dpr: number): Sprite | null {
+  const key = `${p.kind === "pedal" ? "p" : "e"}|${Math.round(rx)}|${Math.round(ry)}|${color}|${dpr}`;
+  let sp = halos.get(key);
+  if (sp === undefined) {
+    if (halos.size > 48) halos.clear();
+    const [hw, hh] = p.kind === "pedal" ? [rx * 0.7, ry * 0.9] : [rx, ry];
+    sp = haloSprite(hw, hh, HALO_SPREAD, color, dpr, (g) => {
+      if (p.kind === "pedal") roundRect(g, -hw, -hh, hw * 2, hh * 2, Math.min(hw, hh) * 0.4);
+      else ellipse(g, hw, hh);
+    });
+    halos.set(key, sp);
+  }
+  return sp;
+}
 
 export interface Geo { cx: number; cy: number; rx: number; ry: number }
 
@@ -64,12 +87,18 @@ export function drawStage(ctx: CanvasRenderingContext2D, o: DrawOpts): boolean {
   ctx.setTransform(o.dpr, 0, 0, o.dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
 
-  // Floor
-  const bg = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.1, W / 2, H * 0.55, W * 0.7);
-  bg.addColorStop(0, o.css("--panel-2", colors()["panel-2"]));
-  bg.addColorStop(1, o.css("--bg", colors().bg));
-  ctx.fillStyle = bg;
+  // Floor: base colour plus a soft light of stacked translucent ellipses (no gradient object).
+  ctx.fillStyle = o.css("--bg", colors().bg);
   ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = o.css("--panel-2", colors()["panel-2"]);
+  ctx.globalAlpha = 0.12;
+  for (let k = 0; k < 8; k++) {
+    const f = 1 - k / 9;
+    ctx.beginPath();
+    ctx.ellipse(W / 2, H * 0.55, W * 0.7 * f, H * 0.7 * f, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 
   if (o.snap) {
     ctx.strokeStyle = withAlpha(colors().white, 0.07);
@@ -102,7 +131,14 @@ export function drawStage(ctx: CanvasRenderingContext2D, o: DrawOpts): boolean {
     ctx.save();
     ctx.translate(g.cx, g.cy);
     ctx.scale(scale, scale);
-    if (k > 0) { ctx.shadowColor = base; ctx.shadowBlur = 26 * k; }
+    if (k > 0) {
+      const halo = haloFor(p, g.rx, g.ry, base, o.dpr);
+      if (halo) {
+        ctx.globalAlpha = k;
+        ctx.drawImage(halo.canvas, -halo.w / 2, -halo.h / 2, halo.w, halo.h);
+        ctx.globalAlpha = 1;
+      }
+    }
     drawPiece(ctx, p, g.rx, g.ry, base, k);
     ctx.restore();
     drawLabel(ctx, p, g, o);
@@ -115,9 +151,7 @@ export function drawStage(ctx: CanvasRenderingContext2D, o: DrawOpts): boolean {
 
 function drawPiece(ctx: CanvasRenderingContext2D, p: KitPiece, rx: number, ry: number, base: string, k: number) {
   const lit = k > 0 ? 0.35 * k : 0;
-  const body = ctx.createRadialGradient(-rx * 0.3, -ry * 0.3, Math.min(rx, ry) * 0.1, 0, 0, Math.max(rx, ry));
-  body.addColorStop(0, shade(base, 0.25 + lit));
-  body.addColorStop(1, shade(base, -0.45 + lit));
+  const body = shade(base, -0.35 + lit);
   ctx.fillStyle = body;
 
   if (p.kind === "pedal") {
@@ -125,6 +159,7 @@ function drawPiece(ctx: CanvasRenderingContext2D, p: KitPiece, rx: number, ry: n
     const w = rx * 1.4, h = ry * 1.8;
     roundRect(ctx, -w / 2, -h / 2, w, h, Math.min(w, h) * 0.2);
     ctx.fill();
+    bodyLight(ctx, base, lit, w / 2, h / 2, () => roundRect(ctx, -w / 2, -h / 2, w, h, Math.min(w, h) * 0.2));
     ctx.strokeStyle = shade(base, 0.5); ctx.lineWidth = 2; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-w * 0.25, h * 0.12); ctx.lineTo(0, -h * 0.12); ctx.lineTo(w * 0.25, h * 0.12); ctx.stroke();
     return;
@@ -136,6 +171,7 @@ function drawPiece(ctx: CanvasRenderingContext2D, p: KitPiece, rx: number, ry: n
       ctx.save(); ctx.translate(0, dy);
       ctx.fillStyle = body;
       ellipse(ctx, rx, ry); ctx.fill();
+      bodyLight(ctx, base, lit, rx, ry, () => ellipse(ctx, rx, ry));
       ctx.strokeStyle = shade(base, 0.55); ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
     }
@@ -145,6 +181,7 @@ function drawPiece(ctx: CanvasRenderingContext2D, p: KitPiece, rx: number, ry: n
 
   if (isCymbal(p.id)) {
     ellipse(ctx, rx, ry); ctx.fill();
+    bodyLight(ctx, base, lit, rx, ry, () => ellipse(ctx, rx, ry));
     ctx.strokeStyle = shade(base, 0.55); ctx.lineWidth = 2; ctx.stroke();
     sheen(ctx, rx, ry, 0);
     ctx.fillStyle = shade(base, -0.3); // bell
@@ -154,8 +191,8 @@ function drawPiece(ctx: CanvasRenderingContext2D, p: KitPiece, rx: number, ry: n
 
   // Drum: filled circle with a rim and head ring.
   ellipse(ctx, rx, ry); ctx.fill();
+  bodyLight(ctx, base, lit, rx, ry, () => ellipse(ctx, rx, ry));
   ctx.strokeStyle = colors()["ring-edge"]; ctx.lineWidth = Math.max(3, rx * 0.09); ctx.stroke();
-  ctx.shadowBlur = 0;
   ctx.strokeStyle = shade(base, 0.35); ctx.lineWidth = 1.5;
   ellipse(ctx, rx * 0.72, ry * 0.72); ctx.stroke();
   if (p.id === "kick") {
@@ -164,9 +201,28 @@ function drawPiece(ctx: CanvasRenderingContext2D, p: KitPiece, rx: number, ry: n
   }
 }
 
+/**
+ * Soft top-left light on a piece body: translucent ellipses stacked from large to small, clipped to the body (no
+ * gradient object). `trace` draws the body path; it is the current path again afterwards.
+ */
+function bodyLight(ctx: CanvasRenderingContext2D, base: string, lit: number, rx: number, ry: number, trace: () => void) {
+  ctx.save();
+  trace();
+  ctx.clip();
+  ctx.fillStyle = shade(base, 0.3 + lit);
+  for (let k = 0; k < 6; k++) {
+    const f = 1 - k / 6;
+    ctx.globalAlpha = 0.16;
+    ctx.beginPath();
+    ctx.ellipse(-rx * 0.22, -ry * 0.25, Math.max(1, rx * 0.95 * f), Math.max(1, ry * 0.95 * f), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  trace();
+}
+
 function sheen(ctx: CanvasRenderingContext2D, rx: number, ry: number, dy: number) {
   ctx.save();
-  ctx.shadowBlur = 0;
   ctx.strokeStyle = withAlpha(colors().white, 0.55);
   ctx.lineWidth = Math.max(1.5, ry * 0.12);
   ctx.lineCap = "round";
@@ -194,7 +250,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 function drawLabel(ctx: CanvasRenderingContext2D, p: KitPiece, g: Geo, o: DrawOpts) {
   const small = g.rx * 2 < 64;
   const text = (small ? PIECE_SHORT[p.id] : PIECE_NAMES[p.id]).toUpperCase();
-  const fs = Math.max(9, Math.min(16, g.rx * 0.4));
+  const fs = Math.max(TYPE_SCALE.small, Math.min(TYPE_SCALE.label, g.rx * 0.4));
   ctx.font = `700 ${fs}px ${o.css("--font-sub", "sans-serif")}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";

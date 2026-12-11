@@ -183,6 +183,8 @@ export const PLAYFIELD = {
   judgeIn: 60,
   judgeHold: 300,
   judgeOut: 400,
+  /** ms for a lane or piece label to fade back in after its judgement word has gone (they never show together). */
+  labelBack: 150,
   glowPerFrame: 3,
   nextEdge: 2,
 } as const;

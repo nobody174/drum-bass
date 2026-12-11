@@ -2,8 +2,8 @@ import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
 import { JUDGE_COLOR, JUDGE_SHAPE, JUDGE_WORD, type ShownJudgement } from "./judgeStyle";
 import { FONTS, MOTION, PLAYFIELD, TYPE_SCALE, colors, withAlpha } from "../tokens";
-import { bandHeight, edgePoints, fitScale, judgeAlpha, laneWidthAt, laneX, makeHighway, scaleAt, yAtTime, type Highway } from "./highwayGeometry";
-import { glowSprite, judgeSprite, noteSprite, type Sprite } from "./sprites";
+import { bandHeight, edgePoints, judgeAlpha, labelCover, laneWidthAt, laneX, makeHighway, scaleAt, yAtTime, type Highway } from "./highwayGeometry";
+import { fitJudgement, glowSprite, iconSprite, judgeSprite, noteSprite, rampSprite, type Sprite } from "./sprites";
 
 /**
  * Canvas 2D lanes renderer: the light-perspective "Highway" (default) and "Flat" lanes are the same code with a
@@ -13,6 +13,9 @@ import { glowSprite, judgeSprite, noteSprite, type Sprite } from "./sprites";
  * Cost model (design 8.8, 9): everything static (background, spotlight, lanes, edges, hit line, labels) is drawn once
  * per layout into an offscreen layer and copied with one drawImage per frame. Notes, glow and judgement words are
  * pre-rendered sprites drawn with drawImage, scale and opacity only. No blurred shadows, no gradient objects.
+ *
+ * Judgement words live in the label band under the hit line, one per lane: while a word shows, the lane's label is
+ * covered by an exact copy of the band without labels, so a word never overlaps notes, labels or other lanes' words.
  */
 
 export interface LaneNotes {
@@ -66,12 +69,18 @@ export interface LanesRenderer extends PracticeView {
 }
 
 const MAX_SPARKS = 48;
+/** How far above the hit line a hit flash fades in (px). */
+const FLASH_REACH = 90;
+/** A passed note is still drawn (clipped at the band) until its centre is this far into the band (px). */
+const NOTE_TAIL = 30;
 /** A pending note this close behind the song time still counts as "next" (the judge's late window). */
 const NEXT_BEHIND_SEC = 0.15;
 const SHORT: Record<string, string> = {
   kick: "KICK", snare: "SNARE", hihat: "HAT", tom1: "T1", tom2: "T2", tom3: "T3", tom4: "T4",
   crash1: "CR1", crash2: "CR2", crash3: "CR3", ride: "RIDE", splash: "SPL", china: "CHN",
 };
+/** Short lane label (lane band and the on-screen pad row use the same words). */
+export const laneLabel = (id: string): string => SHORT[id] ?? id.toUpperCase();
 const SHOWN: readonly ShownJudgement[] = ["perfect", "good", "ok", "miss"];
 const KIND_INDEX: Record<ShownJudgement, number> = { perfect: 0, good: 1, ok: 2, miss: 3 };
 
@@ -92,12 +101,13 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
 
   // Preallocated, reused every frame.
   const flash = new Float32Array(nLanes); // 0..1 decay
-  const flashColor: string[] = new Array(nLanes).fill(C.white);
   const laneColor = lanes.map((l) => l.color);
-  const laneLabel = lanes.map((l) => SHORT[l.id] ?? l.id.toUpperCase());
+  const laneLabels = lanes.map((l) => laneLabel(l.id));
   const judgeKind = new Int8Array(nLanes).fill(-1); // index into SHOWN, -1 none
   const judgeAge = new Float32Array(nLanes); // ms
   const nextFlags = new Uint8Array(nLanes);
+  const flashX = new Float32Array(nLanes);
+  let flashTop = 0;
   const sx = new Float32Array(MAX_SPARKS);
   const sy = new Float32Array(MAX_SPARKS);
   const svx = new Float32Array(MAX_SPARKS);
@@ -113,6 +123,12 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
   let dimSpr: (Sprite | null)[] = [];
   let glowSpr: (Sprite | null)[] = [];
   let judgeSpr: (Sprite | null)[] = [];
+  let iconSpr: (Sprite | null)[] = [];
+  let flashSpr: (Sprite | null)[] = [];
+  // The label band as drawn before the labels: copied over a lane's label while its judgement word shows.
+  const bare = document.createElement("canvas");
+  const bctx = bare.getContext("2d", { alpha: false });
+  let bandTop = 0;
 
   let w = 0;
   let h = 0;
@@ -215,6 +231,14 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     }
     g.globalAlpha = 1;
     g.fillRect(xl, hitY - PLAYFIELD.hitLine / 2, xr - xl, PLAYFIELD.hitLine);
+    // Keep a copy of the band without labels (judgement words cover a label with it).
+    bandTop = Math.ceil(hitY + PLAYFIELD.hitLine / 2);
+    if (bctx) {
+      bare.width = Math.floor(w * dpr);
+      bare.height = Math.max(1, Math.ceil((h - bandTop) * dpr));
+      bctx.setTransform(1, 0, 0, 1, 0, 0);
+      bctx.drawImage(layer, 0, Math.round(bandTop * dpr), bare.width, bare.height, 0, 0, bare.width, bare.height);
+    }
     // Lane labels in the band under the hit line.
     g.font = `700 ${labelPx()}px ${FONTS.sub}`;
     g.textAlign = "center";
@@ -222,7 +246,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     const ly = hitY + (h - hitY) / 2 + 1;
     for (let i = 0; i < nLanes; i++) {
       g.fillStyle = laneColor[i]!;
-      g.fillText(laneLabel[i]!, laneX(hw, i + 0.5, ly), ly);
+      g.fillText(laneLabels[i]!, laneX(hw, i + 0.5, ly), ly);
     }
   }
 
@@ -232,11 +256,40 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     noteSpr = lanes.map((l, i) => (l.kind === "pedal" ? null : noteSprite(shapeOf(l), noteRadius(l.kind, laneW), laneColor[i]!, OUTLINE, C.white, dpr)));
     dimSpr = lanes.map((l) => (l.kind === "pedal" ? null : noteSprite(shapeOf(l), noteRadius(l.kind, laneW), C["note-dim"], OUTLINE, C["note-dim"], dpr)));
     glowSpr = noEffects ? [] : lanes.map((_, i) => glowSprite(Math.max(30, laneW * 0.6), laneColor[i]!, dpr));
+    flashSpr = lanes.map((_, i) => buildFlash(i));
     buildJudgeSprites();
   }
 
   function buildJudgeSprites(): void {
     judgeSpr = SHOWN.map((k) => judgeSprite(JUDGE_SHAPE[k], JUDGE_WORD[k], JUDGE_COLOR[k], OUTLINE, TYPE_SCALE.judge, FONTS.head, dpr));
+    iconSpr = SHOWN.map((k) => iconSprite(JUDGE_SHAPE[k], JUDGE_COLOR[k], OUTLINE, TYPE_SCALE.judge, dpr));
+  }
+
+  /**
+   * Hit flash of one lane in its own colour: lane-shaped, fading in from FLASH_REACH px above the hit line up to the
+   * line itself, so it has no hard top edge. Built at 1x (a soft fade needs no detail).
+   */
+  function buildFlash(i: number): Sprite | null {
+    const y0 = Math.max(hw.topY, hitY - FLASH_REACH);
+    const x0 = Math.floor(Math.min(laneX(hw, i, y0), laneX(hw, i, h)));
+    const x1 = Math.ceil(Math.max(laneX(hw, i + 1, y0), laneX(hw, i + 1, h)));
+    const top = Math.floor(y0);
+    const span = Math.max(1, hitY - top);
+    const sp = rampSprite(Math.max(1, x1 - x0), Math.max(1, h - top), laneColor[i]!, 1, (g) => {
+      g.translate(-x0, -top);
+      quad(g, i, i + 1, y0, h);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+    }, (y) => {
+      const gy = y + top;
+      if (gy <= hitY) {
+        const t = (gy - top) / span;
+        return t * t;
+      }
+      return 0; // nothing below the hit line: the band keeps its labels and words clean
+    });
+    if (sp) flashX[i] = x0;
+    flashTop = top;
+    return sp;
   }
 
   function layout(): void {
@@ -280,6 +333,20 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     ctx.globalAlpha = 1;
     ctx.drawImage(layer, 0, 0, w, h);
 
+    // A lane showing a judgement word: its label is covered by an exact copy of the band without labels, fully until
+    // the word has gone, then it fades back (labelCover), so the label and the word never show together.
+    const lifeMs = PLAYFIELD.judgeHold + PLAYFIELD.judgeOut + PLAYFIELD.labelBack;
+    const bandH = h - bandTop;
+    const wordY = bandTop + bandH / 2;
+    for (let i = 0; i < nLanes; i++) {
+      if (judgeKind[i]! < 0 || judgeAge[i]! >= lifeMs) continue;
+      const sx0 = Math.max(0, Math.floor(laneX(hw, i, wordY) + 1));
+      const sw = Math.max(1, Math.ceil(laneX(hw, i + 1, wordY) - 1) - sx0);
+      ctx.globalAlpha = labelCover(judgeAge[i]!, PLAYFIELD.judgeHold, PLAYFIELD.judgeOut, PLAYFIELD.labelBack);
+      ctx.drawImage(bare, sx0 * dpr, 0, sw * dpr, bare.height, sx0, bandTop, sw, bandH);
+    }
+    ctx.globalAlpha = 1;
+
     // Per-lane overlays: hidden, wait-mode required, hit flash (+ at most PLAYFIELD.glowPerFrame glow sprites).
     let glows = 0;
     for (let i = 0; i < nLanes; i++) {
@@ -300,10 +367,11 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
       }
       const f = flash[i]!;
       if (f > 0.01) {
-        ctx.globalAlpha = f * 0.45;
-        quad(ctx, i, i + 1, hitY - 90, h);
-        ctx.fillStyle = flashColor[i]!;
-        ctx.fill();
+        const fs = flashSpr[i];
+        if (fs) {
+          ctx.globalAlpha = f * 0.45;
+          ctx.drawImage(fs.canvas, flashX[i]!, flashTop, fs.w, fs.h);
+        }
         const gs = glowSpr[i];
         if (gs && glows < PLAYFIELD.glowPerFrame) {
           glows++;
@@ -327,6 +395,11 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     }
     const until = t + lookahead + 0.1;
     nextFlags.fill(0);
+    // Notes stay above the band: one clip rectangle per frame (cheap), so a note on the hit line never covers a word.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, bandTop);
+    ctx.clip();
     let nextT = -1;
     for (let i = lo; i < times.length; i++) {
       const nt = times[i]!;
@@ -336,12 +409,13 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
       const li = laneOf[i]!;
       if (hidden[li]) continue;
       const y = yAtTime(hw, nt - t);
-      const s = scaleAt(hw, y);
-      const cx = laneX(hw, li + 0.5, y);
       if (st === 0 && nt >= t - NEXT_BEHIND_SEC) {
         if (nextT < 0) nextT = nt;
         if (nt - nextT < 0.005) nextFlags[li] = 1;
       }
+      if (y > bandTop + NOTE_TAIL) continue; // passed notes leave at the hit line: the band belongs to labels and words
+      const s = scaleAt(hw, y);
+      const cx = laneX(hw, li + 0.5, y);
       ctx.globalAlpha = st === 2 ? 0.28 : 1;
       if (lanes[li]!.kind === "pedal") {
         const bw = laneWidthAt(hw, y) * 0.86;
@@ -356,6 +430,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
         if (sp) ctx.drawImage(sp.canvas, cx - (sp.w * s) / 2, y - (sp.h * s) / 2, sp.w * s, sp.h * s);
       }
     }
+    ctx.restore();
     ctx.globalAlpha = 1;
 
     // Next lane to hit: a neon edge on both sides, from the hit line up to the note (wait mode has its own highlight).
@@ -388,9 +463,8 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     }
     ctx.globalAlpha = 1;
 
-    // Judgement words, one per lane, above the hit line (sprites: opacity and position only).
-    const lifeMs = PLAYFIELD.judgeHold + PLAYFIELD.judgeOut;
-    const baseY = hitY - Math.min(70, h * 0.2);
+    // Judgement words, one per lane, in the label band under the hit line (sprites: opacity and position only).
+    // Notes are not drawn in the band, so a word never overlaps a note, a label or another lane's word.
     for (let i = 0; i < nLanes; i++) {
       const k = judgeKind[i]!;
       if (k < 0) continue;
@@ -400,15 +474,18 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
         judgeKind[i] = -1;
         continue;
       }
-      const sp = judgeSpr[k];
-      if (!sp) continue;
-      const y = baseY - (reduced ? 0 : (age / 1000) * 24);
-      const sc = fitScale(sp.w, laneWidthAt(hw, y) * 0.98, TYPE_SCALE.judge, PLAYFIELD.judgeMin);
-      const dw = sp.w * sc;
-      const dh = sp.h * sc;
-      const x = Math.max(0, Math.min(w - dw, laneX(hw, i + 0.5, y) - dw / 2));
-      ctx.globalAlpha = judgeAlpha(age, PLAYFIELD.judgeIn, PLAYFIELD.judgeHold, PLAYFIELD.judgeOut);
-      ctx.drawImage(sp.canvas, x, y - dh / 2, dw, dh);
+      const word = judgeSpr[k];
+      const icon = iconSpr[k];
+      if (!word || !icon) continue;
+      const a = judgeAlpha(age, PLAYFIELD.judgeIn, PLAYFIELD.judgeHold, PLAYFIELD.judgeOut);
+      if (a <= 0) continue; // word gone; the label is fading back in
+      const xa = laneX(hw, i, wordY);
+      const xb = laneX(hw, i + 1, wordY);
+      ctx.globalAlpha = a;
+      const fit = fitJudgement(word, icon, (xb - xa) * 0.92, bandH * 0.92, TYPE_SCALE.judge, PLAYFIELD.judgeMin);
+      const dw = fit.sprite.w * fit.scale;
+      const dh = fit.sprite.h * fit.scale;
+      ctx.drawImage(fit.sprite.canvas, (xa + xb) / 2 - dw / 2, wordY - dh / 2, dw, dh);
     }
     ctx.globalAlpha = 1;
     // The combo number lives in the HUD gutter (ui/play/PlayHud), not on the canvas.
@@ -472,8 +549,8 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     },
     judgement(lane, kind) {
       if (lane < 0 || lane >= nLanes) return;
-      flash[lane] = 1;
-      flashColor[lane] = JUDGE_COLOR[kind];
+      // A miss gets no flash (nothing was hit): only its grey word with a cross.
+      if (kind !== "miss") flash[lane] = 1;
       if (kind === "perfect" || kind === "good") spark(laneX(hw, lane + 0.5, hitY), hitY, laneColor[lane]!);
       if (kind !== "stray") {
         judgeKind[lane] = KIND_INDEX[kind];
@@ -502,6 +579,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
       ro?.disconnect();
       getTime = null;
       layer.width = layer.height = 0;
+      bare.width = bare.height = 0;
     },
   };
 }

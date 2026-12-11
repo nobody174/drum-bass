@@ -35,7 +35,7 @@ const VIEWPORTS = [
   { name: "915x412", width: 915, height: 412 },
   { name: "412x915-portrait", width: 412, height: 915, informational: true },
 ];
-const ROUTES = ["", "library", "progress", "kit", "pads", "monitor", "settings", "dev/components"]; // "" = default route (Home since phase 1); play is added after the demo import
+const ROUTES = ["", "library", "progress", "kit", "pads", "monitor", "settings", "dev/components", "dev/results", "dev/results?v=practice"]; // "" = default route (Home since phase 1); play is added after the demo import
 
 // Budgets (design doc section 11).
 const MIN_TOUCH = 48, MIN_TEXT = 14, MIN_TEXT_PLAY = 16, MIN_CONTRAST = 4.5;
@@ -154,8 +154,11 @@ const pct = (arr, p) => { const s = [...arr].sort((a, b) => a - b); return s.len
 function scanBanned() {
   const found = [];
   const dir = path.join(ROOT, "src/render");
-  for (const f of fs.readdirSync(dir).filter((n) => /\.ts$/.test(n) && !/\.test\.ts$/.test(n))) {
-    const lines = fs.readFileSync(path.join(dir, f), "utf8").split(/\r?\n/);
+  // The kit editor stage (src/ui/kit/draw.ts) follows the same rules since Block C.
+  const files = [...fs.readdirSync(dir).filter((n) => /\.ts$/.test(n) && !/\.test\.ts$/.test(n)).map((n) => path.join(dir, n)), path.join(ROOT, "src/ui/kit/draw.ts")];
+  for (const file of files) {
+    const f = path.relative(dir, file).split(path.sep).join("/");
+    const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
     const counts = {};
     lines.forEach((l) => {
       const code = l.replace(/\/\/.*$/, "");
@@ -241,6 +244,15 @@ async function main() {
       const file = `${LABEL}-play-running-800x360.png`;
       await page.screenshot({ path: path.join(OUT, file) });
       shots.push(file);
+      // 3b. kit view while the song runs (judgement words on the pieces).
+      const kitBtn = page.getByRole("button", { name: /switch to kit view/i });
+      if (await kitBtn.count()) {
+        await kitBtn.click();
+        await page.waitForTimeout(2500);
+        await page.screenshot({ path: path.join(OUT, `${LABEL}-play-kitview-800x360.png`) });
+        shots.push(`${LABEL}-play-kitview-800x360.png`);
+        await page.getByRole("button", { name: /switch to lanes view/i }).click().catch(() => {});
+      } else infos.push("Kit view button not found while playing: kit view screenshot skipped.");
 
       // 4. real kit connected (mocked Web MIDI): the pad row is hidden, the share rises; unplugging pauses with a card and brings the pads back.
       await page.addInitScript(() => {

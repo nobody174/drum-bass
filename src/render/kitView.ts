@@ -1,7 +1,9 @@
 import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
-import { JUDGE_COLOR, JUDGE_TEXT } from "./judgeStyle";
-import { TYPE_SCALE, colors, withAlpha } from "../tokens";
+import { JUDGE_COLOR, JUDGE_SHAPE, JUDGE_WORD, type ShownJudgement } from "./judgeStyle";
+import { FONTS, PLAYFIELD, RADIUS, TYPE_SCALE, colors, withAlpha } from "../tokens";
+import { judgeAlpha, labelCover } from "./highwayGeometry";
+import { fitJudgement, haloSprite, iconSprite, judgeSprite, type Plate, type Sprite } from "./sprites";
 import type { FlashKind, LaneNotes, PracticeView } from "./lanes";
 import {
   DEFAULT_APPROACH_SEC, DEFAULT_RINGS_PER_PIECE, RING_GRACE_SEC, clampApproach, createRingSelection, fitStage, litAmount,
@@ -12,6 +14,11 @@ import {
  * Canvas 2D "kit view" renderer (SPEC 6.2): the user's own kit preset with shrinking approach
  * rings. It contains NO game logic: it is fed song time, a read-only view of note times / lanes /
  * states and judgement events, exactly like the lanes renderer (src/render/lanes.ts).
+ *
+ * Cost model (design 8.8): floor and pieces are drawn once per layout into an offscreen layer; per frame only rings,
+ * fills and pre-rendered sprites (ring halo, judgement word) are drawn. No blurred shadows, no gradient objects.
+ * Judgement words sit centred on their piece on a dark plate that covers the label, one per piece, fitted to the
+ * piece width (shape only when the word would be under 16 px), so words never overlap each other.
  */
 
 export interface KitViewOptions {
@@ -47,9 +54,10 @@ const SHORT: Record<string, string> = {
 };
 const KINDS: FlashKind[] = ["perfect", "good", "ok", "miss", "stray"];
 const KIND_COLOR = KINDS.map((k) => JUDGE_COLOR[k]);
-const KIND_TEXT = KINDS.map((k) => JUDGE_TEXT[k]);
+const SHOWN: readonly ShownJudgement[] = ["perfect", "good", "ok", "miss"];
 const FLASH_SEC = 0.32;
-const TEXT_SEC = 0.75;
+/** Largest ring glow (px) from kitGeometry.ringGlow: the halo sprite is built at this spread. */
+const HALO_SPREAD = 14;
 
 function shade(hex: string, amt: number): string {
   const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
@@ -94,18 +102,45 @@ function shapePath(c: CanvasRenderingContext2D, pedal: boolean, cx: number, cy: 
   else ellipsePath(c, cx, cy, rx, ry);
 }
 
+/** y of a piece's label (and of its judgement word): the hi-hat's lower cymbal carries it. */
+function labelY(p: KitPiece, g: PieceGeo): number {
+  return g.cy + (p.id === "hihat" ? g.ry * 0.35 : 0);
+}
+
+/**
+ * Soft top-left highlight on a piece body: translucent ellipses stacked from large to small (no gradient object).
+ * Drawn once per layout into the static layer, clipped to the body; `trace` draws the body path, which is the current
+ * path again afterwards (so the caller can stroke the outline).
+ */
+function sheen(c: CanvasRenderingContext2D, color: string, cx: number, cy: number, rx: number, ry: number, trace: () => void): void {
+  c.save();
+  trace();
+  c.clip();
+  c.fillStyle = shade(color, 0.3);
+  const steps = 6;
+  const a = c.globalAlpha;
+  for (let k = 0; k < steps; k++) {
+    const f = 1 - k / steps;
+    c.globalAlpha = a * 0.16;
+    c.beginPath();
+    c.ellipse(cx - rx * 0.22, cy - ry * 0.25, Math.max(1, rx * 0.95 * f), Math.max(1, ry * 0.95 * f), 0, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+  trace();
+}
+
 /** Static piece art (same look as the kit editor stage); drawn once per layout into an offscreen layer. */
 function paintPiece(c: CanvasRenderingContext2D, p: KitPiece, g: PieceGeo, color: string, dim: boolean): void {
   c.save();
   c.globalAlpha = dim ? 0.38 : 1;
   const { cx, cy, rx, ry } = g;
-  const body = c.createRadialGradient(cx - rx * 0.3, cy - ry * 0.3, Math.min(rx, ry) * 0.1, cx, cy, Math.max(rx, ry));
-  body.addColorStop(0, shade(color, 0.25));
-  body.addColorStop(1, shade(color, -0.45));
+  const body = shade(color, -0.35);
   c.fillStyle = body;
   if (p.kind === "pedal") {
     roundRectPath(c, cx, cy, rx, ry);
     c.fill();
+    sheen(c, color, cx, cy, rx, ry, () => roundRectPath(c, cx, cy, rx, ry));
     c.strokeStyle = shade(color, 0.5);
     c.lineWidth = 2;
     c.stroke();
@@ -119,6 +154,7 @@ function paintPiece(c: CanvasRenderingContext2D, p: KitPiece, g: PieceGeo, color
       c.fillStyle = body;
       ellipsePath(c, cx, cy + dy, rx, ry);
       c.fill();
+      sheen(c, color, cx, cy + dy, rx, ry, () => ellipsePath(c, cx, cy + dy, rx, ry));
       c.strokeStyle = shade(color, 0.55);
       c.lineWidth = 2;
       c.stroke();
@@ -126,6 +162,7 @@ function paintPiece(c: CanvasRenderingContext2D, p: KitPiece, g: PieceGeo, color
   } else if (p.kind === "cymbal") {
     ellipsePath(c, cx, cy, rx, ry);
     c.fill();
+    sheen(c, color, cx, cy, rx, ry, () => ellipsePath(c, cx, cy, rx, ry));
     c.strokeStyle = shade(color, 0.55);
     c.lineWidth = 2;
     c.stroke();
@@ -135,6 +172,7 @@ function paintPiece(c: CanvasRenderingContext2D, p: KitPiece, g: PieceGeo, color
   } else {
     ellipsePath(c, cx, cy, rx, ry);
     c.fill();
+    sheen(c, color, cx, cy, rx, ry, () => ellipsePath(c, cx, cy, rx, ry));
     c.strokeStyle = colors()["ring-edge"];
     c.lineWidth = Math.max(3, rx * 0.09);
     c.stroke();
@@ -143,27 +181,35 @@ function paintPiece(c: CanvasRenderingContext2D, p: KitPiece, g: PieceGeo, color
     ellipsePath(c, cx, cy, rx * 0.72, ry * 0.72);
     c.stroke();
   }
-  // Label
-  const small = rx * 2 < 64;
+  c.restore();
+}
+
+/** A piece's label (16 px minimum in Play). Returns the box it covers, so a judgement word can hide it. */
+function paintLabel(c: CanvasRenderingContext2D, p: KitPiece, g: PieceGeo, dim: boolean): { x: number; y: number; w: number; h: number } {
   const text = SHORT[p.id] ?? p.id.toUpperCase();
-  c.font = `700 ${Math.max(9, Math.min(15, rx * 0.4))}px Oswald, sans-serif`;
+  const px = Math.round(Math.max(PLAYFIELD.labelMin, Math.min(PLAYFIELD.labelMax, g.rx * 0.4)));
+  c.save();
+  c.globalAlpha = dim ? 0.38 : 1;
+  c.font = `700 ${px}px ${FONTS.sub}`;
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.lineWidth = 3;
   c.strokeStyle = withAlpha(colors().black, 0.75);
   c.fillStyle = colors().white;
-  const ly = cy + (p.id === "hihat" ? ry * 0.35 : 0);
-  void small;
-  c.strokeText(text, cx, ly);
-  c.fillText(text, cx, ly);
+  const ly = labelY(p, g);
+  c.strokeText(text, g.cx, ly);
+  c.fillText(text, g.cx, ly);
+  const tw = c.measureText(text).width;
   c.restore();
+  const bw = Math.ceil(tw + 8);
+  const bh = Math.ceil(px * 1.5);
+  return { x: Math.floor(g.cx - bw / 2), y: Math.floor(ly - bh / 2), w: bw, h: bh };
 }
 
 export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOptions): PlayRenderer {
   const ctx = canvas.getContext("2d", { alpha: false })!;
   const C = colors(); // theme colours, read once per renderer
   const SHADE = withAlpha(C.black, 0.55);
-  const TEXT_OUTLINE = withAlpha(C.black, 0.8);
   const { lanes, pieces } = opts;
   const nLanes = lanes.length;
   const { times, laneOf, state } = opts.notes;
@@ -179,11 +225,20 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
   const lit = new Float32Array(nLanes);
   const flash = new Float32Array(nLanes);
   const flashKind = new Uint8Array(nLanes);
-  const textAge = new Float32Array(nLanes).fill(9);
-  const textKind = new Uint8Array(nLanes);
+  const judgeKind = new Int8Array(nLanes).fill(-1); // index into SHOWN, -1 none
+  const judgeAge = new Float32Array(nLanes); // ms
+  const PLATE: Plate = { color: C.bg, alpha: 1, radius: RADIUS.chip }; // opaque: the label never shows through
+  const OUTLINE = withAlpha(C.black, 0.85);
+  let haloSpr: (Sprite | null)[] = [];
+  let wordSpr: (Sprite | null)[] = [];
+  let iconSpr: (Sprite | null)[] = [];
   const sel = createRingSelection(nLanes, maxPer);
   const layer = document.createElement("canvas");
   const lctx = layer.getContext("2d")!;
+  // The same static layer without labels: copied over a piece's label while its judgement word shows.
+  const bare = document.createElement("canvas");
+  const bctx = bare.getContext("2d")!;
+  const labelBox = lanes.map(() => ({ x: 0, y: 0, w: 0, h: 0 }));
 
   let w = 0;
   let h = 0;
@@ -207,6 +262,8 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     layer.width = canvas.width;
+    bare.width = canvas.width;
+    bare.height = canvas.height;
     layer.height = canvas.height;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textAlign = "center";
@@ -217,19 +274,39 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
       laneTravel[i] = ringTravel(laneGeo[i]!.rx);
     }
     paintStatic();
+    buildSprites();
+  }
+
+  /** Ring halos (one per piece, its colour and shape at rest size) and judgement words; once per layout. */
+  function buildSprites(): void {
+    haloSpr = lanes.map((_, i) => {
+      const g = laneGeo[i]!;
+      const pedal = lanePedal[i]!;
+      return haloSprite(g.rx, g.ry, HALO_SPREAD, laneColor[i]!, dpr, (c) => shapePath(c, pedal, 0, 0, g.rx, g.ry));
+    });
+    wordSpr = SHOWN.map((k) => judgeSprite(JUDGE_SHAPE[k], JUDGE_WORD[k], JUDGE_COLOR[k], OUTLINE, TYPE_SCALE.judge, FONTS.head, dpr, PLATE));
+    iconSpr = SHOWN.map((k) => iconSprite(JUDGE_SHAPE[k], JUDGE_COLOR[k], OUTLINE, TYPE_SCALE.judge, dpr, PLATE));
   }
 
   /** Floor + all pieces (dimmed when the song never uses them). Built once per layout, blitted per frame. */
   function paintStatic(): void {
-    const c = lctx;
+    const c = bctx;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.fillStyle = C.bg;
     c.fillRect(0, 0, w, h);
-    const bg = c.createRadialGradient(w / 2, stage.y + stage.h * 0.55, stage.h * 0.1, w / 2, stage.y + stage.h * 0.55, Math.max(w, stage.w) * 0.6);
-    bg.addColorStop(0, C["panel-2"]);
-    bg.addColorStop(1, C.bg);
-    c.fillStyle = bg;
-    c.fillRect(0, 0, w, h);
+    // Floor light: translucent ellipses stacked towards the centre (no gradient object).
+    c.fillStyle = C["panel-2"];
+    c.globalAlpha = 0.12;
+    const fx = w / 2;
+    const fy = stage.y + stage.h * 0.55;
+    const fr = Math.max(w, stage.w) * 0.6;
+    for (let k = 0; k < 8; k++) {
+      const f = 1 - k / 9;
+      c.beginPath();
+      c.ellipse(fx, fy, fr * f, fr * 0.6 * f, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
     const used = new Set(lanes.filter((_, i) => !hidden[i]).map((l) => l.id));
     // Unused pieces first so used ones draw on top.
     for (const pass of [false, true]) {
@@ -237,6 +314,16 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
         if (used.has(p.id) !== pass) continue;
         paintPiece(c, p, pieceGeo(p, stage), resolveColor(p.color), !pass);
       }
+    }
+    // Labels go on top of every piece, in the layer only.
+    lctx.setTransform(1, 0, 0, 1, 0, 0);
+    lctx.globalAlpha = 1;
+    lctx.drawImage(bare, 0, 0);
+    lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const p of pieces) {
+      const box = paintLabel(lctx, p, pieceGeo(p, stage), !used.has(p.id));
+      const li = lanes.findIndex((l) => l.id === p.id);
+      if (li >= 0) labelBox[li] = box;
     }
   }
 
@@ -249,6 +336,18 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
 
     ctx.globalAlpha = 1;
     ctx.drawImage(layer, 0, 0, w, h);
+
+    // A piece showing a judgement word: its label is covered by the label-free layer, fully until the word has gone,
+    // then it fades back (labelCover), so the label and the word never show together.
+    const coverMs = PLAYFIELD.judgeHold + PLAYFIELD.judgeOut + PLAYFIELD.labelBack;
+    for (let li = 0; li < nLanes; li++) {
+      if (judgeKind[li]! < 0 || judgeAge[li]! >= coverMs) continue;
+      const b = labelBox[li]!;
+      if (b.w <= 0) continue;
+      ctx.globalAlpha = labelCover(judgeAge[li]!, PLAYFIELD.judgeHold, PLAYFIELD.judgeOut, PLAYFIELD.labelBack);
+      ctx.drawImage(bare, b.x * dpr, b.y * dpr, b.w * dpr, b.h * dpr, b.x, b.y, b.w, b.h);
+    }
+    ctx.globalAlpha = 1;
 
     // Active window: binary search, then nearest-N per piece.
     const from = windowStart(times, t);
@@ -280,17 +379,19 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
         const l = litAmount(t, nt);
         if (l > lit[li]!) lit[li] = l;
       }
-      ctx.globalAlpha = ringAlpha(frac) * rankAlpha(rank);
+      const ringA = ringAlpha(frac) * rankAlpha(rank);
+      const glow = reduced ? 0 : ringGlow(frac, rank);
+      const halo = haloSpr[li];
+      if (glow > 0 && halo) {
+        // Pre-rendered halo scaled with the ring; its strength follows the old blur amount.
+        ctx.globalAlpha = ringA * Math.min(1, glow / HALO_SPREAD);
+        ctx.drawImage(halo.canvas, g.cx - (halo.w * k) / 2, g.cy - (halo.h * k) / 2, halo.w * k, halo.h * k);
+      }
+      ctx.globalAlpha = ringA;
       ctx.strokeStyle = laneColor[li]!;
       ctx.lineWidth = ringStroke(frac, rank);
-      const glow = reduced ? 0 : ringGlow(frac, rank);
-      if (glow > 0) {
-        ctx.shadowColor = laneColor[li]!;
-        ctx.shadowBlur = glow;
-      }
       shapePath(ctx, lanePedal[li]!, g.cx, g.cy, g.rx * k, g.ry * k);
       ctx.stroke();
-      if (glow > 0) ctx.shadowBlur = 0;
       if (rank === 0) {
         const rp = readyPulse(t, nt);
         if (rp > 0.01) {
@@ -368,25 +469,27 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
       ctx.globalAlpha = 1;
     }
 
-    // Judgement text near each piece.
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = `700 ${TYPE_SCALE.judge}px "Bebas Neue", Oswald, sans-serif`;
+    // Judgement words: one per piece, centred on it in place of its label (sprites: opacity only).
+    const lifeMs = coverMs;
     for (let li = 0; li < nLanes; li++) {
-      const age = textAge[li]!;
-      if (age >= TEXT_SEC) continue;
-      const g = laneGeo[li]!;
-      const txt = KIND_TEXT[textKind[li]!]!;
-      if (txt) {
-        const y = Math.max(stage.y + 12, g.cy - g.ry - 12 - (reduced ? 0 : age * 22));
-        ctx.globalAlpha = 1 - age / TEXT_SEC;
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = TEXT_OUTLINE;
-        ctx.strokeText(txt, g.cx, y);
-        ctx.fillStyle = KIND_COLOR[textKind[li]!]!;
-        ctx.fillText(txt, g.cx, y);
+      const k = judgeKind[li]!;
+      if (k < 0) continue;
+      const age = judgeAge[li]!;
+      judgeAge[li] = age + dt * 1000;
+      if (age >= lifeMs || hidden[li]) {
+        judgeKind[li] = -1;
+        continue;
       }
-      textAge[li] = age + dt;
+      const wa = judgeAlpha(age, PLAYFIELD.judgeIn, PLAYFIELD.judgeHold, PLAYFIELD.judgeOut);
+      const word = wordSpr[k];
+      const icon = iconSpr[k];
+      if (!word || !icon || wa <= 0) continue;
+      const g = laneGeo[li]!;
+      const fit = fitJudgement(word, icon, g.rx * 2 * 0.95, Math.max(g.ry * 2, TYPE_SCALE.judge), TYPE_SCALE.judge, PLAYFIELD.judgeMin);
+      const dw = fit.sprite.w * fit.scale;
+      const dh = fit.sprite.h * fit.scale;
+      ctx.globalAlpha = wa;
+      ctx.drawImage(fit.sprite.canvas, g.cx - dw / 2, labelY(lanes[li]!, g) - dh / 2, dw, dh);
     }
     ctx.globalAlpha = 1;
 
@@ -394,7 +497,7 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
 
     if (t < 0 && opts.countIn) {
       ctx.fillStyle = C.text;
-      ctx.font = `700 ${Math.round(Math.min(120, h * 0.34))}px "Bebas Neue", Oswald, sans-serif`;
+      ctx.font = `700 ${Math.round(Math.min(120, h * 0.34))}px ${FONTS.head}`;
       ctx.globalAlpha = 0.9;
       ctx.fillText(String(countInBeatNumber(t, opts.countIn.beats, opts.countIn.beatSec)), w / 2, stage.y + stage.h * 0.45);
       ctx.globalAlpha = 1;
@@ -441,12 +544,14 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     },
     judgement(lane, kind) {
       if (lane < 0 || lane >= nLanes) return;
-      const k = KINDS.indexOf(kind);
-      flash[lane] = 1;
-      flashKind[lane] = k;
+      // A miss gets no flash (nothing was hit): only its grey word with a cross.
+      if (kind !== "miss") {
+        flash[lane] = 1;
+        flashKind[lane] = KINDS.indexOf(kind);
+      }
       if (kind !== "stray") {
-        textKind[lane] = k;
-        textAge[lane] = 0;
+        judgeKind[lane] = SHOWN.indexOf(kind);
+        judgeAge[lane] = 0;
       }
     },
     setCombo() {
@@ -474,6 +579,8 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
       cancelAnimationFrame(raf);
       ro?.disconnect();
       getTime = null;
+      layer.width = layer.height = 0;
+      bare.width = bare.height = 0;
     },
   };
 }

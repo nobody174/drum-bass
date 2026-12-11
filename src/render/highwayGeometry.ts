@@ -101,6 +101,19 @@ export function fitScale(spriteW: number, room: number, naturalPx: number, minPx
  * Opacity of a judgement word `ageMs` after it appeared: fades in over `inMs`, holds, then fades out over `outMs`.
  * Total life is `holdMs + outMs`; returns 0 after that.
  */
+/**
+ * Opacity of the cover over a lane's or piece's label while its judgement word shows: opaque at once (the word then
+ * fades in over it), opaque until the word has completely faded out, then it uncovers the label over `backMs`. So the
+ * label and the word are never visible at the same time. Total life is `holdMs + outMs + backMs`.
+ */
+export function labelCover(ageMs: number, holdMs: number, outMs: number, backMs: number): number {
+  if (ageMs < 0) return 0;
+  const gone = holdMs + outMs;
+  if (ageMs <= gone) return 1;
+  if (backMs <= 0 || ageMs >= gone + backMs) return 0;
+  return 1 - (ageMs - gone) / backMs;
+}
+
 export function judgeAlpha(ageMs: number, inMs: number, holdMs: number, outMs: number): number {
   if (ageMs < 0) return 0;
   if (inMs > 0 && ageMs < inMs) return ageMs / inMs;

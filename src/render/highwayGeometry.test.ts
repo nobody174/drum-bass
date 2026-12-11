@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandHeight, edgePoints, fitScale, judgeAlpha, laneWidthAt, laneX, makeHighway, scaleAt, widthAt, yAtTime } from "./highwayGeometry";
+import { bandHeight, edgePoints, fitScale, judgeAlpha, labelCover, laneWidthAt, laneX, makeHighway, scaleAt, widthAt, yAtTime } from "./highwayGeometry";
 import { laneBox } from "./playfield";
 import { PLAYFIELD } from "../tokens";
 
@@ -85,5 +85,22 @@ describe("highway geometry", () => {
     expect(judgeAlpha(500, 60, 300, 400)).toBeCloseTo(0.5, 9);
     expect(judgeAlpha(700, 60, 300, 400)).toBe(0);
     expect(judgeAlpha(10, 0, 300, 400)).toBe(1);
+  });
+});
+
+describe("label cover (a label and its judgement word never show together)", () => {
+  const IN = 60, HOLD = 300, OUT = 400, BACK = 150;
+  it("covers at once, stays opaque until the word has fully faded, then uncovers the label", () => {
+    expect(labelCover(-1, HOLD, OUT, BACK)).toBe(0);
+    expect(labelCover(0, HOLD, OUT, BACK)).toBe(1);
+    expect(labelCover(HOLD + OUT - 1, HOLD, OUT, BACK)).toBe(1);
+    expect(labelCover(HOLD + OUT, HOLD, OUT, BACK)).toBe(1);
+    expect(labelCover(HOLD + OUT + BACK / 2, HOLD, OUT, BACK)).toBeCloseTo(0.5, 9);
+    expect(labelCover(HOLD + OUT + BACK, HOLD, OUT, BACK)).toBe(0);
+  });
+  it("is fully opaque whenever the word is visible at all (fade-in included)", () => {
+    for (let age = 0; age < HOLD + OUT + BACK; age += 3) {
+      if (judgeAlpha(age, IN, HOLD, OUT) > 0) expect(labelCover(age, HOLD, OUT, BACK)).toBe(1);
+    }
   });
 });
