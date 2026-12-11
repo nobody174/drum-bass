@@ -19,12 +19,12 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 
 ## Planned after the freeze: "Make your own groove" (note editor)
 
-Feasibility check done 2026-12-11 (`groove-editor-feasibility.md`, plan in `groove-editor-plan.md`). Block G1 built; G2 to G4 wait for the owner's go.
+Feasibility check done 2026-12-11 (`groove-editor-feasibility.md`, plan in `groove-editor-plan.md`). Blocks G1 and G2 built; G3 and G4 wait for the owner's go.
 
 | Block | What | Status |
 |---|---|---|
 | G1 | Chart builder and song record (`format: "editor"`, `saveEditorSong`, Play ranked rule, backup format) | built 2026-12-11 (e4552af); phone-checked, see changelog |
-| G2 | Tap grid screen and loop preview (route `groove`, 8th/16th grid, undo/redo, copy bar) | planned, not started |
+| G2 | Tap grid screen and loop preview (route `groove`, 8th/16th grid, undo/redo, copy bar) | built 2026-12-11 (ae9fcd0); desktop-checked at 800x360, **phone check pending** (phone was not reachable over adb) |
 | G3 | Save, list, edit, delete and backup (`Mine` badge, Edit, restore) | planned, not started |
 | G4 | Record from pads and kit (count-in, overdub, quantize) | planned, not started |
 

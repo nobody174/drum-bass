@@ -1,5 +1,11 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Groove editor block G2 (2026-12-11, tap grid)
+- New full-screen route `#/groove` (Songs > Add songs > "Make a groove"; no nav rail, Back arrow). 48 px tool row: Play/Stop, Undo, Redo, Tempo (40 to 200, hold to repeat), Bars (1 to 16), 8th/16th, Click. Grid: label column and bar row pinned, scrolls both ways, rows = the active kit's pieces (kick, snare, hi-hat first), one hi-hat row. Bar tools: Clear bar, Copy to next (adds a bar when on the last), Repeat to end, Clear all. A 16th note hidden in the 8th view shows as a small mark.
+- Pure model `src/groove/editor.ts` (reducer with undo/redo, 100 steps; tempo and bar-count runs are one undo step) and `src/groove/preview.ts` (loop preview on a 10 ms timer, not the audio clock; sound through `playHit`; not scored). The groove is kept as a draft in localStorage `drumbass.grooveDraft` (this device only, not in backups). Saving to Songs is block G3.
+- Tests: 715 -> 753. check:ui: 0 new findings, p95 18.2 ms at 4x throttle. Frozen folders untouched. Reviewer: no must-fix; applied: bar-count hold is one undo step, hold-repeat stops on release anywhere, playhead cell width read from the DOM, stale selected bar clamped. Left: cells are pointer-only (no keyboard), the whole grid re-renders per tap (fine at 2 bars, watch it at 16 bars in 16th view on the phone).
+- Desktop check (Chrome, 800x360 touch): 2-bar rock beat tapped in, copy to next, 16th view, playhead moves. **Phone check not done yet:** 48 px targets, sound and click audible, 16-bar 16th view smoothness, one-hand use.
+
 ## Groove editor block G1 (2026-12-11, no UI yet)
 - New chart format `editor` (no audio): `src/groove/grid.ts` (16th-note step grid <-> notes, tempo, bars, validation) and `src/groove/buildSong.ts` (`buildEditorSong`). `SongStore.saveEditorSong` creates or updates a groove (unique title, an edit drops its bests). Backups accept the `editor` format. Runs of editor songs are ranked even though they play to the click (`isRankedRun`); imported songs in Click only stay practice.
 - Known gap (for G3): a "Kits and settings only" backup carries no songs, so grooves are only in an "Everything" backup.
