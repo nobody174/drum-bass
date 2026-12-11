@@ -40,3 +40,14 @@ Claude over adb, Note20 Ultra, Chrome tab 808x331 (dpr 2.625), live deploy `inde
 9. **First-run Check step:** the disabled Next is a dark teal block with dark text; it reads as enabled-but-dim. Fine functionally.
 10. **Grade F at score 0** shows in the HUD after 8 missed notes during a no-hit run (by design: grade after 8 notes), next to the "No hits detected" Results that hides the grade.
 Not checked on the phone: a run with real hits (stars and grade on Progress), Home in portrait, the installed app full screen, offline.
+
+### Block I result (2026-12-11)
+
+Fixed and re-shot on the phone (Chrome tab 808x331, live deploy `index-DdMzYWh0.js`, `docs/img/redesign/blocki-phone-*.png`, `docs/reviews/phone-blocki.json`):
+- 1 and 2 (labels): fixed. KICK fits in kit view; with the drawer open (smaller kit) and in the kit editor the kick shows "K". Labels never clip; at the smallest sizes a piece may show its first letter or no label.
+- 3 (Practice drawer): fixed. The kit or lanes re-fit beside the drawer; speed shows once ("Normal" preset); the drawer ends at the pad row and fades where it scrolls.
+- 4 (MIDI monitor): fixed. Without a kit: grey "No kit connected yet. Plug the kit in by USB-OTG, then tap Rescan MIDI." With a kit: green "Kit connected: <name>" (not seen on the phone: no kit attached).
+- 5 (Progress): fixed. The phone (a song best from before Progress, no runs) now shows "No runs yet" with Play the demo song.
+- 6 (Song start): fixed. Audio choices two by two; Start at the top right without scrolling. The lower settings still need a scroll at 331 px height.
+- 8 (orange): **the phone uses the Stage theme** (stored "stage"), so the orange was Stage itself, against the bible. Fixed for Stage only: cyan selected choices, magenta tab marker, cyan switches and sliders, neutral Test sound buttons, cyan Learn all pads. Classic is unchanged. Stage was already the default for a fresh install and for a phone with no stored choice.
+- Still open: 7 (dev Results preview rail and fold, developer page only), 9 (disabled Next look), 10 (HUD grade F after 8 misses). Kit editor section "+" and "-" markers and a few Kit/Data headings still use orange (`--accent-2`) in Stage.

@@ -1,5 +1,14 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Polish sprint Block I (final fixes)
+- Kit view and kit editor: piece labels always fit inside the piece (smaller text, then the first letter); "KICK" is no longer cut to "KICI".
+- Practice drawer: the playfield moves beside it and re-fits, so no lane or piece is covered; speed shows once (presets 50%, 75%, Normal); the drawer ends above the pad row and fades where it scrolls.
+- MIDI monitor: one truthful status: "No kit connected yet" in grey, or "Kit connected: <name>" in green.
+- Progress: with no recorded runs it shows the "No runs yet" card with Play the demo song; best rows show only with a grade and stars.
+- Song start: the four audio choices are an even two-by-two block; Start stays at the top.
+- Stage theme follows the design bible: selected choices cyan, the selected Settings tab marked in magenta, cyan switches and sliders, neutral Test sound buttons, cyan Learn all pads. Classic unchanged; Stage was already the default.
+- Tests: 674 -> 688. Findings: 36 unique, none new.
+
 ## Polish sprint Block H (freeze preparation, docs only)
 - README rewritten as a short showcase; CLAUDE.md status and next work updated; `final-checklist.md` for the phone and the kit, with the visual findings of the final phone pass.
 

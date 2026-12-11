@@ -119,6 +119,7 @@ One full song on "easy" with the real Nitro Max over USB-OTG: grade F, 33.0 %, s
 | E | Block C review fixes (kit view fit, Results without hits, empty histogram); Phase 7 first-run journey; hi-hat zones fix | **waiting for real-world test** (no kit; virtual and mock input only; phone run over adb in a Chrome tab: kit view, Highway, Results without hits, journey screens, hi-hat repair read back) |
 | G | Phase 9 Progress (streak, stars, last runs, personal bests; in backups); kit view kick clear of the pad row | **waiting for real-world test** (phone run over adb in a Chrome tab: Progress, kit view; no kit) |
 | F | Songs (light): one Add songs button, Delete asks first, difficulty and best-grade chips | **waiting for real-world test** (phone run over adb: list, choices, delete question; no real import done on the phone) |
+| I | Final fixes from the Block H phone pass: kick label, Practice drawer, MIDI monitor status, Progress empty state, Song start audio choices, Stage colours | **done** (688 tests, check:ui 36 unique / 0 new; phone screenshots over adb) |
 | H | Showcase and freeze preparation: README, CLAUDE.md status, final checklist, final phone pass (docs only) | **done** (674 tests, check:ui 36 unique / 0 new; 10 visual findings listed in `final-checklist.md`, not fixed) |
 
 ### Block B notes (Phase 5: Highway renderer)
