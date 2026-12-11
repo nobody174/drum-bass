@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseParams, playHref } from "./params";
+import { isRankedRun, parseParams, playHref } from "./params";
 
 const present = ["easy", "medium"] as const;
 const parse = (qs: string) => parseParams(new URLSearchParams(qs), [...present], ["song"]);
@@ -50,5 +50,16 @@ describe("practice params", () => {
     expect(parse("r=9").rate).toBe(1.2);
     expect(parse("r=abc").rate).toBe(1);
     expect(parse("w=0").wait).toBe(false);
+  });
+});
+
+describe("isRankedRun", () => {
+  it("click-only runs of imported songs stay practice; every other mix is ranked", () => {
+    expect(isRankedRun("clickonly", "clonehero-mid")).toBe(false);
+    expect(isRankedRun("clickonly", "gm-midi")).toBe(false);
+    for (const m of ["full", "nodrums", "drumsonly"] as const) expect(isRankedRun(m, "clonehero-chart")).toBe(true);
+  });
+  it("a groove made in the editor has no audio, so its click-only run is a normal ranked run", () => {
+    expect(isRankedRun("clickonly", "editor")).toBe(true);
   });
 });

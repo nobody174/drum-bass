@@ -5,6 +5,9 @@ import {
   type SongBackend, type SongRecord, type SongSummary,
 } from "./songs";
 import { backfillSummaries, summarizeRecord } from "./db";
+import { buildEditorSong } from "../groove/buildSong";
+import type { GrooveGrid } from "../groove/grid";
+import { uniqueTitle } from "./songs";
 
 function memBackend(opts: { failPut?: unknown } = {}) {
   const recs = new Map<string, SongRecord>();
@@ -278,5 +281,74 @@ describe("requestPersistentStorageOnce", () => {
     await requestPersistentStorageOnce({ persist });
     expect(persist).toHaveBeenCalledTimes(1);
     await expect(requestPersistentStorageOnce(undefined)).resolves.toBeUndefined();
+  });
+});
+
+const groove = (title = "Beat", bpm = 100): ReturnType<typeof buildEditorSong> =>
+  buildEditorSong({ title, grid: { bpm, beatsPerBar: 4, bars: 2, cells: { kick: [0, 8, 16, 24], snare: [4, 12, 20, 28] } } as GrooveGrid });
+
+describe("editor songs (grooves)", () => {
+  it("saves a groove with no audio, lists it as format editor and reads it back", async () => {
+    const be = memBackend();
+    const store = createSongStore(be);
+    const saved = await store.saveEditorSong(groove());
+    expect(saved.format).toBe("editor");
+    expect(saved.audio).toEqual([]);
+    expect(saved.offsetMs).toBe(0);
+    const list = await store.listSongs();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id: saved.id, title: "Beat", artist: "My groove", format: "editor", difficulties: ["medium"], stems: [] });
+    const got = await store.getSong(saved.id);
+    expect(got?.audio).toEqual([]);
+    expect(got?.missingAudio).toBeUndefined();
+    expect(got?.notesByDifficulty.medium).toHaveLength(8);
+    expect(got?.meta).toMatchObject({ startBpm: 100, beatsPerBar: 4 });
+  });
+  it("makes the title unique among grooves only", async () => {
+    const store = createSongStore(memBackend());
+    await store.saveImported({ ...imported("Beat", "Band") });
+    const a = await store.saveEditorSong(groove("Beat"));
+    const b = await store.saveEditorSong(groove("beat"));
+    const c = await store.saveEditorSong(groove("Beat"));
+    expect([a.title, b.title, c.title]).toEqual(["Beat", "beat (2)", "Beat (3)"]);
+    expect(uniqueTitle("Solo", ["solo"])).toBe("Solo (2)");
+    expect(uniqueTitle("Solo", [])).toBe("Solo");
+  });
+  it("updates in place: same id and addedAt, new notes and tempo, stored bests dropped", async () => {
+    const store = createSongStore(memBackend());
+    const first = await store.saveEditorSong(groove("Beat", 100));
+    await store.setBestScore(first.id, 9000, "medium");
+    expect((await store.getSong(first.id))?.bestByDifficulty).toEqual({ medium: 9000 });
+    const again = await store.saveEditorSong(groove("Renamed", 120), first.id);
+    expect(again.id).toBe(first.id);
+    expect(again.addedAt).toBe(first.addedAt);
+    const got = await store.getSong(first.id);
+    expect(got?.title).toBe("Renamed");
+    expect(got?.meta.startBpm).toBe(120);
+    expect(got?.bestByDifficulty).toBeUndefined();
+    expect(got?.bestScore).toBeUndefined();
+    expect(await store.listSongs()).toHaveLength(1);
+  });
+  it("a rename to a title another groove has gets a suffix; its own title is not a clash", async () => {
+    const store = createSongStore(memBackend());
+    const a = await store.saveEditorSong(groove("One"));
+    await store.saveEditorSong(groove("Two"));
+    expect((await store.saveEditorSong(groove("One"), a.id)).title).toBe("One");
+    expect((await store.saveEditorSong(groove("Two"), a.id)).title).toBe("Two (2)");
+  });
+  it("refuses to update an imported song or a missing id, and to save anything that is not an editor song", async () => {
+    const store = createSongStore(memBackend());
+    const imp = await store.saveImported(imported("Real", "Band"));
+    await expect(store.saveEditorSong(groove(), imp.id)).rejects.toThrow(/made in the editor/);
+    await expect(store.saveEditorSong(groove(), "nope")).rejects.toThrow(/no longer exists/);
+    await expect(store.saveEditorSong(imported())).rejects.toBeInstanceOf(SongStorageError);
+    expect((await store.getSong(imp.id))?.title).toBe("Real"); // untouched
+  });
+  it("delete removes it", async () => {
+    const store = createSongStore(memBackend());
+    const a = await store.saveEditorSong(groove());
+    await store.deleteSong(a.id);
+    expect(await store.listSongs()).toEqual([]);
+    expect(await store.getSong(a.id)).toBeNull();
   });
 });

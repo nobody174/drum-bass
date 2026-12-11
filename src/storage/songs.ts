@@ -178,6 +178,13 @@ export interface SongStore {
    * overwritten in place (same id; its offsetMs and bestScore are kept).
    */
   saveImported(imported: ImportedSong, opts?: { replaceDuplicate?: boolean }): Promise<StoredSong>;
+  /**
+   * Saves a groove made in the editor (`format: "editor"`, no audio; build it with `buildEditorSong`).
+   * Without `id` a new song is created; with `id` that groove is rewritten in place (same id, same
+   * `addedAt`) and its stored bests are dropped, because the notes, and so the score scale, changed.
+   * The title is made unique among editor songs ("Beat", "Beat (2)"). Only editor songs can be updated.
+   */
+  saveEditorSong(song: ImportedSong, id?: string): Promise<StoredSong>;
   deleteSong(id: string): Promise<void>;
   setOffset(id: string, ms: number): Promise<void>;
   /**
@@ -212,6 +219,17 @@ export function displayBest(s: Bests): { score: number; difficulty?: Difficulty 
     if (v) return { score: v, difficulty: d };
   }
   return s.bestScore ? { score: s.bestScore } : null;
+}
+
+/** "Beat" -> "Beat (2)" -> "Beat (3)" when the title is taken (case and spacing ignored). */
+export function uniqueTitle(title: string, taken: readonly string[]): string {
+  const used = new Set(taken.map(norm));
+  if (!used.has(norm(title))) return title;
+  for (let n = 2; n < 1000; n++) {
+    const t = `${title} (${n})`;
+    if (!used.has(norm(t))) return t;
+  }
+  return `${title} (${Date.now()})`;
 }
 
 /** Makes stem names unique within one song (they form the storage key). */
@@ -281,6 +299,35 @@ export function createSongStore(backend: SongBackend): SongStore {
         return { ...rest, audio };
       }),
 
+    saveEditorSong: (song, id) =>
+      guard(`save "${song.meta.title}"`, async () => {
+        if (song.format !== "editor" || song.audio.length) throw new Error("only audio-free editor songs can be saved this way");
+        const others = (await records()).filter((x) => x.format === "editor" && x.id !== id).map((x) => x.title);
+        const title = uniqueTitle(song.meta.title, others);
+        let base: { id: string; offsetMs: number; addedAt: number };
+        if (id) {
+          const cur = await backend.getRecord(id);
+          if (!cur) throw new Error("that groove no longer exists");
+          if (cur.format !== "editor") throw new Error("only songs made in the editor can be edited");
+          base = { id, offsetMs: cur.offsetMs, addedAt: cur.addedAt };
+        } else {
+          base = { id: newId(), offsetMs: 0, addedAt: Date.now() };
+        }
+        const meta = { ...song.meta, title };
+        const rec: SongRecord = {
+          ...base,
+          title,
+          artist: meta.artist,
+          meta,
+          format: "editor",
+          notesByDifficulty: song.notesByDifficulty,
+          stems: [],
+        };
+        await backend.putSong(rec, []);
+        const { stems: _s, ...rest } = rec;
+        return { ...rest, audio: [] };
+      }),
+
     deleteSong: (id) => guard("delete the song", () => backend.deleteSong(id)),
 
     setOffset: (id, ms) =>
@@ -314,6 +361,7 @@ export const songStore: SongStore = {
   getSong: (id) => lazy().getSong(id),
   findDuplicate: (t, a) => lazy().findDuplicate(t, a),
   saveImported: (i, o) => lazy().saveImported(i, o),
+  saveEditorSong: (s, id) => lazy().saveEditorSong(s, id),
   deleteSong: (id) => lazy().deleteSong(id),
   setOffset: (id, ms) => lazy().setOffset(id, ms),
   setBestScore: (id, s, d) => lazy().setBestScore(id, s, d),

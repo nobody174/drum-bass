@@ -12,7 +12,8 @@ export interface NoteEvent {
 
 export type Difficulty = "easy" | "medium" | "hard" | "expert";
 
-export type ChartFormat = "clonehero-mid" | "clonehero-chart" | "gm-midi";
+/** "editor": a groove made in the app (no audio; see src/groove). */
+export type ChartFormat = "clonehero-mid" | "clonehero-chart" | "gm-midi" | "editor";
 
 export interface SongMeta {
   title: string;

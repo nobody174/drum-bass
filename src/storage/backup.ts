@@ -561,7 +561,7 @@ function validateSettings(raw: unknown, warnings: string[]): SettingsPatch {
 // ---- songs ----------------------------------------------------------------
 
 const DIFFS: readonly Difficulty[] = ["easy", "medium", "hard", "expert"];
-const FORMATS: readonly ChartFormat[] = ["clonehero-mid", "clonehero-chart", "gm-midi"];
+const FORMATS: readonly ChartFormat[] = ["clonehero-mid", "clonehero-chart", "gm-midi", "editor"];
 const ROLES: readonly StemRole[] = ["drums", "song", "guitar", "bass", "vocals", "rhythm", "keys", "crowd", "full", "other"];
 const MAX_NOTES_PER_DIFF = 250_000;
 

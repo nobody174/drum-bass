@@ -51,6 +51,10 @@ Edited: `src/chart/types.ts` (one union member), `src/storage/backup.ts` (`FORMA
 3. **Save, list, edit, delete, backup.** Name field, "Mine" badge, Edit loads notes back into the grid, delete as today. Tests: update keeps the id, edit clears the best, restore keeps the groove, kit change does not break it. Phone check: save, play to 100%, reload, backup, clear, restore, change the preset.
 4. **Record from pads and kit.** Count-in loop, overdub, quantize to the grid from the existing drum input. Tests: quantizer. Real-kit check.
 
+## 5b. Found while building block 1: light backups carry no songs
+
+"Kits and settings only" exports no songs (`sums = mode === "everything" ? ... : []`), so grooves made in the editor are saved only in an "Everything" backup. They are tiny and cannot be re-imported, so this should change in block 3. It is not a one-line fix: a light file that suddenly contains songs would make **Replace** delete every imported song and keep only the grooves. Block 3 needs a rule (for example: light backups include editor songs, and Replace only replaces songs of the kinds the file carries) with tests, and the Data screen text must say so. Until then the Data screen should tell the player to use "Everything" to keep grooves. The test in `backup.test.ts` documents the current behaviour.
+
 ## 6. Risks and open questions (with recommendation)
 
 Risks: preview timing uses a timer-driven lookahead (a few ms jitter; not scored; Play stays exact). Editing resets that song's best, and Progress keeps stale best rows for it. Notes on a piece the kit lacks are remapped at play time, so two notes can land on one piece at the same time; the editor should show only the kit's pieces and mark extras. A one-hit-per-lane run could farm stars (irrelevant on a private tool).

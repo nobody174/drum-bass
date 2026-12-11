@@ -1,4 +1,4 @@
-import type { Difficulty, StemRole } from "../../chart/types";
+import type { ChartFormat, Difficulty, StemRole } from "../../chart/types";
 import type { PieceId } from "../../kit/types";
 import type { MixMode } from "../../audio/transport";
 import { planMix } from "../../audio/stems";
@@ -76,6 +76,14 @@ export function mixAvailability(roles: readonly StemRole[]): Record<MixMode, boo
 
 export function defaultDifficulty(present: Difficulty[]): Difficulty {
   return present.includes("medium") ? "medium" : (present[0] ?? "medium");
+}
+
+/**
+ * Whether a run can set a grade and a best. Click-only runs are practice, except for grooves made in the
+ * editor: they have no audio, so the click is the only way to play them and the run is a normal one.
+ */
+export function isRankedRun(mix: MixMode, format: ChartFormat): boolean {
+  return mix !== "clickonly" || format === "editor";
 }
 
 export function defaultMix(roles: readonly StemRole[]): MixMode {

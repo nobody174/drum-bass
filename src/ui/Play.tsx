@@ -21,7 +21,7 @@ import { silentStem } from "./play/silentWav";
 import { PadRow } from "./play/PadRow";
 import { MAX_RATE, MIN_RATE } from "./play/practice";
 import { PracticeDock } from "./play/PracticeDock";
-import { parseDisplayMode, loadApproach, loadDisplayMode, parseParams, pieceName, saveApproach, saveDisplayMode, type DisplayMode, type PlayParams } from "./play/params";
+import { isRankedRun, parseDisplayMode, loadApproach, loadDisplayMode, parseParams, pieceName, saveApproach, saveDisplayMode, type DisplayMode, type PlayParams } from "./play/params";
 import {
   clampRate, detectWrap, loopInside, rateNoticeText, waitLimit, hiddenFlags, waitTransportAction, hiddenToParam, isPracticeRun, passLabel, rateLabel, sanitizeHidden, savePractice, snapToBeat, stepRate, toggleHidden,
 } from "./play/practice";
@@ -516,7 +516,7 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
           return t;
         };
         sess.current = {
-          transport, judge, timeline, tick, countIn, params, bpm: tempo.startBpm, prevBest: bestFor(song, params.difficulty), title: song.title, ranked: params.mix !== "clickonly",
+          transport, judge, timeline, tick, countIn, params, bpm: tempo.startBpm, prevBest: bestFor(song, params.difficulty), title: song.title, ranked: isRankedRun(params.mix, song.format),
           songLen, tempo: { points: tempo.points, beatsPerBar: tempo.beatsPerBar }, laneIds,
           wait: waitNow ? createWaitMode() : null, waitHits: [],
           hiddenFlags: hiddenFlags(laneIds, hiddenNow), requiredFlags: new Uint8Array(laneIds.length),

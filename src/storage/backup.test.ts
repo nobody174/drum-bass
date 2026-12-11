@@ -12,6 +12,7 @@ import {
 } from "./backup";
 import { emptyProgress, recordRun, type ProgressData, type RunRecord } from "../progress/progress";
 import { summarizeRecord } from "./db";
+import { buildEditorSong } from "../groove/buildSong";
 import type { SongBackend, SongRecord, SongSummary } from "./songs";
 
 function memKits() {
@@ -554,5 +555,39 @@ describe("progress in backups (phase 9)", () => {
     expect(d.m.box.data.runs).toHaveLength(1);
     expect((await clearData("everything", d.deps)).progressCleared).toBe(true);
     expect(d.m.box.data).toEqual(emptyProgress());
+  });
+});
+
+describe("grooves made in the editor (no audio)", () => {
+  const grooveRec = (id: string, title: string): SongRecord => {
+    const song = buildEditorSong({ title, grid: { bpm: 110, beatsPerBar: 4, bars: 2, cells: { kick: [0, 8], snare: [4, 12], hihat: [0, 2, 4, 6] } } });
+    return { id, title, artist: song.meta.artist, meta: song.meta, format: "editor", notesByDifficulty: song.notesByDifficulty, stems: [], offsetMs: 0, addedAt: 5000 };
+  };
+  it("survive export -> inspect -> import in both backup kinds, byte for byte", async () => {
+    for (const kind of ["light", "everything"] as const) {
+      const src = makeDeps();
+      await src.store.ensureDefault();
+      await src.songs.putSong(grooveRec("g1", "Rock beat"), []);
+      await seedSong(src.songs, "real", "Real song", { "song.ogg": [1, 2] });
+      const zip = (await exportBackup(kind, src.deps)).blob;
+      const dst = makeDeps();
+      const prepared = await inspectBackup(zip);
+      expect(prepared.warnings).toEqual([]);
+      const sum = await applyBackup(prepared, { mode: "replace", applySettings: false }, dst.deps);
+      expect(sum.error).toBeUndefined();
+      if (kind === "everything") {
+        expect(dst.songs.recs.get("g1")).toEqual(src.songs.recs.get("g1"));
+        expect(dst.songs.recs.get("g1")!.stems).toEqual([]);
+        expect(dst.songs.recs.get("real")!.stems).toHaveLength(1);
+      } else {
+        // Known gap (planned for the groove-editor block 3): a light backup carries no songs at all, grooves included.
+        expect(dst.songs.recs.size).toBe(0);
+      }
+    }
+  });
+  it("an old song format name is still rejected: only the known list is accepted", async () => {
+    const bad = { ...grooveRec("g2", "Bad"), format: "midi-file" };
+    const zip = await craft({ "manifest.json": await manifest({ includesSongs: true }), "kits.json": kitsJson([]), "songs/g2/song.json": strToU8(JSON.stringify(bad)) });
+    await expect(inspectBackup(zip)).rejects.toThrow(/format/);
   });
 });
