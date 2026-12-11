@@ -3,7 +3,6 @@ import type { ComponentChildren } from "preact";
 import { OnScreenPads } from "./ui/OnScreenPads";
 import MidiMonitor from "./ui/MidiMonitor";
 import Home from "./ui/Home";
-import { Placeholder } from "./ui/Placeholder";
 import Library from "./ui/Library";
 import PrePlay from "./ui/PrePlay";
 import Play from "./ui/Play";
@@ -12,6 +11,7 @@ import Settings from "./ui/Settings";
 import Gallery from "./ui/Gallery";
 import ResultsPreview from "./ui/ResultsPreview";
 import FirstRun from "./ui/FirstRun";
+import Progress from "./ui/Progress";
 import { startSoundEngine } from "./audio";
 import { NavRail } from "./components/NavRail";
 import { ROUTE_IDS, navIdFor, routeIdFor } from "./routes";
@@ -51,7 +51,7 @@ function Screen({ route }: { route: Route }): ComponentChildren {
     case "library":
       return <Library />;
     case "progress":
-      return <Placeholder title="Progress" text="Streak, stars and personal bests will show up here." />;
+      return <Progress />;
     case "song":
       return <PrePlay key={route.param} songId={route.param!} />;
     case "play":

@@ -5,6 +5,7 @@
  *   manifest.json                      app id, schemaVersion, createdAt, counts
  *   kits.json                          { kits: KitPreset[] }
  *   settings.json                      { app, sound, display?, approach? }
+ *   progress.json                      runs, days played, best stars and grade (drumbass.progress; optional)
  *   songs/<dir>/song.json              a SongRecord (notes + metadata)
  *   songs/<dir>/audio/<index>.<ext>    stem i of song.json's `stems`, bytes exactly as stored
  *
@@ -29,6 +30,7 @@ import { MAX_APPROACH_SEC, MIN_APPROACH_SEC } from "../render/kitGeometry";
 import { DEFAULT_SETTINGS, settingsStore, type AppSettings } from "../settings/store";
 import { APPROACH_KEY, DISPLAY_KEY, loadApproach, loadDisplayMode, saveApproach, saveDisplayMode, type DisplayMode } from "../ui/play/params";
 import { createSongIdbBackend, type SongBackend, type SongRecord } from "./songs";
+import { clearProgress, loadProgress, mergeProgress, parseProgress, saveProgress, type ProgressData } from "../progress/progress";
 
 export const BACKUP_APP_ID = "drum-bass";
 export const BACKUP_FORMAT = "drum-bass-backup";
@@ -46,7 +48,7 @@ export const MAX_ENTRIES = 5000;
 export const MAX_SONGS = 2000;
 export const MAX_KITS = 500;
 const MAX_TOTAL_JSON_BYTES = 128 * 1024 ** 2;
-const JSON_CAPS = { manifest: 64 * 1024, settings: 64 * 1024, kits: 8 * 1024 ** 2, song: 32 * 1024 ** 2 };
+const JSON_CAPS = { manifest: 64 * 1024, settings: 64 * 1024, progress: 2 * 1024 ** 2, kits: 8 * 1024 ** 2, song: 32 * 1024 ** 2 };
 const SLICE = 1024 * 1024;
 const FLUSH_BYTES = 8 * 1024 ** 2;
 const ACTIVE_KIT_META_KEY = "activeKitId"; // same literal as kit/store.ts (private there)
@@ -110,7 +112,17 @@ export interface SettingsIO {
   reset(): void;
 }
 
+/** Progress (localStorage `drumbass.progress`). */
+export interface ProgressIO {
+  read(): ProgressData;
+  write(p: ProgressData): void;
+  clear(): void;
+}
+export const defaultProgressIO: ProgressIO = { read: loadProgress, write: (p) => void saveProgress(p), clear: clearProgress };
+
 export interface BackupDeps {
+  /** Defaults to the localStorage progress store. */
+  progress?: ProgressIO;
   kits: KitBackend;
   /** Recreates the default preset when there is none (kitStore.ensureDefault). */
   ensureDefaultKit(): Promise<unknown>;
@@ -338,6 +350,7 @@ export async function exportBackup(
     });
     addJson("kits.json", { kits });
     addJson("settings.json", deps.settings.read());
+    addJson("progress.json", (deps.progress ?? defaultProgressIO).read());
 
     let n = 0;
     for (const { dir, rec } of songParts) {
@@ -621,7 +634,7 @@ function validateSong(raw: unknown, dir: string): SongRecord {
 // ---- inspect (untrusted zip) ---------------------------------------------
 
 type Kind =
-  | { t: "manifest" | "kits" | "settings" }
+  | { t: "manifest" | "kits" | "settings" | "progress" }
   | { t: "song"; dir: string }
   | { t: "audio"; dir: string; index: number; ext: string };
 
@@ -632,6 +645,7 @@ function classify(name: string): Kind | null {
   if (name === "manifest.json") return { t: "manifest" };
   if (name === "kits.json") return { t: "kits" };
   if (name === "settings.json") return { t: "settings" };
+  if (name === "progress.json") return { t: "progress" };
   let m = SONG_JSON.exec(name);
   if (m && !onlyDots(m[1]!)) return { t: "song", dir: m[1]! };
   m = SONG_AUDIO.exec(name);
@@ -656,6 +670,8 @@ export interface PreparedBackup {
   kits: KitPreset[];
   songs: PreparedSong[];
   settings: SettingsPatch | null;
+  /** Runs, days and bests (older backups have none). */
+  progress: ProgressData | null;
   warnings: string[];
   audioBytes: number;
   /** Inflates the audio of one song (on demand, one song at a time). */
@@ -665,6 +681,7 @@ export interface PreparedBackup {
 export const hasKits = (p: PreparedBackup) => p.kits.length > 0;
 export const hasSongs = (p: PreparedBackup) => p.songs.length > 0;
 export const hasSettings = (p: PreparedBackup) => p.settings !== null;
+export const hasProgress = (p: PreparedBackup) => p.progress !== null;
 /** The file carries latency calibration values (device specific, restored only on request). */
 export const hasLatency = (p: PreparedBackup) => p.settings?.app?.inputLatencyMs !== undefined || p.settings?.app?.outputLatencyMs !== undefined;
 
@@ -772,6 +789,9 @@ export async function inspectBackup(file: Blob, limits: Partial<BackupLimits> = 
   // Settings.
   const settings = catalog.has("settings.json") ? validateSettings(json("settings.json"), warnings) : null;
 
+  // Progress: rebuilt from known fields only (malformed entries are dropped, never trusted).
+  const progress = catalog.has("progress.json") ? parseProgress(json("progress.json")) : null;
+
   // Songs: validate every record now; audio is only checked against the directory (not inflated).
   const dirs = new Map<string, { json?: string; audio: { index: number; path: string; ext: string; size: number }[] }>();
   for (const [name, { kind, size }] of catalog) {
@@ -819,6 +839,7 @@ export async function inspectBackup(file: Blob, limits: Partial<BackupLimits> = 
     kits,
     songs,
     settings,
+    progress,
     warnings,
     audioBytes,
     async readAudio(song) {
@@ -856,6 +877,8 @@ export interface ImportSummary {
   songsSkipped: number;
   songsRemoved: number;
   settingsApplied: boolean;
+  /** "replaced" (replace mode), "merged" (add mode) or null (the file has no progress). */
+  progress: "replaced" | "merged" | null;
   warnings: string[];
   /** Set when a write failed part-way: what was already written stays, nothing was deleted. */
   error?: string;
@@ -896,7 +919,7 @@ export async function applyBackup(
   const progress = opts.onProgress ?? (() => {});
   const sum: ImportSummary = {
     kitsAdded: 0, kitsSkipped: 0, kitsRemoved: 0, songsAdded: 0, songsSkipped: 0, songsRemoved: 0,
-    settingsApplied: false, warnings: [...p.warnings],
+    settingsApplied: false, progress: null, warnings: [...p.warnings],
   };
   const replace = opts.mode === "replace";
   if (operationBusy) {
@@ -973,6 +996,14 @@ export async function applyBackup(
     }
     progress({ phase: "Done", done: 1, total: 1 });
 
+    // ---- progress (after songs, like settings: a failed song write leaves it untouched). Replace takes the file's;
+    // add merges (days united, newest runs kept, better best per song and difficulty).
+    if (hasProgress(p)) {
+      const io = deps.progress ?? defaultProgressIO;
+      io.write(replace ? p.progress! : mergeProgress(io.read(), p.progress!));
+      sum.progress = replace ? "replaced" : "merged";
+    }
+
     // ---- settings (last: cannot half-fail, and a failed song write leaves them untouched)
     if (hasSettings(p) && opts.applySettings) {
       const patch: SettingsPatch = { ...p.settings! };
@@ -998,6 +1029,7 @@ export interface ClearSummary {
   kitsRemoved: number;
   songsRemoved: number;
   settingsReset: boolean;
+  progressCleared: boolean;
 }
 
 /**
@@ -1005,7 +1037,7 @@ export interface ClearSummary {
  * other tabs are not blocked). Clearing kits recreates the default preset right away.
  */
 export async function clearData(target: ClearTarget, deps: BackupDeps = defaultBackupDeps(), onProgress?: Progress): Promise<ClearSummary> {
-  const out: ClearSummary = { kitsRemoved: 0, songsRemoved: 0, settingsReset: false };
+  const out: ClearSummary = { kitsRemoved: 0, songsRemoved: 0, settingsReset: false, progressCleared: false };
   if (operationBusy) throw busyError();
   operationBusy = true;
   try {
@@ -1030,6 +1062,10 @@ export async function clearData(target: ClearTarget, deps: BackupDeps = defaultB
     if (target === "settings" || target === "everything") {
       deps.settings.reset();
       out.settingsReset = true;
+    }
+    if (target === "everything") {
+      (deps.progress ?? defaultProgressIO).clear();
+      out.progressCleared = true;
     }
   } catch (e) {
     throw readable(e, "clear the data");

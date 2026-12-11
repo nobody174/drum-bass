@@ -1,4 +1,5 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { loadProgress, recordRun, saveProgress } from "../progress/progress";
 import type { KitPiece } from "../kit/types";
 import type { JudgeSummary } from "../game/judge";
 import type { Difficulty } from "../chart/types";
@@ -13,6 +14,8 @@ import "../styles/play.css";
 interface Props {
   summary: JudgeSummary;
   songId: string;
+  /** Song title for the run history (Progress). */
+  title?: string;
   /** Previous best for THIS difficulty. */
   prevBest: number;
   difficulty: Difficulty;
@@ -61,7 +64,7 @@ function StarRow({ stars }: { stars: number }) {
   );
 }
 
-export default function Results({ summary: s, songId, prevBest, difficulty, ranked: rankedIn, lanes, practice, onRetry, onBack, preview }: Props) {
+export default function Results({ summary: s, songId, title, prevBest, difficulty, ranked: rankedIn, lanes, practice, onRetry, onBack, preview }: Props) {
   // Practice aids (speed, wait mode, loop, hidden pieces) never touch the normal best score: the storage has no
   // field for separate practice bests yet (see docs/m5-ui-report.md).
   const isPractice = !!practice?.active;
@@ -75,6 +78,18 @@ export default function Results({ summary: s, songId, prevBest, difficulty, rank
   const grade = showGrade(s, { ranked: rankedIn, practice: isPractice });
   const lp = practice?.lastPass ?? null;
   const [saved, setSaved] = useState<"new" | "none" | "error">("none");
+
+  // Run history, days played and best stars/grade (Progress). Once per Results screen; never for a preview or a run
+  // that ended before any note was due.
+  const recorded = useRef(false);
+  useEffect(() => {
+    if (recorded.current || preview || resolved === 0) return;
+    recorded.current = true;
+    saveProgress(recordRun(loadProgress(), {
+      at: Date.now(), songId, title: title ?? "", difficulty, score: s.score, accuracy: s.accuracy,
+      grade: grade ? s.grade : null, stars, practice: !ranked,
+    }));
+  }, []);
 
   useEffect(() => {
     if (preview || !ranked || s.score <= prevBest) return;

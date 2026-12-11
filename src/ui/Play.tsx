@@ -46,6 +46,8 @@ interface Session {
   params: PlayParams;
   bpm: number;
   prevBest: number;
+  /** Song title (for the run history). */
+  title: string;
   /** Click-only runs are practice and never recorded as a best. */
   ranked: boolean;
   /** Chart seconds the progress bar and loop handles span (last note + tail). */
@@ -514,7 +516,7 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
           return t;
         };
         sess.current = {
-          transport, judge, timeline, tick, countIn, params, bpm: tempo.startBpm, prevBest: bestFor(song, params.difficulty), ranked: params.mix !== "clickonly",
+          transport, judge, timeline, tick, countIn, params, bpm: tempo.startBpm, prevBest: bestFor(song, params.difficulty), title: song.title, ranked: params.mix !== "clickonly",
           songLen, tempo: { points: tempo.points, beatsPerBar: tempo.beatsPerBar }, laneIds,
           wait: waitNow ? createWaitMode() : null, waitHits: [],
           hiddenFlags: hiddenFlags(laneIds, hiddenNow), requiredFlags: new Uint8Array(laneIds.length),
@@ -796,7 +798,7 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
       {phase === "results" && summary && sess.current && (
         <div class="pl-results">
           <Results
-            summary={summary} songId={songId} prevBest={sess.current.prevBest} lanes={lanes}
+            summary={summary} songId={songId} title={sess.current.title} prevBest={sess.current.prevBest} lanes={lanes}
             difficulty={sess.current.params.difficulty} ranked={sess.current.ranked} practice={practice}
             onRetry={() => setRun((n) => n + 1)} onBack={back}
           />

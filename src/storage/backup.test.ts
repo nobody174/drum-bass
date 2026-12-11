@@ -8,8 +8,9 @@ import { DEFAULT_SETTINGS } from "../settings/store";
 import { DEFAULT_SOUND_SETTINGS } from "../audio";
 import {
   applyBackup, backupFilename, BackupError, clearData, exportBackup, inspectBackup, planExport,
-  type BackupDeps, type SettingsBundle, type SettingsPatch,
+  type BackupDeps, type ProgressIO, type SettingsBundle, type SettingsPatch,
 } from "./backup";
+import { emptyProgress, recordRun, type ProgressData, type RunRecord } from "../progress/progress";
 import { summarizeRecord } from "./db";
 import type { SongBackend, SongRecord, SongSummary } from "./songs";
 
@@ -105,7 +106,7 @@ describe("export", () => {
     expect(r.filename).toBe("drum-bass-kits-settings-2026-11-14.zip");
     expect(backupFilename("everything", new Date(2026, 0, 5))).toBe("drum-bass-everything-2026-01-05.zip");
     const files = unzipSync(await readBytes(r.blob));
-    expect(Object.keys(files).sort()).toEqual(["kits.json", "manifest.json", "settings.json"]);
+    expect(Object.keys(files).sort()).toEqual(["kits.json", "manifest.json", "progress.json", "settings.json"]);
     const man = JSON.parse(new TextDecoder().decode(files["manifest.json"]));
     expect(man).toMatchObject({ app: "drum-bass", schemaVersion: 1, includesSongs: false, counts: { kits: 1, songs: 0 } });
   });
@@ -446,5 +447,82 @@ describe("clear data", () => {
     const d = makeDeps();
     d.deps.songs = { ...d.songs, async getAllSummaries() { throw new Error("db closed"); } };
     await expect(clearData("songs", d.deps)).rejects.toThrow(/Could not clear the data: db closed/);
+  });
+});
+
+describe("progress in backups (phase 9)", () => {
+  const memProgress = (init: ProgressData = emptyProgress()) => {
+    const box = { data: init, cleared: false };
+    const io: ProgressIO = { read: () => box.data, write: (p) => { box.data = p; }, clear: () => { box.data = emptyProgress(); box.cleared = true; } };
+    return { box, io };
+  };
+  const runAt = (day: number, p: Partial<RunRecord> = {}): RunRecord => ({
+    at: new Date(2026, 11, day, 18).getTime(), songId: "s1", title: "One", difficulty: "easy", score: 900, accuracy: 85, grade: "B", stars: 2, practice: false, ...p,
+  });
+  const withProgress = (data: ProgressData) => {
+    const d = makeDeps();
+    const m = memProgress(data);
+    d.deps.progress = m.io;
+    return { ...d, m };
+  };
+
+  it("exports progress.json in both modes and restores it exactly in replace mode", async () => {
+    const src = withProgress(recordRun(recordRun(emptyProgress(), runAt(8)), runAt(9, { stars: 3, grade: "A", accuracy: 95 })));
+    await src.store.ensureDefault();
+    for (const mode of ["light", "everything"] as const) {
+      const zip = (await exportBackup(mode, src.deps)).blob;
+      const prepared = await inspectBackup(zip);
+      expect(prepared.progress).toEqual(src.m.box.data);
+      const dst = withProgress(recordRun(emptyProgress(), runAt(1, { songId: "other" })));
+      const sum = await applyBackup(prepared, { mode: "replace", applySettings: true }, dst.deps);
+      expect(sum.error).toBeUndefined();
+      expect(sum.progress).toBe("replaced");
+      expect(dst.m.box.data).toEqual(src.m.box.data);
+    }
+  });
+
+  it("add mode merges: days united, runs kept, the better best wins", async () => {
+    const src = withProgress(recordRun(emptyProgress(), runAt(9, { stars: 3, grade: "A", accuracy: 95 })));
+    await src.store.ensureDefault();
+    const zip = (await exportBackup("light", src.deps)).blob;
+    const dst = withProgress(recordRun(emptyProgress(), runAt(5, { stars: 1, grade: "D", accuracy: 60 })));
+    const sum = await applyBackup(await inspectBackup(zip), { mode: "add", applySettings: false }, dst.deps);
+    expect(sum.progress).toBe("merged");
+    expect(dst.m.box.data.days).toEqual(["2026-12-05", "2026-12-09"]);
+    expect(dst.m.box.data.runs).toHaveLength(2);
+    expect(dst.m.box.data.best["s1|easy"]!.grade).toBe("A");
+  });
+
+  it("an older backup without progress.json leaves progress untouched", async () => {
+    const zip = new Blob([zipSync({
+      "manifest.json": strToU8(JSON.stringify({ format: "drum-bass-backup", app: "drum-bass", schemaVersion: 1, createdAt: "x", includesSongs: false, counts: { kits: 0, songs: 0 } })),
+    }) as BlobPart]);
+    const dst = withProgress(recordRun(emptyProgress(), runAt(5)));
+    const before = dst.m.box.data;
+    const prepared = await inspectBackup(zip);
+    expect(prepared.progress).toBeNull();
+    const sum = await applyBackup(prepared, { mode: "replace", applySettings: true }, dst.deps);
+    expect(sum.progress).toBeNull();
+    expect(dst.m.box.data).toBe(before);
+  });
+
+  it("malformed progress entries are dropped, never trusted", async () => {
+    const zip = new Blob([zipSync({
+      "manifest.json": strToU8(JSON.stringify({ format: "drum-bass-backup", app: "drum-bass", schemaVersion: 1, createdAt: "x", includesSongs: false, counts: { kits: 0, songs: 0 } })),
+      "progress.json": strToU8(JSON.stringify({ runs: [{ at: "soon" }, runAt(3)], days: ["2026-12-03", "<script>"], best: { "__proto__": { stars: 3, grade: "S", accuracy: 100 } } })),
+    }) as BlobPart]);
+    const p = await inspectBackup(zip);
+    expect(p.progress!.runs).toHaveLength(1);
+    expect(p.progress!.days).toEqual(["2026-12-03"]);
+    expect(Object.keys(p.progress!.best)).toEqual([]);
+  });
+
+  it("clearing everything clears progress; clearing settings does not", async () => {
+    const d = withProgress(recordRun(emptyProgress(), runAt(5)));
+    await d.store.ensureDefault();
+    expect((await clearData("settings", d.deps)).progressCleared).toBe(false);
+    expect(d.m.box.data.runs).toHaveLength(1);
+    expect((await clearData("everything", d.deps)).progressCleared).toBe(true);
+    expect(d.m.box.data).toEqual(emptyProgress());
   });
 });

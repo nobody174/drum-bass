@@ -26,7 +26,7 @@ const CLEAR_ITEMS: { target: ClearTarget; label: string; what: string }[] = [
   { target: "kits", label: "Clear kits", what: "all saved kits. A fresh default Nitro Max kit is created again." },
   { target: "songs", label: "Clear songs", what: "all songs, their charts, scores and audio." },
   { target: "settings", label: "Clear settings", what: "all settings, including latency calibration. They go back to defaults." },
-  { target: "everything", label: "Clear everything", what: "all kits, songs and settings on this device." },
+  { target: "everything", label: "Clear everything", what: "all kits, songs, settings and progress (runs, streak, stars) on this device." },
 ];
 
 export default function DataSection() {
@@ -169,6 +169,7 @@ export default function DataSection() {
         target === "kits" || target === "everything" ? `${r.kitsRemoved} kit${r.kitsRemoved === 1 ? "" : "s"}` : "",
         target === "songs" || target === "everything" ? `${r.songsRemoved} song${r.songsRemoved === 1 ? "" : "s"}` : "",
         r.settingsReset ? "settings reset" : "",
+        r.progressCleared ? "progress cleared" : "",
       ].filter(Boolean);
       setClearMsg(`Done: ${parts.join(", ")}.`);
       setPending(null);
@@ -198,7 +199,7 @@ export default function DataSection() {
   return (
     <div class="data-section">
       <p class="data-note" role="note">
-        Your kits, songs and settings are stored <strong>only on this device</strong>. Nothing is uploaded. An export file is the only backup:
+        Your kits, songs, settings and progress are stored <strong>only on this device</strong>. Nothing is uploaded. An export file is the only backup:
         clearing the browser data or uninstalling the app deletes everything.
       </p>
       {usage && (
@@ -221,7 +222,7 @@ export default function DataSection() {
           <div class="data-choices" role="radiogroup" aria-label="What to export">
             <label class="data-choice">
               <input type="radio" name="exp-mode" checked={mode === "light"} onChange={() => setMode("light")} disabled={disabled} />
-              <span><strong>Kits and settings only</strong><small>Small file, quick. Songs are not included.</small></span>
+              <span><strong>Kits and settings only</strong><small>Small file, quick. Includes your progress; songs are not included.</small></span>
             </label>
             <label class="data-choice">
               <input type="radio" name="exp-mode" checked={mode === "everything"} onChange={() => setMode("everything")} disabled={disabled} />
@@ -311,7 +312,8 @@ export default function DataSection() {
                 Import {summary.error ? "stopped" : "finished"}: {summary.kitsAdded} kit{summary.kitsAdded === 1 ? "" : "s"} added, {summary.songsAdded} song{summary.songsAdded === 1 ? "" : "s"} added
                 {summary.kitsSkipped + summary.songsSkipped > 0 && `, ${summary.kitsSkipped + summary.songsSkipped} skipped (already here)`}
                 {summary.kitsRemoved + summary.songsRemoved > 0 && `, ${summary.kitsRemoved + summary.songsRemoved} old removed`}
-                {summary.settingsApplied ? ", settings applied" : ""}.
+                {summary.settingsApplied ? ", settings applied" : ""}
+                {summary.progress === "replaced" ? ", progress restored" : summary.progress === "merged" ? ", progress merged" : ""}.
               </p>
               {summary.warnings.slice(0, 8).map((w, i) => <p key={i} class="data-warn">{w}</p>)}
               {summary.warnings.length > 8 && <p class="data-muted">and {summary.warnings.length - 8} more notes.</p>}

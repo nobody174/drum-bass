@@ -18,10 +18,17 @@ database `drum-bass`. These rules keep classic working and keep the owner's data
 4. **Values of existing keys keep their format.** Add optional fields only; the classic parser must still accept them.
 5. **Stored kit presets are never rewritten by the redesign.** New default colours (snare, tom 3) apply to new or reset
    presets only; a saved preset keeps its colours.
-6. **Backup and restore** (`src/storage/backup.ts`) must cover new `drumbass.` keys when they appear (phase 9).
+6. **Backup and restore** (`src/storage/backup.ts`) must cover new `drumbass.` keys that hold the player's own data (phase 9: `drumbass.progress`). Device look and navigation keys (`theme`, `playLook`, `lastSong`, `firstRun`) stay on the device and are not backed up.
 
 ## New keys
 
 - `drumbass.theme` (phase 2): "classic" or "stage". Default when absent: stage (since phase 3).
-- `drumbass.lastSong` (phase 3): id of the song whose Start screen was opened last. Not part of backup yet (phase 9 decides what progress data is backed up).
+- `drumbass.lastSong` (phase 3): id of the song whose Start screen was opened last. Not backed up (device navigation, rule 6).
 - `drumbass.playLook` (polish sprint Block B): JSON `{ lanes: "highway" | "flat", reducedEffects: boolean }`. Default when absent: highway, effects on. Not part of backup yet (same rule as `drumbass.theme`).
+- `drumbass.firstRun` (polish sprint Block E): JSON `{ done: boolean, step: number }`. `done` once the first-run journey ends or is closed; `step` resumes an unfinished journey. Not backed up (a restored device should still offer the journey once).
+- `drumbass.progress` (phase 9, Block G): JSON `{ version: 1, runs, days, best }`, local only.
+  - `runs`: the last 50 runs, newest first: `{ at, songId, title, difficulty, score, accuracy, grade, stars, practice }`. A run is recorded once when Results opens; preview runs and runs with no judged notes are not recorded.
+  - `days`: sorted local dates ("YYYY-MM-DD") with at least one run, at most 1100; the streak is counted from these.
+  - `best`: per `"songId|difficulty"`, the best `{ stars, grade, accuracy }` (stars first, then grade, then accuracy). Practice runs (slower speed, loop, wait mode, hidden pieces) count as a played day but never as a best.
+  - Read strictly (`parseProgress`): malformed entries are dropped, never trusted.
+  - **Backup:** exported as `progress.json` in every backup, light ones included. Restore in replace mode writes it as it is; add mode merges it (runs and days joined, the better best kept). A backup without `progress.json` (older app) leaves progress untouched. "Clear everything" clears it; "Clear settings" keeps it.

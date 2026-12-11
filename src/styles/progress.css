@@ -1,0 +1,36 @@
+/* Progress (redesign screen 7). Tokens only; stars use --perfect, played days --alive. No animation. */
+.pg { display: grid; gap: var(--sp-3); max-width: 960px; }
+.pg-title { margin: 0; font-family: var(--font-head); font-size: var(--fs-title); font-weight: 400; letter-spacing: .04em; color: var(--text); }
+.pg-h { margin: 0; font-family: var(--font-sub); font-size: var(--fs-label); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.pg-text { margin: 0; font-size: var(--fs-body); color: var(--text); }
+.pg-empty { justify-items: start; gap: var(--sp-3); }
+.pg-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--sp-3); }
+.pg-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); align-items: start; }
+@media (max-width: 640px) { .pg-top, .pg-cols { grid-template-columns: minmax(0, 1fr); } }
+.pg-streak { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-4); }
+.pg-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+.pg-stat { display: grid; gap: var(--sp-1); }
+.pg-stat b { font-family: var(--font-head); font-size: var(--fs-display); font-weight: 400; line-height: 1; color: var(--text); }
+.pg-stat span { font-family: var(--font-sub); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.pg-week { display: flex; justify-content: space-between; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
+.pg-week li { display: grid; justify-items: center; gap: var(--sp-1); }
+.pg-dot { width: var(--sp-5); height: var(--sp-5); border-radius: 50%; border: 2px solid var(--line); box-sizing: border-box; }
+.pg-week li.on .pg-dot { background: var(--alive); border-color: var(--alive); }
+.pg-week li.today .pg-dot { outline: 2px solid var(--text); outline-offset: 2px; }
+.pg-wd { font-family: var(--font-sub); font-size: var(--fs-small); color: var(--muted); }
+.pg-list { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.pg-run { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: var(--touch); }
+.pg-run-main { display: grid; min-width: 0; }
+.pg-run-end { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
+.pg-name { font-size: var(--fs-body); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-sub { font-size: var(--fs-small); color: var(--muted); }
+.pg-link { display: flex; align-items: center; min-height: var(--touch); text-decoration: none; }
+.pg-link:focus-visible { outline: 3px solid var(--alive); outline-offset: 2px; }
+.pg-best { display: grid; gap: var(--sp-1); }
+.pg-best-row { display: grid; grid-template-columns: 5em minmax(0, 1fr) 1.6em auto; align-items: center; gap: var(--sp-2); font-size: var(--fs-small); color: var(--text); }
+.pg-diff { color: var(--muted); }
+.pg-score { font-variant-numeric: tabular-nums; }
+.pg-grade { font-family: var(--font-head); font-size: var(--fs-title); line-height: 1; color: var(--text); text-align: center; min-width: 1em; }
+.pg-stars { display: inline-flex; gap: 2px; }
+.pg-stars svg { width: var(--sp-4); height: var(--sp-4); fill: none; stroke: var(--line); stroke-width: 1.6; stroke-linejoin: round; }
+.pg-stars svg.on { fill: var(--perfect); stroke: var(--perfect); }
