@@ -67,7 +67,7 @@ function Screen({ route }: { route: Route }): ComponentChildren {
     case "settings":
       return <Settings />;
     case "start":
-      return <FirstRun query={route.query} />;
+      return <FirstRun key={route.query.get("step") ?? ""} query={route.query} />;
   }
 }
 

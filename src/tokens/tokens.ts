@@ -189,6 +189,8 @@ export const PLAYFIELD = {
   /** Kit view: px kept around the kit's outer edges, and the most piece positions may spread sideways (x the 16:9 width). */
   kitMargin: 14,
   kitStretch: 1.5,
+  /** Kit view: least px between two pieces (the lit rim and the hit flash stay clear of the neighbour). */
+  kitGap: 20,
   nextEdge: 2,
 } as const;
 

@@ -273,7 +273,7 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    stage = fitKit(pieces, w, h, { gutter: opts.gutter ?? 0, top: PLAYFIELD.progress + 4, margin: PLAYFIELD.kitMargin, maxStretch: PLAYFIELD.kitStretch });
+    stage = fitKit(pieces, w, h, { gutter: opts.gutter ?? 0, top: PLAYFIELD.progress + 4, margin: PLAYFIELD.kitMargin, maxStretch: PLAYFIELD.kitStretch, minGap: PLAYFIELD.kitGap });
     for (let i = 0; i < nLanes; i++) {
       laneGeo[i] = pieceGeo(lanes[i]!, stage);
       laneTravel[i] = ringTravel(laneGeo[i]!.rx);
@@ -442,7 +442,7 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
         shapePath(ctx, lanePedal[li]!, g.cx, g.cy, g.rx, g.ry);
         ctx.fill();
         if (!reduced) {
-          const grow = 1 + (1 - f) * 0.45;
+          const grow = 1 + (1 - f) * 0.15; // stays inside PLAYFIELD.kitGap of the neighbours
           ctx.globalAlpha = f * 0.8;
           ctx.strokeStyle = col;
           ctx.lineWidth = 3;

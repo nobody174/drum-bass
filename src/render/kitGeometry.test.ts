@@ -216,9 +216,10 @@ describe("wordRooms (kit view words never overlap)", () => {
 });
 
 describe("fitKit (kit view fills the playfield)", () => {
-  const opts = { gutter: LAYOUT.gutter, top: PLAYFIELD.progress + 4, margin: PLAYFIELD.kitMargin, maxStretch: PLAYFIELD.kitStretch };
-  // Play field canvas sizes: 800x360 phone minus the pad row, a narrower phone, a larger one.
-  const sizes: [number, number][] = [[800, 306], [740, 306], [915, 358]];
+  const opts = { gutter: LAYOUT.gutter, top: PLAYFIELD.progress + 4, margin: PLAYFIELD.kitMargin, maxStretch: PLAYFIELD.kitStretch, minGap: PLAYFIELD.kitGap };
+  // Play field canvas sizes: 800x360 phone minus the pad row, a narrower phone, a larger one, and the owner's phone in
+  // a Chrome tab (808x331 viewport, 808x281 canvas: measured over adb).
+  const sizes: [number, number][] = [[800, 306], [740, 306], [915, 358], [808, 281]];
   /** Outline points of a piece (ellipse, or the pedal's box) for the overlap check. */
   const outline = (g: ReturnType<typeof pieceGeo>, pedal: boolean) =>
     Array.from({ length: 72 }, (_, k) => {
@@ -251,10 +252,12 @@ describe("fitKit (kit view fills the playfield)", () => {
       expect(right).toBeLessThanOrEqual(w - LAYOUT.gutter - opts.margin + 1e-6);
       // Uses most of the free width (the old fit left the kit in the middle third).
       expect(right - left).toBeGreaterThan(0.8 * (w - 2 * LAYOUT.gutter - 2 * opts.margin));
-      // No two pieces overlap, with at least 4 px between outlines.
+      // Pieces shrink at most to 70% of their saved size to keep the gaps.
+      expect(stage.k).toBeGreaterThanOrEqual(0.7);
+      // No two pieces overlap: at least kitGap px between outlines (1 px for rounding), so lit rims stay apart.
       pieces.forEach((a, i) => pieces.forEach((b, j) => {
         if (j <= i) return;
-        const hit = outline(geo[i]!, a.kind === "pedal").some((pt) => inside(pt, geo[j]!, b.kind === "pedal", 4));
+        const hit = outline(geo[i]!, a.kind === "pedal").some((pt) => inside(pt, geo[j]!, b.kind === "pedal", PLAYFIELD.kitGap - 1));
         expect(hit, `${a.id} overlaps ${b.id}`).toBe(false);
       }));
     });

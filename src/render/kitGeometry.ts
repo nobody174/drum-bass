@@ -173,8 +173,8 @@ const CYMBAL_FLAT = 0.55;
  * Pixel geometry of a piece on the stage rect. Positions are used exactly as stored: the preset's
  * `mirrored` flag is already baked into `piece.x` by the model (setMirrored), same as the editor.
  */
-export function pieceGeo(p: KitPiece, stage: { x: number; y: number; w: number; h: number }): PieceGeo {
-  const r = (p.size * stage.h) / 2;
+export function pieceGeo(p: KitPiece, stage: { x: number; y: number; w: number; h: number; k?: number }): PieceGeo {
+  const r = (p.size * stage.h * (stage.k ?? 1)) / 2;
   if (p.kind === "pedal") return { cx: stage.x + p.x * stage.w, cy: stage.y + p.y * stage.h, rx: r * 0.7, ry: r * 0.9 };
   return {
     cx: stage.x + p.x * stage.w,
@@ -214,9 +214,9 @@ export function wordRooms(
   });
 }
 
-/** Half extents of a piece in units of the stage height (same shape factors as {@link pieceGeo}). */
-function extents(p: KitPiece): { ex: number; ey: number } {
-  const r = p.size / 2;
+/** Half extents of a piece in units of the stage height (same shape factors as {@link pieceGeo}), sizes times k. */
+function extents(p: KitPiece, k = 1): { ex: number; ey: number } {
+  const r = (p.size * k) / 2;
   if (p.kind === "pedal") return { ex: r * 0.7, ey: r * 0.9 };
   return { ex: r, ey: p.kind === "cymbal" ? r * CYMBAL_FLAT : r };
 }
@@ -230,6 +230,37 @@ export interface KitFitOptions {
   margin: number;
   /** Most the piece positions may be spread sideways beyond the 16:9 stage (1 = never). */
   maxStretch: number;
+  /** Least px between two piece outlines (room for the lit rim and the flash). Pieces shrink a little if needed. */
+  minGap?: number;
+}
+
+/** Smallest piece size factor fitKit ever uses (pieces never shrink below 70% of their saved size). */
+export const KIT_MIN_SIZE_FACTOR = 0.7;
+
+/** Distance from a piece centre to its outline in direction (ux, uy) (unit vector). */
+function reach(g: PieceGeo, pedal: boolean, ux: number, uy: number): number {
+  if (pedal) return Math.min(g.rx / Math.max(1e-9, Math.abs(ux)), g.ry / Math.max(1e-9, Math.abs(uy)));
+  return 1 / Math.sqrt((ux / g.rx) ** 2 + (uy / g.ry) ** 2);
+}
+
+/** Largest factor (<= 1) by which the piece sizes may stay so every pair keeps `gap` px; 1 when they already do. */
+function gapFactor(pieces: readonly KitPiece[], stage: { x: number; y: number; w: number; h: number; k: number }, gap: number): number {
+  const geo = pieces.map((p) => pieceGeo(p, stage));
+  let f = 1;
+  for (let i = 0; i < pieces.length; i++) {
+    for (let j = i + 1; j < pieces.length; j++) {
+      const a = geo[i]!;
+      const b = geo[j]!;
+      const dx = b.cx - a.cx;
+      const dy = b.cy - a.cy;
+      const d = Math.hypot(dx, dy);
+      if (d < 1e-6) continue; // same spot: nothing a size factor can fix
+      const ra = reach(a, pieces[i]!.kind === "pedal", dx / d, dy / d);
+      const rb = reach(b, pieces[j]!.kind === "pedal", dx / d, dy / d);
+      f = Math.min(f, (d - gap) / (ra + rb));
+    }
+  }
+  return f;
 }
 
 /**
@@ -244,13 +275,35 @@ export function fitKit(
   w: number,
   h: number,
   o: KitFitOptions,
-): { x: number; y: number; w: number; h: number } {
+): { x: number; y: number; w: number; h: number; k: number } {
+  // Smaller pieces leave room to spread further, so shrink and refit until every gap holds (a few rounds at most).
+  let k = 1;
+  let frame = fitKitAt(pieces, w, h, o, k);
+  const gap = o.minGap ?? 0;
+  for (let round = 0; round < 6 && gap > 0; round++) {
+    const f = gapFactor(pieces, frame, gap);
+    if (f >= 0.999) break;
+    const next = Math.max(KIT_MIN_SIZE_FACTOR, k * f * 0.995);
+    if (next >= k) break;
+    k = next;
+    frame = fitKitAt(pieces, w, h, o, k);
+  }
+  return frame;
+}
+
+function fitKitAt(
+  pieces: readonly KitPiece[],
+  w: number,
+  h: number,
+  o: KitFitOptions,
+  k: number,
+): { x: number; y: number; w: number; h: number; k: number } {
   const left = Math.max(0, o.gutter) + o.margin;
   const availW = Math.max(1, w - 2 * Math.max(0, o.gutter) - 2 * o.margin);
   const top = o.top + o.margin;
   const availH = Math.max(1, h - o.top - 2 * o.margin);
-  if (pieces.length === 0) return fitStage(w, h, o.top);
-  const ext = pieces.map(extents);
+  if (pieces.length === 0) return { ...fitStage(w, h, o.top), k: 1 };
+  const ext = pieces.map((p) => extents(p, k));
   let y0 = Infinity;
   let y1 = -Infinity;
   pieces.forEach((p, i) => {
@@ -287,5 +340,6 @@ export function fitKit(
     y: top + (availH - (y1 - y0) * H) / 2 - y0 * H,
     w: W,
     h: H,
+    k,
   };
 }
