@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import "../../styles/data.css";
 import {
-  applyBackup, clearData, defaultBackupDeps, exportBackup, hasKits, hasLatency, hasSettings, hasSongs, inspectBackup, planExport, MAX_BACKUP_BYTES, WARN_BACKUP_BYTES,
+  applyBackup, clearData, defaultBackupDeps, exportBackup, hasGrooves, hasKits, hasLatency, hasSettings, hasSongs, inspectBackup, planExport, MAX_BACKUP_BYTES, WARN_BACKUP_BYTES,
   type ClearTarget, type ExportMode, type ExportPlan, type ImportMode, type ImportSummary, type PreparedBackup,
 } from "../../storage/backup";
 import { formatBytes, getStorageUsage, requestPersistentStorage, type StorageUsage } from "../../storage/usage";
@@ -24,7 +24,7 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const CLEAR_ITEMS: { target: ClearTarget; label: string; what: string }[] = [
   { target: "kits", label: "Clear kits", what: "all saved kits. A fresh default Nitro Max kit is created again." },
-  { target: "songs", label: "Clear songs", what: "all songs, their charts, scores and audio." },
+  { target: "songs", label: "Clear songs", what: "all songs, including the grooves you made, with their charts, scores and audio." },
   { target: "settings", label: "Clear settings", what: "all settings, including latency calibration. They go back to defaults." },
   { target: "everything", label: "Clear everything", what: "all kits, songs, settings and progress (runs, streak, stars) on this device." },
 ];
@@ -222,7 +222,7 @@ export default function DataSection() {
           <div class="data-choices" role="radiogroup" aria-label="What to export">
             <label class="data-choice">
               <input type="radio" name="exp-mode" checked={mode === "light"} onChange={() => setMode("light")} disabled={disabled} />
-              <span><strong>Kits and settings only</strong><small>Small file, quick. Includes your progress; songs are not included.</small></span>
+              <span><strong>Kits and settings only</strong><small>Small file, quick. Includes your progress and the grooves you made; imported songs are not included.</small></span>
             </label>
             <label class="data-choice">
               <input type="radio" name="exp-mode" checked={mode === "everything"} onChange={() => setMode("everything")} disabled={disabled} />
@@ -264,7 +264,7 @@ export default function DataSection() {
             <div class="data-prep">
               <p>
                 <strong>{fileName}</strong> contains: {hasKits(prepared) ? `${prepared.kits.length} kit${prepared.kits.length === 1 ? "" : "s"}` : "no kits"},{" "}
-                {hasSongs(prepared) ? `${prepared.songs.length} song${prepared.songs.length === 1 ? "" : "s"} (${formatBytes(prepared.audioBytes)})` : "no songs"},{" "}
+                {hasSongs(prepared) ? `${prepared.songs.length} song${prepared.songs.length === 1 ? "" : "s"} (${formatBytes(prepared.audioBytes)})` : hasGrooves(prepared) ? `${prepared.songs.length} groove${prepared.songs.length === 1 ? "" : "s"}` : "no songs"},{" "}
                 {hasSettings(prepared) ? "settings" : "no settings"}.
               </p>
               {fileSize >= WARN_BACKUP_BYTES && (
@@ -278,7 +278,7 @@ export default function DataSection() {
                 </label>
                 <label class="data-choice">
                   <input type="radio" name="imp-mode" checked={impMode === "replace"} onChange={() => { setImpMode("replace"); setConfirmReplace(false); }} disabled={disabled} />
-                  <span><strong>Replace</strong><small>Replaces what you have for the types in this file ({[hasKits(prepared) && "kits", hasSongs(prepared) && "songs", hasSettings(prepared) && "settings"].filter(Boolean).join(", ") || "nothing"}).</small></span>
+                  <span><strong>Replace</strong><small>Replaces what you have for the types in this file ({[hasKits(prepared) && "kits", hasSongs(prepared) && "songs", hasGrooves(prepared) && "grooves", hasSettings(prepared) && "settings"].filter(Boolean).join(", ") || "nothing"}).</small></span>
                 </label>
               </div>
               {impMode === "add" && hasSettings(prepared) && (
@@ -295,7 +295,7 @@ export default function DataSection() {
               )}
               {impMode === "add" || confirmReplace ? (
                 <div class="data-row">
-                  {impMode === "replace" && <p class="data-err">This deletes your current {[hasKits(prepared) && "kits", hasSongs(prepared) && "songs", hasSettings(prepared) && "settings"].filter(Boolean).join(", ")} and uses the file's instead.</p>}
+                  {impMode === "replace" && <p class="data-err">This deletes your current {[hasKits(prepared) && "kits", hasSongs(prepared) && "songs", hasGrooves(prepared) && "grooves", hasSettings(prepared) && "settings"].filter(Boolean).join(", ")} and uses the file's instead.</p>}
                   <button type="button" class={impMode === "replace" ? "data-btn data-danger" : "pedal data-go"} onClick={doImport} disabled={disabled}>
                     {impMode === "replace" ? "Yes, replace my data" : "Import"}
                   </button>

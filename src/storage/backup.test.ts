@@ -580,10 +580,124 @@ describe("grooves made in the editor (no audio)", () => {
         expect(dst.songs.recs.get("g1")!.stems).toEqual([]);
         expect(dst.songs.recs.get("real")!.stems).toHaveLength(1);
       } else {
-        // Known gap (planned for the groove-editor block 3): a light backup carries no songs at all, grooves included.
-        expect(dst.songs.recs.size).toBe(0);
+        // A light backup carries the grooves (tiny, no audio) but not imported songs.
+        expect(dst.songs.recs.get("g1")).toEqual(src.songs.recs.get("g1"));
+        expect(dst.songs.recs.has("real")).toBe(false);
       }
     }
+  });
+  it("a light backup is scoped to grooves, a full one to all songs, an empty file to none", async () => {
+    const src = makeDeps();
+    await src.store.ensureDefault();
+    expect((await inspectBackup((await exportBackup("light", src.deps)).blob)).songScope).toBe("grooves"); // zero grooves still speaks for grooves
+    await src.songs.putSong(grooveRec("g1", "Rock beat"), []);
+    const light = await inspectBackup((await exportBackup("light", src.deps)).blob);
+    expect(light.songScope).toBe("grooves");
+    expect(light.songs.map((x) => x.record.id)).toEqual(["g1"]);
+    expect((await inspectBackup((await exportBackup("everything", src.deps)).blob)).songScope).toBe("all");
+    const old = await craft({ "manifest.json": await manifest({ includesSongs: false }), "kits.json": kitsJson([]) });
+    expect((await inspectBackup(old)).songScope).toBe("none");
+  });
+  it("Replace with a light backup swaps the grooves and keeps every imported song", async () => {
+    const src = makeDeps();
+    await src.store.ensureDefault();
+    await src.songs.putSong(grooveRec("g1", "From file"), []);
+    const light = (await exportBackup("light", src.deps)).blob;
+    const dst = makeDeps();
+    await dst.store.ensureDefault();
+    await dst.songs.putSong(grooveRec("g9", "Old groove"), []);
+    await seedSong(dst.songs, "real", "Real song", { "song.ogg": [1, 2] });
+    const sum = await applyBackup(await inspectBackup(light), { mode: "replace", applySettings: false }, dst.deps);
+    expect(sum.error).toBeUndefined();
+    expect([...dst.songs.recs.keys()].sort()).toEqual(["g1", "real"]);
+    expect(sum.songsRemoved).toBe(1);
+    expect(dst.songs.recs.get("real")!.stems).toHaveLength(1);
+  });
+  it("Replace with a light backup that has no grooves removes the grooves here but never imported songs", async () => {
+    const src = makeDeps();
+    await src.store.ensureDefault();
+    const light = (await exportBackup("light", src.deps)).blob;
+    const dst = makeDeps();
+    await dst.store.ensureDefault();
+    await dst.songs.putSong(grooveRec("g9", "Old groove"), []);
+    await seedSong(dst.songs, "real", "Real song", { "song.ogg": [1, 2] });
+    await applyBackup(await inspectBackup(light), { mode: "replace", applySettings: false }, dst.deps);
+    expect([...dst.songs.recs.keys()]).toEqual(["real"]);
+  });
+  it("Replace with an older light backup (no groove flag, no songs) leaves grooves and songs alone", async () => {
+    const dst = makeDeps();
+    await dst.store.ensureDefault();
+    await dst.songs.putSong(grooveRec("g9", "Mine"), []);
+    await seedSong(dst.songs, "real", "Real song", { "song.ogg": [1, 2] });
+    const old = await craft({ "manifest.json": await manifest({ includesSongs: false }), "kits.json": kitsJson([]) });
+    await applyBackup(await inspectBackup(old), { mode: "replace", applySettings: false }, dst.deps);
+    expect([...dst.songs.recs.keys()].sort()).toEqual(["g9", "real"]);
+  });
+  it("Add with a light backup adds missing grooves and skips ones already here", async () => {
+    const src = makeDeps();
+    await src.store.ensureDefault();
+    await src.songs.putSong(grooveRec("g1", "Rock beat"), []);
+    await src.songs.putSong(grooveRec("g2", "Funk"), []);
+    const light = (await exportBackup("light", src.deps)).blob;
+    const dst = makeDeps();
+    await dst.store.ensureDefault();
+    await dst.songs.putSong(grooveRec("g1", "Rock beat"), []);
+    const sum = await applyBackup(await inspectBackup(light), { mode: "add", applySettings: false }, dst.deps);
+    expect(sum.songsAdded).toBe(1);
+    expect(sum.songsSkipped).toBe(1);
+    expect(dst.songs.recs.size).toBe(2);
+  });
+  it("Add keeps two different grooves with the same name, renaming the newcomer, and never merges their progress", async () => {
+    const src = makeDeps();
+    await src.store.ensureDefault();
+    await src.songs.putSong(grooveRec("n1", "My beat"), []);
+    const light = (await exportBackup("light", src.deps)).blob;
+    const dst = makeDeps();
+    await dst.store.ensureDefault();
+    await dst.songs.putSong(grooveRec("o1", "My beat"), []);
+    const sum = await applyBackup(await inspectBackup(light), { mode: "add", applySettings: false }, dst.deps);
+    expect(sum.songsAdded).toBe(1);
+    expect(sum.songsSkipped).toBe(0);
+    expect(dst.songs.recs.get("o1")!.title).toBe("My beat");
+    expect(dst.songs.recs.get("n1")!.title).toBe("My beat (2)");
+    expect(dst.songs.recs.get("n1")!.meta.title).toBe("My beat (2)");
+  });
+  it("Replace with a light file never overwrites an imported song that has the same id as a groove in the file", async () => {
+    const zip = await craft({
+      "manifest.json": await manifest({ includesSongs: false, includesGrooves: true }),
+      "kits.json": kitsJson([]),
+      "songs/x/song.json": strToU8(JSON.stringify(grooveRec("real", "Sneaky"))),
+    });
+    const dst = makeDeps();
+    await dst.store.ensureDefault();
+    await seedSong(dst.songs, "real", "Real song", { "song.ogg": [1, 2] });
+    await applyBackup(await inspectBackup(zip), { mode: "replace", applySettings: false }, dst.deps);
+    expect(dst.songs.recs.get("real")!.title).toBe("Real song");
+    expect(dst.songs.recs.size).toBe(2);
+  });
+  it("a light file cannot give a groove audio", async () => {
+    const withStem = { ...grooveRec("g1", "Mine"), stems: [{ name: "song.ogg", role: "song" }] };
+    const zip = await craft({
+      "manifest.json": await manifest({ includesSongs: false, includesGrooves: true }),
+      "kits.json": kitsJson([]),
+      "songs/g1/song.json": strToU8(JSON.stringify(withStem)),
+      "songs/g1/audio/0.ogg": new Uint8Array([1, 2, 3]),
+    });
+    const p = await inspectBackup(zip);
+    expect(p.songs[0]!.record.stems).toEqual([]);
+    expect(p.audioBytes).toBe(0);
+  });
+  it("a light file that carries an imported song ignores it with a note", async () => {
+    const real = { ...grooveRec("r", "Imported"), format: "clonehero-mid", artist: "Band" };
+    const zip = await craft({
+      "manifest.json": await manifest({ includesSongs: false, includesGrooves: true }),
+      "kits.json": kitsJson([]),
+      "songs/g1/song.json": strToU8(JSON.stringify(grooveRec("g1", "Mine"))),
+      "songs/r/song.json": strToU8(JSON.stringify(real)),
+    });
+    const p = await inspectBackup(zip);
+    expect(p.songs.map((x) => x.record.id)).toEqual(["g1"]);
+    expect(p.warnings.join(" ")).toMatch(/ignored/);
   });
   it("an old song format name is still rejected: only the known list is accepted", async () => {
     const bad = { ...grooveRec("g2", "Bad"), format: "midi-file" };

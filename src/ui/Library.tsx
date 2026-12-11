@@ -8,6 +8,7 @@ import { ART } from "../art";
 import { Badge, Button } from "../components";
 import { bestGrade, loadProgress } from "../progress/progress";
 import { DIFFICULTIES } from "./play/params";
+import { isEditorSong } from "../groove/buildSong";
 
 /** Best of the highest difficulty played, e.g. "12,345 (expert)". Scores of different difficulties are not comparable. */
 const bestLabel = (s: SongSummary) => {
@@ -185,7 +186,7 @@ export default function Library() {
                 <span class="lib-artist">{s.artist || "Unknown artist"}</span>
               </button>
               <span class="lib-meta">
-                {DIFFICULTIES.filter((d) => s.difficulties.includes(d)).map((d) => <Badge key={d}>{d}</Badge>)}
+                {isEditorSong(s) ? <Badge tone="reward">Mine</Badge> : DIFFICULTIES.filter((d) => s.difficulties.includes(d)).map((d) => <Badge key={d}>{d}</Badge>)}
                 {grade && <Badge tone="reward">Best grade {grade}</Badge>}
                 {best && <span class="lib-best">Best {best}</span>}
               </span>
@@ -196,7 +197,10 @@ export default function Library() {
                   <Button onClick={() => { focusNext.current = `.lib-del[data-id="${CSS.escape(s.id)}"]`; setConfirmId(null); }}>Keep</Button>
                 </span>
               ) : (
-                <button type="button" class="lib-del" data-id={s.id} aria-label={`Delete ${s.title}`} onClick={() => { focusNext.current = ".lib-confirm .ds-btn:last-child"; setConfirmId(s.id); }}>Delete</button>
+                <span class="lib-actions">
+                  {isEditorSong(s) && <a class="lib-del lib-edit" href={`#/groove/${encodeURIComponent(s.id)}`} aria-label={`Edit ${s.title}`}>Edit</a>}
+                  <button type="button" class="lib-del" data-id={s.id} aria-label={`Delete ${s.title}`} onClick={() => { focusNext.current = ".lib-confirm .ds-btn:last-child"; setConfirmId(s.id); }}>Delete</button>
+                </span>
               )}
             </li>
           );

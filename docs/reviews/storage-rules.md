@@ -32,3 +32,8 @@ database `drum-bass`. These rules keep classic working and keep the owner's data
   - `best`: per `"songId|difficulty"`, the best `{ stars, grade, accuracy }` (stars first, then grade, then accuracy). Practice runs (slower speed, loop, wait mode, hidden pieces) count as a played day but never as a best.
   - Read strictly (`parseProgress`): malformed entries are dropped, never trusted.
   - **Backup:** exported as `progress.json` in every backup, light ones included. Restore in replace mode writes it as it is; add mode merges it (runs and days joined, the better best kept). A backup without `progress.json` (older app) leaves progress untouched. "Clear everything" clears it; "Clear settings" keeps it.
+
+## Added by the groove editor (G1 to G3)
+- `ChartFormat` gains `"editor"` (songs made in the editor; no audio). No store, index or DB version change.
+- localStorage `drumbass.grooveDraft`: the groove being built (new grooves only); removed on first save; not part of backups.
+- Backup manifest: optional `includesGrooves` (light and full exports write `true`). Light backups carry editor songs; Replace from a light file removes only editor songs.

@@ -27,7 +27,9 @@
 .lib-artist { color: var(--muted); font-size: var(--fs-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib-meta { grid-column: 1 / -1; display: flex; gap: var(--sp-1); align-items: center; flex-wrap: wrap; }
 .lib-best { font-size: var(--fs-small); color: var(--muted); font-variant-numeric: tabular-nums; }
-.lib-del { grid-column: 2; grid-row: 1; min-height: var(--touch); min-width: var(--touch); padding: 0 var(--sp-2); background: transparent; border: 0; border-radius: var(--r-button);
+.lib-actions { grid-column: 2; grid-row: 1; display: flex; align-items: center; }
+.lib-edit { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.lib-del {  min-height: var(--touch); min-width: var(--touch); padding: 0 var(--sp-2); background: transparent; border: 0; border-radius: var(--r-button);
   color: var(--muted); font-family: var(--font-sub); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; touch-action: manipulation; }
 .lib-del:hover { color: var(--text); }
 .lib-del:focus-visible { outline: 3px solid var(--alive); outline-offset: 2px; }

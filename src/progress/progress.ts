@@ -131,6 +131,13 @@ export function bestGrade(p: ProgressData, songId: string): Grade | null {
   return g;
 }
 
+/** Forgets the stars and grades of one song (a groove that was edited: its old bests no longer apply). Runs stay as history. */
+export function dropSongBests(p: ProgressData, songId: string): ProgressData {
+  const best: ProgressData["best"] = {};
+  for (const [k, v] of Object.entries(p.best)) if (!k.startsWith(`${songId}|`)) best[k] = v;
+  return { ...p, best };
+}
+
 /** Merges a second progress (backup "add" import): union of days, all runs by time, better best per key. */
 export function mergeProgress(a: ProgressData, b: ProgressData): ProgressData {
   const days = [...new Set([...a.days, ...b.days])].sort().slice(-MAX_DAYS);

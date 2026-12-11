@@ -2,10 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
 import { playHit } from "../audio";
 import { kitStore, type KitPreset } from "../kit";
 import type { PieceId } from "../kit/types";
-import { IconButton, Button, Segmented, Chip } from "../components";
-import { loadDraft, saveDraft } from "../groove/draft";
+import { IconButton, Button, Segmented, Chip, Dialog } from "../components";
+import { songStore } from "../storage/songs";
+import { dropSongBests, loadProgress, saveProgress } from "../progress/progress";
+import { GrooveError, buildEditorSong, isEditorSong, TITLE_MAX } from "../groove/buildSong";
+import { clearDraft, loadDraft, saveDraft } from "../groove/draft";
 import { editorReduce, emptyGrid, newEditor, type EditorAction, type EditorState } from "../groove/editor";
-import { BARS_RANGE, BPM_RANGE, GROOVE_VELOCITY, STEPS_PER_BEAT, noteCount, stepsOf, stepsPerBar, totalSteps } from "../groove/grid";
+import { BARS_RANGE, BPM_RANGE, GROOVE_VELOCITY, STEPS_PER_BEAT, noteCount, notesToGrid, stepsOf, stepsPerBar, totalSteps } from "../groove/grid";
 import { createPreview, noteForPiece, type Preview } from "../groove/preview";
 import { laneLabel } from "../render/lanes";
 import { pieceName } from "./play/params";
@@ -41,8 +44,22 @@ function Stepper(props: { label: string; unit: string; value: number; min: numbe
   );
 }
 
-export default function GrooveEditor() {
-  const [st, setSt] = useState<EditorState>(() => newEditor(loadDraft() ?? emptyGrid()));
+export const DEFAULT_TITLE = "My beat";
+
+/** `songId` set: editing a saved groove (#/groove/<id>); otherwise a new groove that is kept as a draft until saved. */
+export default function GrooveEditor({ songId }: { songId?: string }) {
+  const [st, setSt] = useState<EditorState>(() => newEditor((songId ? null : loadDraft()) ?? emptyGrid()));
+  const [editId, setEditId] = useState<string | null>(songId ?? null);
+  const [title, setTitle] = useState(DEFAULT_TITLE);
+  const [loadMsg, setLoadMsg] = useState<string | null>(null);
+  /** A saved groove can be edited once it has loaded; if it cannot be loaded there is nothing to save over. */
+  const [ready, setReady] = useState(!songId);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [saveErr, setSaveErr] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<{ id: string; title: string } | null>(null);
+  /** The grid as last loaded or saved; a different grid means unsaved changes. */
+  const cleanGrid = useRef(st.grid);
   const [preset, setPreset] = useState<KitPreset | null>(null);
   /** Rows wait for the kit so the grid does not show 13 rows and then shrink. */
   const [kitLoaded, setKitLoaded] = useState(false);
@@ -69,8 +86,26 @@ export default function GrooveEditor() {
     return () => { alive = false; };
   }, []);
 
-  // Keep the draft: written after every change (it is a few hundred bytes).
-  useEffect(() => { saveDraft(st.grid); }, [st.grid]);
+  // A new groove is kept as a draft after every change (a few hundred bytes); a saved one is only changed by Save.
+  useEffect(() => { if (!editId) saveDraft(st.grid); }, [st.grid, editId]);
+
+  // Open a saved groove for editing.
+  useEffect(() => {
+    if (!songId) return;
+    let alive = true;
+    void songStore.getSong(songId).then((s) => {
+      if (!alive) return;
+      if (!s || !isEditorSong(s)) { setLoadMsg("This groove is not in your library any more."); return; }
+      setReady(true);
+      const notes = s.notesByDifficulty.medium ?? Object.values(s.notesByDifficulty).find((n) => n?.length) ?? [];
+      const { grid, dropped } = notesToGrid(notes, s.meta);
+      cleanGrid.current = grid;
+      setSt(newEditor(grid));
+      setTitle(s.title);
+      if (dropped > 0) setLoadMsg(`${dropped} note${dropped === 1 ? "" : "s"} fell outside the groove and ${dropped === 1 ? "was" : "were"} left out.`);
+    }).catch((e) => { if (alive) setLoadMsg(e instanceof Error ? e.message : String(e)); });
+    return () => { alive = false; };
+  }, [songId]);
 
   const stop = useCallback(() => {
     previewRef.current?.stop();
@@ -127,6 +162,7 @@ export default function GrooveEditor() {
   };
 
   const g = st.grid;
+  const dirty = !!editId && st.grid !== cleanGrid.current;
   const perBar = stepsPerBar(g.beatsPerBar);
   const stride = res === 8 ? 2 : 1;
   const cellsPerBar = perBar / stride;
@@ -141,7 +177,7 @@ export default function GrooveEditor() {
 
   const onGridClick = (e: MouseEvent) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>("[data-s]");
-    if (!el) return;
+    if (!el || !ready) return;
     const piece = el.dataset.p as PieceId;
     const step = Number(el.dataset.s);
     setBar(Math.floor(step / perBar));
@@ -149,6 +185,28 @@ export default function GrooveEditor() {
     dispatch({ type: "toggle", piece, step });
     const note = noteForPiece(presetRef.current, piece);
     if (!had && note !== null) playHit(note, GROOVE_VELOCITY); // hear what you placed
+  };
+
+  const openSave = () => { stop(); setSaveErr(null); setSaved(null); setSaveOpen(true); };
+  const doSave = async () => {
+    setSaving(true);
+    setSaveErr(null);
+    try {
+      const song = buildEditorSong({ title, grid: st.grid });
+      const rec = await songStore.saveEditorSong(song, editId ?? undefined);
+      if (editId) saveProgress(dropSongBests(loadProgress(), rec.id)); // the old stars and grades belong to the old notes
+      else { setEditId(rec.id); clearDraft(); }
+      cleanGrid.current = st.grid;
+      setTitle(rec.title);
+      setSaved({ id: rec.id, title: rec.title });
+    } catch (e) {
+      setSaveErr(e instanceof GrooveError ? e.problems.join(" ") : e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const onBack = (e: MouseEvent) => {
+    if (dirty && !window.confirm("Leave without saving your changes?")) e.preventDefault();
   };
 
   const selBar = Math.min(bar, g.bars - 1);
@@ -160,7 +218,7 @@ export default function GrooveEditor() {
   return (
     <div class="gv">
       <div class="gv-bar">
-        <a class="ds-icon-btn gv-back" href="#/library" aria-label="Back to Songs">←</a>
+        <a class="ds-icon-btn gv-back" href="#/library" aria-label="Back to Songs" onClick={onBack}>←</a>
         <Button kind="play" onClick={togglePlay}>{playing ? "Stop" : "Play"}</Button>
         <IconButton label="Undo" onClick={() => dispatch({ type: "undo" })} disabled={st.past.length === 0}>↶</IconButton>
         <IconButton label="Redo" onClick={() => dispatch({ type: "redo" })} disabled={st.future.length === 0}>↷</IconButton>
@@ -194,14 +252,45 @@ export default function GrooveEditor() {
           </div>
         </div>
 
-        <div class="gv-tools" role="group" aria-label="Bar tools">
+        <div class="gv-tools" role="group" aria-label="Groove tools">
+          <Button kind="primary" onClick={openSave} disabled={empty || !ready}>Save</Button>
           <button type="button" class="ds-btn gv-tool" onClick={() => dispatch({ type: "clearBar", bar: selBar })}>Clear bar</button>
           <button type="button" class="ds-btn gv-tool" onClick={() => { dispatch({ type: "copyBar", bar: selBar }); setBar(Math.min(selBar + 1, BARS_RANGE.max - 1)); }}>Copy to next</button>
           <button type="button" class="ds-btn gv-tool" onClick={() => dispatch({ type: "repeatBar", bar: selBar })}>Repeat to end</button>
           <button type="button" class="ds-btn gv-tool" onClick={() => dispatch({ type: "clearAll" })} disabled={empty}>Clear all</button>
         </div>
       </div>
-      {empty && <p class="gv-hint">Tap a square to place a note. Play loops what you built.</p>}
+      {empty && !loadMsg && <p class="gv-hint">Tap a square to place a note. Play loops what you built.</p>}
+      {loadMsg && <p class="gv-hint gv-msg" role="status">{loadMsg}</p>}
+      {saveOpen && (
+        <Dialog
+          title={saved ? "Saved" : editId ? "Save changes" : "Save groove"}
+          actions={saved ? (
+            <>
+              <Button onClick={() => setSaveOpen(false)}>Keep editing</Button>
+              <a class="ds-btn ds-btn-play ds-link" href={`#/song/${encodeURIComponent(saved.id)}`}>Play it</a>
+            </>
+          ) : (
+            <>
+              <Button onClick={() => setSaveOpen(false)} disabled={saving}>Cancel</Button>
+              <Button kind="primary" onClick={() => void doSave()} disabled={saving}>{saving ? "Saving..." : "Save"}</Button>
+            </>
+          )}
+        >
+          {saved ? (
+            <p class="gv-dlg">"{saved.title}" is in Songs, marked Mine.</p>
+          ) : (
+            <div class="gv-dlg">
+              <label class="gv-name">
+                <span>Name</span>
+                <input type="text" value={title} maxLength={TITLE_MAX} onInput={(e) => setTitle((e.currentTarget as HTMLInputElement).value)} />
+              </label>
+              {editId && <p class="gv-warn">Saving changes resets this groove's best score.</p>}
+              {saveErr && <p class="gv-warn" role="alert">{saveErr}</p>}
+            </div>
+          )}
+        </Dialog>
+      )}
       <span class="gv-sr" aria-live="polite">{totalSteps(g)} steps, {noteCount(g)} notes</span>
     </div>
   );

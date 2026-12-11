@@ -19,3 +19,11 @@ export function saveDraft(g: GrooveGrid): void {
     /* storage full or blocked: the groove just is not kept between visits */
   }
 }
+
+export function clearDraft(): void {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* ignore */
+  }
+}

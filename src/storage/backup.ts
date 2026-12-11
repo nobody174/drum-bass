@@ -29,7 +29,7 @@ import { DEFAULT_SOUND_SETTINGS, getSoundSettings, updateSoundSettings, type Sou
 import { MAX_APPROACH_SEC, MIN_APPROACH_SEC } from "../render/kitGeometry";
 import { DEFAULT_SETTINGS, settingsStore, type AppSettings } from "../settings/store";
 import { APPROACH_KEY, DISPLAY_KEY, loadApproach, loadDisplayMode, saveApproach, saveDisplayMode, type DisplayMode } from "../ui/play/params";
-import { createSongIdbBackend, type SongBackend, type SongRecord } from "./songs";
+import { createSongIdbBackend, uniqueTitle, type SongBackend, type SongRecord } from "./songs";
 import { clearProgress, loadProgress, mergeProgress, parseProgress, remapProgress, saveProgress, type ProgressData } from "../progress/progress";
 
 export const BACKUP_APP_ID = "drum-bass";
@@ -302,7 +302,9 @@ export async function exportBackup(
   const warnings: string[] = [];
   try {
     const kits = [...(await deps.kits.getAll())].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-    const sums = mode === "everything" ? await deps.songs.getAllSummaries() : [];
+    // Light backups carry the grooves made in the editor (tiny, no audio); only Everything carries imported songs.
+    const all = await deps.songs.getAllSummaries();
+    const sums = mode === "everything" ? all : all.filter((s) => s.format === "editor");
     if (sums.length > MAX_SONGS) throw new BackupError(`Too many songs for one backup (limit ${MAX_SONGS}).`, "too-large");
 
     // Plan first: refuse before building anything.
@@ -347,6 +349,8 @@ export async function exportBackup(
       schemaVersion: BACKUP_SCHEMA_VERSION,
       createdAt: now.toISOString(),
       includesSongs: mode === "everything",
+      /** The file speaks for every groove made in the editor (so Replace may remove the ones not in it). */
+      includesGrooves: true,
       counts: { kits: kits.length, songs: songParts.length },
     });
     addJson("kits.json", { kits });
@@ -670,6 +674,11 @@ export interface PreparedBackup {
   schemaVersion: number;
   kits: KitPreset[];
   songs: PreparedSong[];
+  /**
+   * Which songs the file speaks for: "all" (a full backup), "grooves" (a light backup: only the grooves made in the
+   * editor, so Replace must keep imported songs) or "none" (no songs in the file).
+   */
+  songScope: "all" | "grooves" | "none";
   settings: SettingsPatch | null;
   /** Runs, days and bests (older backups have none). */
   progress: ProgressData | null;
@@ -680,7 +689,11 @@ export interface PreparedBackup {
 }
 
 export const hasKits = (p: PreparedBackup) => p.kits.length > 0;
-export const hasSongs = (p: PreparedBackup) => p.songs.length > 0;
+export const hasSongs = (p: PreparedBackup) => p.songScope === "all" && p.songs.length > 0;
+/** The file carries the grooves made in the editor (possibly none), as a light backup does. */
+export const hasGrooves = (p: PreparedBackup) => p.songScope === "grooves";
+/** Whether applying the file touches songs at all. */
+const touchesSongs = (p: PreparedBackup) => p.songScope === "grooves" || p.songs.length > 0;
 export const hasSettings = (p: PreparedBackup) => p.settings !== null;
 export const hasProgress = (p: PreparedBackup) => p.progress !== null;
 /** The file carries latency calibration values (device specific, restored only on request). */
@@ -834,11 +847,23 @@ export async function inspectBackup(file: Blob, limits: Partial<BackupLimits> = 
     songs.push({ dir, record: rec, audioEntries, audioBytes: ab, idReplaced });
   }
 
+  const groovesOnly = man.includesGrooves === true && man.includesSongs === false;
+  if (groovesOnly) {
+    const keep = songs.filter((x) => x.record.format === "editor");
+    for (const x of keep) { x.record.stems = []; x.audioEntries = []; x.audioBytes = 0; } // a groove never has audio
+    if (keep.length < songs.length) warnings.push(`${songs.length - keep.length} imported song${songs.length - keep.length === 1 ? "" : "s"} in this light backup ${songs.length - keep.length === 1 ? "was" : "were"} ignored.`);
+    songs.length = 0;
+    songs.push(...keep);
+    audioBytes = 0;
+  }
+  const songScope: PreparedBackup["songScope"] = groovesOnly ? "grooves" : songs.length > 0 ? "all" : "none";
+
   return {
     createdAt,
     schemaVersion,
     kits,
     songs,
+    songScope,
     settings,
     progress,
     warnings,
@@ -967,14 +992,20 @@ export async function applyBackup(
 
     // ---- songs. Backup song id -> id on this device, so merged progress follows its songs (add mode).
     const songIds = new Map<string, string>();
-    if (hasSongs(p)) {
+    if (touchesSongs(p)) {
       const existing = await deps.songs.getAllSummaries();
-      const takenIds = new Set(replace ? [] : existing.map((s) => s.id));
+      // Replace from a light file removes grooves only, so an imported song keeps its id even if the file reuses it.
+      const takenIds = new Set(replace ? (p.songScope === "grooves" ? existing.filter((e) => e.format !== "editor").map((e) => e.id) : []) : existing.map((s) => s.id));
       const written = new Set<string>();
+      const grooveTitles = existing.filter((e) => e.format === "editor").map((e) => e.title);
       let n = 0;
-      for (const s of p.songs) {
+      for (const s0 of p.songs) {
+        let s = s0;
         progress({ phase: `Saving "${s.record.title}"`, done: n++, total: p.songs.length });
-        const dup = !replace && existing.find((e) => norm(e.title) === norm(s.record.title) && norm(e.artist) === norm(s.record.artist));
+        // A groove is the same one when its id is here; two different grooves may share a title (they are renamed, never merged).
+        const dup = replace ? undefined : s.record.format === "editor"
+          ? existing.find((e) => e.format === "editor" && e.id === s.record.id)
+          : existing.find((e) => norm(e.title) === norm(s.record.title) && norm(e.artist) === norm(s.record.artist));
         if (dup) {
           sum.songsSkipped++;
           if (dup.id !== s.record.id) songIds.set(s.record.id, dup.id);
@@ -983,7 +1014,13 @@ export async function applyBackup(
         }
         const id = takenIds.has(s.record.id) || written.has(s.record.id) ? newId() : s.record.id;
         const audio = await p.readAudio(s);
-        await deps.songs.putSong({ ...s.record, id }, audio);
+        let rec: SongRecord = { ...s.record, id };
+        if (rec.format === "editor") {
+          const title = uniqueTitle(rec.title, grooveTitles);
+          grooveTitles.push(title);
+          rec = { ...rec, title, meta: { ...rec.meta, title } };
+        }
+        await deps.songs.putSong(rec, audio);
         if (id !== s.record.id) songIds.set(s.record.id, id);
         takenIds.add(id);
         written.add(id);
@@ -991,7 +1028,8 @@ export async function applyBackup(
       }
       if (replace) {
         for (const e of existing) {
-          if (!written.has(e.id)) {
+          // A light backup speaks only for grooves: imported songs stay.
+          if (!written.has(e.id) && (p.songScope === "all" || e.format === "editor")) {
             await deps.songs.deleteSong(e.id);
             sum.songsRemoved++;
           }

@@ -21,7 +21,7 @@ type RouteId = (typeof ROUTE_IDS)[number];
 
 interface Route {
   id: RouteId | "song" | "play";
-  /** Song id for #/song/<id> (pre-play) and #/play/<id>?d=..&m=..&c=..; sub-page for #/dev/<page>. */
+  /** Song id for #/song/<id> (pre-play), #/play/<id>?d=..&m=..&c=.. and #/groove/<id> (edit a groove); sub-page for #/dev/<page>. */
   param?: string;
   query: URLSearchParams;
 }
@@ -32,6 +32,7 @@ function currentRoute(): Route {
   const query = new URLSearchParams(qs);
   if ((head === "song" || head === "play") && rest) return { id: head, param: decodeURIComponent(rest), query };
   if (head === "dev" && rest) return { id: "dev", param: rest, query };
+  if (head === "groove" && rest) return { id: "groove", param: decodeURIComponent(rest), query };
   return { id: routeIdFor(head), query };
 }
 
@@ -68,7 +69,7 @@ function Screen({ route }: { route: Route }): ComponentChildren {
     case "settings":
       return <Settings />;
     case "groove":
-      return <GrooveEditor />;
+      return <GrooveEditor key={route.param ?? "new"} songId={route.param} />;
     case "start":
       return <FirstRun key={route.query.get("step") ?? ""} query={route.query} />;
   }

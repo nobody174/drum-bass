@@ -37,3 +37,9 @@
 .gv-tool { padding: 0 var(--sp-1); min-width: 0; font-size: var(--fs-small); line-height: 1.15; text-align: center; letter-spacing: .02em; }
 .gv-hint { position: absolute; left: calc(var(--gv-label) + var(--sp-3)); bottom: var(--sp-2); margin: 0; padding: var(--sp-1) var(--sp-2); background: var(--panel); border-radius: var(--r-chip); color: var(--text); font-size: var(--fs-small); pointer-events: none; }
 .gv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.gv-dlg { display: grid; gap: var(--sp-2); margin: 0; }
+.gv-name { display: grid; gap: var(--sp-1); font-size: var(--fs-small); color: var(--muted); }
+.gv-name input { min-height: var(--touch); padding: 0 var(--sp-3); background: var(--panel-2); color: var(--text); border: 2px solid var(--line); border-radius: var(--r-button); font: inherit; font-size: var(--fs-body); }
+.gv-name input:focus-visible { outline: 3px solid var(--alive); outline-offset: 2px; }
+.gv-warn { margin: 0; font-size: var(--fs-small); color: var(--text); }
+.gv-msg { left: calc(var(--gv-label) + var(--sp-3)); }

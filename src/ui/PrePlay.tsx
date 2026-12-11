@@ -185,7 +185,7 @@ export default function PrePlay({ songId }: { songId: string }) {
                 );
               })}
             </div>
-            <p class="ds-hint">Unselected pieces are not shown and not scored. Speed, wait mode and pieces are remembered for this song. Practice runs do not change your best score.</p>
+            <p class="ds-hint">Unselected pieces are not shown and not scored. Speed, wait mode and pieces are remembered for this song. {song.format === "editor" ? "Slowing down, wait mode or hiding pieces makes a run practice: it does not change your best score." : "Practice runs do not change your best score."}</p>
           </Card>
         </div>
       </div>
@@ -195,7 +195,11 @@ export default function PrePlay({ songId }: { songId: string }) {
           Missing audio in storage: {song.missingAudio.join(", ")}. {song.audio.length ? "The song will play without those stems." : "Re-import the song to restore its audio."}
         </p>
       )}
-      {song.audio.length === 0 && <p class="pp-notice">No audio is stored for this song: you will play to a metronome click that follows the chart's tempo.</p>}
+      {song.audio.length === 0 && (
+        <p class="pp-notice">
+          {song.format === "editor" ? "A groove you made: you play to its metronome click, and the run counts like any other." : "No audio is stored for this song: you will play to a metronome click that follows the chart's tempo."}
+        </p>
+      )}
       {params.mix === "clickonly" && song.audio.length > 0 && (
         <p class="ds-hint">Click only: no music, just a metronome that follows the chart's tempo (accent on beat 1).</p>
       )}
