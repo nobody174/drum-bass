@@ -73,6 +73,18 @@
 }
 .theme-stage .settings .panel::before, .theme-stage .settings .panel::after { display: none; }
 
+/* Stage follows the design bible (section 10): orange (--primary) only for Home, CTA and Start. Selected toggles and
+   segments are a cyan (--alive) fill with dark text; a selected tab is --text with a 3 px --reward marker; test and
+   tool buttons are neutral. The Classic theme keeps its own look (these rules only match .theme-stage). */
+.theme-stage .ds-seg button[aria-pressed="true"],
+.theme-stage .seg button[aria-pressed="true"] { background: var(--alive); color: var(--on-primary); }
+.theme-stage .set-tabs button[aria-selected="true"] { background: var(--panel-2); color: var(--text); border-color: var(--line); box-shadow: inset 0 -3px 0 var(--reward); }
+.theme-stage .set-switch:checked { background: color-mix(in srgb, var(--alive) 30%, var(--track)); border-color: var(--alive); }
+.theme-stage .set-switch:checked::after { background: var(--alive); }
+.theme-stage .set-range { accent-color: var(--alive); }
+.theme-stage .pedal.set-test { background: var(--panel-2); color: var(--text); border-color: var(--line); box-shadow: 0 2px 0 var(--black); }
+.theme-stage .ke-btn.accent.ke-learnall { border-color: var(--alive); color: var(--alive); }
+
 @media (max-width: 600px) {
   .home-body { grid-template-columns: minmax(0, 1fr); }
   .home-side { grid-template-columns: 1fr 1fr; }
