@@ -91,3 +91,6 @@
 
 ## Added after the real-kit session (2026-12-11)
 - Latency calibration wizard has no countdown: the clicks start at once, so the player misses the first ones. Add a visible "get ready" (3-2-1) before click 1, and consider rejecting or flagging a run whose hits are spread over more than one click period (see `docs/m3-kit-verification.md`). Calibration code is frozen, so this needs an explicit go-ahead.
+
+## Added after the showcase (2026-12-11)
+- **Make your own groove (note editor):** the nephew asked to place drum notes on the lines himself and play the result. Full plan in `docs/reviews/groove-editor-plan.md`. Not started; wait for the owner's go after the freeze. Shares its chart-to-song function with the M9 lesson generator.
