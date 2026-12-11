@@ -52,3 +52,9 @@
 - Choose the default (Highway or Flat) after the nephew has tried both (design doc 2, "Lanes: perspective or flat?").
 - The "Tap to try again" path is checked with a faked stuck audio context only; the original phone bug was not reproduced.
 - Classic theme: the highway's neon edges and next-lane edge use Classic's amber `alive` colour (orange-ish in Play). Stage (default) is cyan. Add a playfield edge token if Classic stays.
+
+## Added in polish sprint Block D (art)
+- Block C (kit view and Results) is still to do; Block D was done first on the owner's request.
+- The header logo mark is a 32 px badge; on a 1x screen the outline blurs into the sticks. Check on the phone; a simpler small-size mark (no outline) is an option.
+- check:ui skips contrast for text on images; the hero was measured with a one-off script (numbers in progress.md). Consider adding that pixel measurement to check:ui.
+- The preview build still ships its own tinted icon set (assets/preview-icons); regenerate it from the sticks icon if the preview build is used again.

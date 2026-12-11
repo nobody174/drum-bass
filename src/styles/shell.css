@@ -42,13 +42,13 @@
   border: 2px solid var(--primary); border-radius: var(--r-hero);
   clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
 }
-.home-hero-text { position: relative; z-index: 1; display: grid; gap: var(--sp-2); justify-items: start; max-width: 48%; }
+.home-hero-text { position: relative; z-index: 1; display: grid; gap: var(--sp-2); justify-items: start; max-width: var(--hero-text); }
 .home-eyebrow { margin: 0; font-family: var(--font-sub); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .12em; color: var(--alive); }
 .home-title { margin: 0; font-size: var(--fs-display); line-height: 1.05; letter-spacing: .04em; overflow-wrap: anywhere; }
 .home-sub { margin: 0; font-size: var(--fs-body); color: var(--muted); }
 
 /* Hero key art: full height, centred at --hero-x so the drum kit sits right of the text; a dark scrim keeps text at 4.5:1. */
-.home-hero { --hero-x: 73%; background: var(--bg); }
+.home-hero { background: var(--bg); }
 .ds-hero-img {
   position: absolute; top: 0; left: var(--hero-x); height: 100%; width: auto; max-width: none;
   transform: translateX(-50%); pointer-events: none; user-select: none;
@@ -57,9 +57,9 @@
   position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg,
     color-mix(in srgb, var(--bg) var(--scrim-strong), transparent) 0%,
-    color-mix(in srgb, var(--bg) var(--scrim-strong), transparent) 50%,
-    color-mix(in srgb, var(--bg) var(--scrim-soft), transparent) 58%,
-    transparent 70%);
+    color-mix(in srgb, var(--bg) var(--scrim-strong), transparent) var(--scrim-full),
+    color-mix(in srgb, var(--bg) var(--scrim-soft), transparent) var(--scrim-soft-at),
+    transparent var(--scrim-end));
 }
 
 /* Brushed-metal texture, Stage theme only, Home tiles and Settings panels (design 8.3: a faint Rock accent). */

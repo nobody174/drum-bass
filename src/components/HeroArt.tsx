@@ -1,4 +1,4 @@
-import { ART, HERO_WIDTHS } from "../art";
+import { ART, HERO_HEIGHT, HERO_WIDTHS } from "../art";
 
 /**
  * Hero backdrop for Home: the owner's stage key art (public/art/home-hero.webp, a phone-sized variant in the srcset)
@@ -12,6 +12,8 @@ export function HeroArt() {
         src={ART.heroSmall}
         srcset={`${ART.heroSmall} ${HERO_WIDTHS.heroSmall}w, ${ART.hero} ${HERO_WIDTHS.hero}w`}
         sizes="(max-width: 600px) 100vw, 60vw"
+        width={HERO_WIDTHS.hero}
+        height={HERO_HEIGHT}
         alt=""
         aria-hidden="true"
         decoding="async"

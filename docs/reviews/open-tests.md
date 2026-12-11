@@ -67,3 +67,12 @@ No phone was attached in the build session: nothing below was checked on the Not
 - [ ] Score shows no grade for the first notes; the grade letter appears after about 8 notes.
 - [ ] "Tap to play" starts the count-in every time, also after leaving the app in the background and coming back. If it ever says "Sound did not start", tap "Tap to try again"; note whether it then started, and whether other Drum Bass tabs were open.
 - [ ] With the kit: hit along with a groove; the flash and word land in the right lane, nothing feels later than before (timing code unchanged).
+
+## Polish sprint Block D (art), for the phone
+
+No phone was attached. Screens: `docs/img/redesign/blockd-*.png` (desktop Chrome).
+- [ ] Home in landscape: the stage art fills the hero, the drum kit is visible right of the title, title and Play button read easily at 70 cm.
+- [ ] Home in portrait: the art is a band above the title.
+- [ ] Update the app: the home-screen icon becomes the orange crossed sticks on a dark badge, and Samsung's launcher crop does not cut the sticks. (An installed PWA can take a while to refresh its icon; uninstall and reinstall to force it. Back up first: Settings > Data.)
+- [ ] Settings in Stage: panels show a faint brushed metal; no visible tile repeat.
+- [ ] Offline: open the app with flight mode on; the hero and icons still show.

@@ -162,6 +162,13 @@ export const LAYOUT = { rail: 64, cut: 28, gutter: 120, drawer: 320 } as const;
 export const SURFACE = { scrimStrong: 90, scrimSoft: 72, metalVeil: 82, metalTile: 256 } as const;
 
 /**
+ * Home hero layout (Block D), in % of the hero width unless noted. heroX: centre of the key art (the kit sits right of
+ * the text); heroText: widest text column; scrimFull/scrimSoftAt/scrimEnd: scrim gradient stops; logo: mark sizes in
+ * px; emptyArt: max width of the empty-songs art in px.
+ */
+export const HERO = { heroX: 73, heroText: 48, scrimFull: 50, scrimSoftAt: 58, scrimEnd: 70, logoSm: 32, logoLg: 48, emptyArt: 320 } as const;
+
+/**
  * Playfield (canvas) constants (design 9, screen 3). Sizes in CSS px, times in ms.
  * topRatio: width of the highway's far end relative to the hit line (1 = flat lanes).
  * judgeIn/judgeOut: judgement word fade in and out. glowPerFrame: glow sprites drawn per frame at most.
@@ -200,6 +207,9 @@ export function sharedCss(): string {
   out.push(decl("touch", `${TOUCH.min}px`), decl("touch-primary", `${TOUCH.primary}px`));
   out.push(decl("scrim-strong", `${SURFACE.scrimStrong}%`), decl("scrim-soft", `${SURFACE.scrimSoft}%`));
   out.push(decl("metal-veil", `${SURFACE.metalVeil}%`), decl("metal-tile", `${SURFACE.metalTile}px`));
+  out.push(decl("hero-x", `${HERO.heroX}%`), decl("hero-text", `${HERO.heroText}%`));
+  out.push(decl("scrim-full", `${HERO.scrimFull}%`), decl("scrim-soft-at", `${HERO.scrimSoftAt}%`), decl("scrim-end", `${HERO.scrimEnd}%`));
+  out.push(decl("logo-sm", `${HERO.logoSm}px`), decl("logo-lg", `${HERO.logoLg}px`), decl("empty-art", `${HERO.emptyArt}px`));
   out.push(decl("font-head", FONTS.head), decl("font-sub", FONTS.sub), decl("font-body", FONTS.body));
   return out.join(" ");
 }

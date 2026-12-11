@@ -48,6 +48,19 @@ describe("app art", () => {
     }
   });
 
+  it("the preview build's icons are the sticks icon on a different badge colour", () => {
+    const dir = path.resolve(PUBLIC, "..", "assets", "preview-icons");
+    const icon = fs.readFileSync(path.join(PUBLIC, "art", "icon-sticks.svg"), "utf8");
+    const fav = fs.readFileSync(path.join(dir, "preview-favicon.svg"), "utf8");
+    expect(fav).not.toBe(icon);
+    // Same drawing, only the badge fill differs.
+    const strip = (s: string) => s.replace(/<rect[^>]*>/, "");
+    expect(strip(fav)).toBe(strip(icon));
+    for (const f of ["preview-pwa-192x192.png", "preview-pwa-512x512.png", "preview-maskable-512x512.png", "preview-apple-touch-icon.png"]) {
+      expect(fs.readFileSync(path.join(dir, f)).subarray(1, 4).toString(), f).toBe("PNG");
+    }
+  });
+
   it("sets the texture variable for stylesheets", () => {
     const el = document.createElement("div");
     applyArt(el);

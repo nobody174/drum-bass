@@ -1,5 +1,12 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Polish sprint Block D (art)
+- Owner art wired: Home hero key art with scrim (srcset, phone variant), brushed-metal texture on Home tiles and Settings panels (Stage).
+- New app icon (crossed sticks badge): PWA 192/512, maskable, apple-touch, favicon; logo mark in the header; empty-songs art.
+- `scripts/build-art.mjs` (headless Chrome) builds all derived art; originals stay out of the repo.
+- Preview build icons redrawn from the sticks (blue badge).
+- Tests: 581 -> 589. Findings: 89 unique, none new.
+
 ## Polish sprint Block B (Phase 5: Highway renderer), on main
 - Highway (light perspective, far end 62%, depth linear in time) is the default lanes look; Flat stays as a toggle (Settings > Appearance, Play drawer).
 - Lanes renderer rebuilt: static layer drawn once per layout, notes and glow as pre-rendered sprites, 5 px hit line, alive edge on the next lane.

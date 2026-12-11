@@ -15,6 +15,8 @@ export const ART = {
 
 /** Natural widths of the hero files, for srcset. */
 export const HERO_WIDTHS = { hero: 1536, heroSmall: 800 } as const;
+/** Natural height of home-hero.webp: with the width it gives the img its aspect ratio before it decodes (no layout jump). */
+export const HERO_HEIGHT = 688;
 
 /** CSS variables for art used from stylesheets (a url() needs the base path, which CSS cannot know). */
 export function applyArt(root: HTMLElement = document.documentElement): void {

@@ -1,4 +1,5 @@
-// Dependency-free icon generator. Run: node scripts/generate-icons.mjs [--preview]
+// RETIRED (Block D): use scripts/build-art.mjs. Kept for history; it exits at once.
+// Dependency-free icon generator. Was run as: node scripts/generate-icons.mjs [--preview]
 // --preview writes a cyan/blue tinted set (preview-*.png, preview-favicon.svg) to assets/preview-icons/ so the
 // redesign preview install can be told apart from the classic one. Classic files in public/ are not touched.
 // Rasterises a simple "drum head + lightning bolt" mark into PNGs (zlib only) and writes an SVG favicon.
@@ -8,12 +9,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PREVIEW = process.argv.includes('--preview');
-// Since Block D the classic icons in public/ come from public/art/icon-sticks.svg (scripts/build-art.mjs).
-// This script now only writes the tinted preview set, so it can never overwrite them.
-if (!PREVIEW) {
-  console.error('generate-icons: public/ icons are made by scripts/build-art.mjs now. Use --preview for the preview set.');
-  process.exit(1);
-}
+// Retired in Block D: every icon (classic in public/ and the preview set in assets/preview-icons/) now comes from
+// public/art/icon-sticks.svg via scripts/build-art.mjs. This old drum-head generator stays only as history and
+// refuses to run, so it can never overwrite them.
+console.error('generate-icons: retired. All icons are made by scripts/build-art.mjs.');
+process.exit(1);
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = PREVIEW ? join(root, 'assets', 'preview-icons') : join(root, 'public');
 const PFX = PREVIEW ? 'preview-' : '';

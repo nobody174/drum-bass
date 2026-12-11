@@ -21,4 +21,4 @@
 .lib-empty { text-align: center; padding: 20px 12px; }
 .lib-empty h2 { color: var(--accent-2); }
 .btn:focus-within{outline:3px solid var(--amber);outline-offset:2px}
-.lib-empty-art { display: block; width: min(100%, 320px); height: auto; margin: 0 auto var(--sp-3); }
+.lib-empty-art { display: block; width: min(100%, var(--empty-art)); height: auto; margin: 0 auto var(--sp-3); }

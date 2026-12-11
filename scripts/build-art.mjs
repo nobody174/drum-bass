@@ -9,7 +9,8 @@
 //   *metal*   dark brushed metal, vignetted -> public/art/tex-metal.webp 512x512, vignette removed, seamless
 // Hand-made vector art (already in the repo, used here as the icon source):
 //   public/art/icon-sticks.svg               -> public/pwa-192x192.png, pwa-512x512.png, maskable-512x512.png,
-//                                              apple-touch-icon.png, favicon.svg
+//                                              apple-touch-icon.png, favicon.svg; plus a blue-badge preview set
+//                                              in assets/preview-icons/ for the /redesign/ preview build
 // --preview-dir writes check images (3x3 texture tiling, icons at 48 px) for review; not part of the app.
 import fs from "node:fs";
 import path from "node:path";
@@ -18,11 +19,23 @@ import { chromium } from "playwright-core";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
-const pvIdx = args.indexOf("--preview-dir");
-const PREVIEW = pvIdx >= 0 ? path.resolve(args[pvIdx + 1]) : null;
-const SRC = path.resolve(ROOT, args.find((a, i) => !a.startsWith("--") && !(pvIdx >= 0 && i === pvIdx + 1)) ?? "docs/art-incoming");
 const ART = path.join(ROOT, "public/art");
 const PUB = path.join(ROOT, "public");
+const pvIdx = args.indexOf("--preview-dir");
+const pvArg = pvIdx >= 0 ? args[pvIdx + 1] : undefined;
+if (pvIdx >= 0 && (!pvArg || pvArg.startsWith("--"))) fail("--preview-dir needs a directory");
+// Relative paths resolve against the repo root, like sourceDir.
+const PREVIEW = pvArg ? path.resolve(ROOT, pvArg) : null;
+if (PREVIEW && (PREVIEW === PUB || PREVIEW.startsWith(PUB + path.sep))) fail("--preview-dir must not be inside public/ (check images are not app files)");
+const SRC = path.resolve(ROOT, args.find((a, i) => !a.startsWith("--") && !(pvIdx >= 0 && i === pvIdx + 1)) ?? "docs/art-incoming");
+// The redesign preview build installs as its own app; its icons get a blue badge so the two can be told apart.
+const PREVIEW_ICONS = path.join(ROOT, "assets/preview-icons");
+const PREVIEW_BG = "#0b2a4d";
+
+function fail(msg) {
+  console.error("build-art: " + msg);
+  process.exit(2);
+}
 
 // Size budgets from the design doc 8.5 (key art 120 KB, texture 40 KB).
 const HERO_MAX = 120 * 1024, HERO_SMALL_MAX = 60 * 1024, TEX_MAX = 40 * 1024;
@@ -175,8 +188,10 @@ async function main() {
     const defs = /<defs>[\s\S]*?<\/defs>/.exec(iconSvg)?.[0];
     const sticks = /<!--sticks:start-->([\s\S]*?)<!--sticks:end-->/.exec(iconSvg)?.[1];
     if (!defs || !sticks) throw new Error("icon-sticks.svg must contain <defs> and the sticks markers");
-    const fullBleed = (scale) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${defs}` +
-      `<rect width="512" height="512" fill="${ICON_BG}"/>${sticks.replace("scale(1.1)", `scale(${scale})`)}</svg>`;
+    const fullBleed = (scale, bg = ICON_BG) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${defs}` +
+      `<rect width="512" height="512" fill="${bg}"/>${sticks.replace("scale(1.1)", `scale(${scale})`)}</svg>`;
+    if (!iconSvg.includes(`fill="${ICON_BG}"`)) throw new Error("icon-sticks.svg badge colour changed: update ICON_BG");
+    const previewSvg = iconSvg.replace(`fill="${ICON_BG}"`, `fill="${PREVIEW_BG}"`);
     // Maskable: the content must stay inside the central circle of radius 0.4 x 512 = 204.8 px. The stick reaches 215
     // units from the centre at scale 1 (butt end + outline), so 0.9 keeps it at ~194 px.
     const maskable = fullBleed(0.9);
@@ -187,6 +202,10 @@ async function main() {
       { file: "pwa-512x512.png", svg: iconSvg, size: 512 },
       { file: "maskable-512x512.png", svg: maskable, size: 512 },
       { file: "apple-touch-icon.png", svg: apple, size: 180 },
+      { file: "preview-pwa-192x192.png", svg: previewSvg, size: 192, dir: PREVIEW_ICONS },
+      { file: "preview-pwa-512x512.png", svg: previewSvg, size: 512, dir: PREVIEW_ICONS },
+      { file: "preview-maskable-512x512.png", svg: fullBleed(0.9, PREVIEW_BG), size: 512, dir: PREVIEW_ICONS },
+      { file: "preview-apple-touch-icon.png", svg: fullBleed(1.0, PREVIEW_BG), size: 180, dir: PREVIEW_ICONS },
       ...(PREVIEW ? [{ file: "check-icon-48.png", svg: iconSvg, size: 48, preview: true }, { file: "check-maskable-circle.png", svg: maskable, size: 192, preview: true, circle: true }] : []),
     ];
     for (const r of renders) {
@@ -200,9 +219,10 @@ async function main() {
         }
         return c.toDataURL("image/png");
       }, { src: svgUrl(r.svg), size: r.size, circle: !!r.circle });
-      write(path.join(r.preview ? PREVIEW : PUB, r.file), fromDataUrl(url));
+      write(path.join(r.dir ?? (r.preview ? PREVIEW : PUB), r.file), fromDataUrl(url));
     }
     write(path.join(PUB, "favicon.svg"), Buffer.from(iconSvg));
+    write(path.join(PREVIEW_ICONS, "preview-favicon.svg"), Buffer.from(previewSvg));
   } finally {
     await browser.close();
   }

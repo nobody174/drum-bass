@@ -25,7 +25,8 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 ## Phase 1 notes
 
 - Preview build is named "Drum Bass Preview" / "DB Preview" with a cyan/blue icon set (`assets/preview-icons/`, made by
-  `node scripts/generate-icons.mjs --preview`). The classic build output is unchanged.
+  `node scripts/generate-icons.mjs --preview`; since Block D made by `node scripts/build-art.mjs`: the sticks icon on a
+  blue badge). The classic build output is unchanged.
 - Nav: Home, Songs, Progress, Kit, Settings. Default and unknown routes open Home (placeholder). Progress is a placeholder.
   Pads and Monitor left the nav; they are links under Kit > Tools (`#/pads`, `#/monitor` still work).
 - MISS is neutral grey with a cross ("× MISS") in lanes and kit view (`src/render/judgeStyle.ts`); no red judgement text.
@@ -111,9 +112,10 @@ One full song on "easy" with the real Nitro Max over USB-OTG: grade F, 33.0 %, s
 
 | Block | What | Status |
 |---|---|---|
-| A | Art assets (owner) | not delivered yet; Blocks B-C use gradients/SVG placeholders |
+| A | Art assets (owner) | **done** (three images delivered in docs/art-incoming/, not committed) |
 | B | Phase 5 Highway + judgement words; "Tap to play" fix; grade after 8 notes | **waiting for real-world test** (no phone attached in this session) |
-| C | Phase 6 Kit view + Results; overlapping MISS labels | not started |
+| C | Phase 6 Kit view + Results; overlapping MISS labels | not started (owner asked for Block D first) |
+| D | Wire the art: hero, metal texture, sticks icon, PWA icons, logo, empty-songs | **waiting for real-world test** (no phone attached: installed icon not checked) |
 
 ### Block B notes (Phase 5: Highway renderer)
 
@@ -146,9 +148,23 @@ One full song on "easy" with the real Nitro Max over USB-OTG: grade F, 33.0 %, s
 - **check:ui (strict):** 89 unique findings before and after, 0 new, 0 resolved. Playfield share 86.7% (100% with kit).
   Frames at 4x CPU throttle, 30 s demo song: before p50 16.7 / p95 16.8 ms; Highway p50 16.7 / p95 16.8 ms (max 50 ms, 0 long tasks);
   Flat p50 16.7 / p95 16.8 ms. Headless desktop Chrome is capped at 60 Hz, so this shows "no regression", not phone headroom.
-- **Reviewer (fresh agent) before push:** one must-fix, fixed: lane shapes and edges were drawn straight from the far end to the bottom while the geometry bends at the hit line, so the hit line and outer notes sat ~10 px off the drawn lanes (now drawn through the hit-line corner, dgePoints test). Also fixed: a stale stuck counter after a late start, and a late start landing while the app is in the background now pauses at once. Left as backlog: Classic theme draws the neon edges in its amber live colour.
+- **Reviewer (fresh agent) before push:** one must-fix, fixed: lane shapes and edges were drawn straight from the far end to the bottom while the geometry bends at the hit line, so the hit line and outer notes sat ~10 px off the drawn lanes (now drawn through the hit-line corner, `edgePoints` test). Also fixed: a stale stuck counter after a late start, and a late start landing while the app is in the background now pauses at once. Left as backlog: Classic theme draws the neon edges in its amber live colour.
 - **Tests:** 547 -> 581.
 - **Not checked:** no phone was attached (no adb screenshots, no frame rate on the Note20 Ultra, no touch feel), no kit.
 - **Doc corrections:** Settings said there is no reduced-effects setting and mentioned "shakes" (there are none); the check's banned-API
   grep flags any gradient or even the word `shadowBlur` in a comment under `src/render/`, which is stricter than the hard rule's
   "per frame" wording; the new code meets the strict version.
+
+### Block D notes (art)
+
+- **Sources:** the owner's three generated images (hero, metal texture, sticks badge) sit in `docs/art-incoming/`, now in `.gitignore`; only derived files are committed. Provenance and the asset list: `public/art/README.md`.
+- **Tool:** `scripts/build-art.mjs` does all image work in headless Chrome's canvas (no image library on this machine): WebP encoding with size budgets, the texture filter, icon rendering. Rerun it after replacing a source image.
+- **Hero:** `home-hero.webp` (1536x688, 44 KB) and `home-hero-800.webp` (15 KB) in a srcset. In landscape the image fills the hero height with its centre at 73% (the kit sits right of the text); the text column is capped at 48% and a dark scrim (tokens `--scrim-strong` 90%, `--scrim-soft` 72%) covers it. Below 600 px wide the art is a full-width band above the text. No animation.
+- **Hero contrast, measured on the rendered pixels** (text hidden, screenshot, every pixel behind each text box): worst case 6.49:1 (subtitle at 740x360), titles 6.9 or more, eyebrow 12.4; empty and song states at 800x360, 740x360, 915x412 and 412x915. The check:ui contrast audit skips text on images, so this was done with a one-off script.
+- **Texture:** vignette removed (centre and corner brightness now equal), seamless (wrap-seam difference equals the inside difference), 512x512, 7 KB. Shown only in the Stage theme on the Home tiles and Settings panels, under an 82% panel-colour veil (`--metal-veil`); the classic rivets on Settings panels are hidden in Stage. A 3x3 tiling at 4x contrast showed no visible repeat.
+- **Icon:** `icon-sticks.svg` redrawn by hand (two sticks with tapered shaft, round butt and oval tip; the bottom-left to top-right stick on top with a gap; outline 11 units of 512, about 1 px at 48 px). PWA icons, maskable (sticks within 194 px of the centre, safe zone 205 px), apple-touch and favicon are rendered from it. The Logo component uses the same badge.
+- **Also:** `logo-drumbass.svg` (sticks + Bebas Neue text), `empty-songs.svg` (outline kit, used in "No songs yet"). WebP added to the service-worker precache (53 entries).
+- **Preview build icons:** the `/redesign/` preview gets the same sticks icon on a blue badge (`#0b2a4d`) instead of the old drum head, also from `build-art.mjs`; `generate-icons.mjs` is retired.
+- **Reviewer (fresh agent) before push:** no must-fix. Fixed: preview icons (above); the hero image has an intrinsic size (no text jump while it loads); `--preview-dir` needs a value, may not point into `public/` and resolves against the repo root; the new layout numbers (hero position, text cap, scrim stops, logo and empty-art sizes) are tokens (`HERO`). Left: the WebP size fallback can exceed the budget, but the art test then fails.
+- **Checks:** tests 581 -> 589 (`src/art.test.ts`: files exist, size budgets, no originals or jpeg in public, SVGs have no scripts or stray text, icons and the preview set derive from the SVG). Classic and preview builds pass. check:ui strict: 89 unique findings, 0 new; frames p95 16.8 ms.
+- **Not checked:** no phone attached: the installed PWA icon on the home screen, the maskable crop on the launcher, and the hero on the real screen.
