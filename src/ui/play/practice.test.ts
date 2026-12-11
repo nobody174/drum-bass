@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  clampRate, dragHandle, hiddenFlags, hiddenToParam, isPracticeRun, nudgeHandle, parseHidden, parsePractice, passLabel, rateLabel,
+  clampRate, dragHandle, hiddenFlags, hiddenToParam, isPracticeRun, nudgeHandle, parseHidden, parsePractice, passLabel, presetLabel, rateLabel,
   sanitizeHidden, secToFrac, snapToBeat, stepRate, toggleHidden, xToSec,
 } from "./practice";
 
@@ -18,6 +18,10 @@ describe("rate", () => {
     expect(stepRate(0.7, 1)).toBe(0.75);
   });
   it("labels as a percent", () => expect(rateLabel(0.75)).toBe("75%"));
+  it("drawer presets: full speed reads Normal, so the value shows only once", () => {
+    expect(presetLabel(1)).toBe("Normal");
+    expect(presetLabel(0.5)).toBe("50%");
+  });
 });
 
 describe("hidden pieces", () => {

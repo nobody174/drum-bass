@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { KitPiece, PieceId } from "../../kit/types";
-import { MAX_RATE, MIN_RATE, RATE_PRESETS, dragHandle, minLoopForHandles, movedEnough, rateLabel, secToFrac, xToSec } from "./practice";
+import { MAX_RATE, MIN_RATE, RATE_PRESETS, presetLabel, dragHandle, minLoopForHandles, movedEnough, rateLabel, secToFrac, xToSec } from "./practice";
 import { pieceName } from "./params";
 import type { PlayLook } from "../../settings/playLook";
 
@@ -172,7 +172,7 @@ export function PracticeDock(p: PracticeDockProps) {
         </span>
         <button aria-label="Faster" disabled={shown >= MAX_RATE - 0.001} onClick={() => p.onStepRate(1)}>+</button>
         {RATE_PRESETS.map((r) => (
-          <button key={r} class="pl-chipbtn" aria-pressed={Math.abs(p.rate - r) < 0.001} onClick={() => p.onRate(r)}>{rateLabel(r)}</button>
+          <button key={r} class="pl-chipbtn" aria-pressed={Math.abs(p.rate - r) < 0.001} onClick={() => p.onRate(r)}>{presetLabel(r)}</button>
         ))}
       </div>
       {p.rateNote && <div class="pl-note" role="status">{p.rateNote}</div>}

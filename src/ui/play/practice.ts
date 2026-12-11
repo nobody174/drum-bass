@@ -16,6 +16,8 @@ export function clampRate(v: number): number {
 }
 export const stepRate = (rate: number, dir: 1 | -1): number => clampRate(clampRate(rate) + dir * RATE_STEP);
 export const rateLabel = (rate: number): string => `${Math.round(rate * 100)}%`;
+/** Preset chip text in the Practice drawer: the value is shown once next to - and +, so full speed reads "Normal". */
+export const presetLabel = (rate: number): string => (Math.abs(rate - 1) < 0.001 ? "Normal" : rateLabel(rate));
 
 // ---- hidden pieces ---------------------------------------------------------
 

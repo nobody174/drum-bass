@@ -746,7 +746,8 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
 
   return (
     <div class="play">
-      <div class="pl-field">
+      {/* With the Practice drawer open the canvas sits beside it (the view re-fits), so no lane or piece is covered. */}
+      <div class={live && practiceOpen ? "pl-field pl-drawer-open" : "pl-field"}>
         <canvas key={display} ref={canvasRef} aria-label={display === "kit" ? "Notes on the kit" : "Falling notes"} />
         {live && (
           <PlayHud
