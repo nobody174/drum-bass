@@ -14,7 +14,11 @@ const HALO_SPREAD = 22;
  */
 const halos = new Map<string, Sprite | null>();
 function haloFor(p: KitPiece, rx: number, ry: number, color: string, dpr: number): Sprite | null {
-  const key = `${p.kind === "pedal" ? "p" : "e"}|${Math.round(rx)}|${Math.round(ry)}|${color}|${dpr}`;
+  // Sizes in 4 px steps: resizing a lit piece reuses sprites instead of building one per frame (the halo is soft).
+  const q = (v: number) => Math.max(4, Math.round(v / 4) * 4);
+  rx = q(rx);
+  ry = q(ry);
+  const key = `${p.kind === "pedal" ? "p" : "e"}|${rx}|${ry}|${color}|${dpr}`;
   let sp = halos.get(key);
   if (sp === undefined) {
     if (halos.size > 48) halos.clear();

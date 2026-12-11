@@ -190,3 +190,26 @@ export function litAmount(songTime: number, noteTime: number): number {
   if (dt > 0.2 || dt < -0.1) return 0;
   return dt >= 0 ? 1 - dt / 0.2 : 1;
 }
+
+/**
+ * Room for each piece's judgement word so that no two words can overlap: start from the piece size, then for every
+ * other piece shrink along the axis that separates the two centres most (each word may take at most half the gap
+ * minus `pad` on that side). Words are drawn centred on `cx, cy`. Computed once per layout.
+ */
+export function wordRooms(
+  centres: readonly { cx: number; cy: number; w: number; h: number }[],
+  pad = 2,
+): { w: number; h: number }[] {
+  return centres.map((a, i) => {
+    let w = a.w;
+    let h = a.h;
+    centres.forEach((b, j) => {
+      if (i === j) return;
+      const dx = Math.abs(a.cx - b.cx);
+      const dy = Math.abs(a.cy - b.cy);
+      if (dx >= dy) w = Math.min(w, Math.max(0, dx - 2 * pad));
+      else h = Math.min(h, Math.max(0, dy - 2 * pad));
+    });
+    return { w, h };
+  });
+}

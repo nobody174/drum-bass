@@ -33,7 +33,7 @@ export function starsFor(s: Counts): 0 | 1 | 2 | 3 {
 
 export function headlineFor(stars: 0 | 1 | 2 | 3, resolved: number): string {
   if (stars === 0) return resolved === 0 ? "No notes played" : "Short run";
-  return ["", "Good start!", "Nice playing!", "Great run!"][stars]!;
+  return ["", "Keep going!", "Nice playing!", "Great run!"][stars]!;
 }
 
 /**

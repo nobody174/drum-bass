@@ -179,7 +179,7 @@ export default function MidiMonitor() {
             {midi.status === "ready" ? "Rescan MIDI" : "Connect MIDI"}
           </Button>
           <Button onClick={demo}>Demo pattern</Button>
-          <Chip selected={paused} onClick={() => setPaused((p) => !p)}>{paused ? "Resume" : "Pause"}</Chip>
+          <Chip selected={paused} onClick={() => setPaused((p) => !p)}>Pause log</Chip>
           <Button onClick={clear}>Clear</Button>
           <Button onClick={() => void copy()}>{copied ? "Copied" : "Copy log"}</Button>
         </div>

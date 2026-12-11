@@ -215,11 +215,25 @@ export function iconSprite(shape: JudgeShape, color: string, outline: string, fo
   return s;
 }
 
-/** Which sprite to draw and at what scale so it fits `roomW` x `roomH` without going under `minPx` text. */
-export function fitJudgement(word: Sprite, icon: Sprite, roomW: number, roomH: number, naturalPx: number, minPx: number): { sprite: Sprite; scale: number } {
+export interface Fit {
+  sprite: Sprite;
+  scale: number;
+}
+
+/**
+ * Which sprite to draw and at what scale so it fits `roomW` x `roomH` without going under `minPx` text.
+ * Pass `out` to reuse one object per frame (renderers do; no per-frame allocation).
+ */
+export function fitJudgement(word: Sprite, icon: Sprite, roomW: number, roomH: number, naturalPx: number, minPx: number, out: Fit = { sprite: word, scale: 1 }): Fit {
   const sc = Math.min(1, roomW / word.w, roomH / word.h);
-  if (sc * naturalPx >= minPx) return { sprite: word, scale: sc };
-  return { sprite: icon, scale: Math.max(0.1, Math.min(1, roomW / icon.w, roomH / icon.h)) };
+  if (sc * naturalPx >= minPx) {
+    out.sprite = word;
+    out.scale = sc;
+  } else {
+    out.sprite = icon;
+    out.scale = Math.max(0, Math.min(1, roomW / icon.w, roomH / icon.h));
+  }
+  return out;
 }
 
 /**

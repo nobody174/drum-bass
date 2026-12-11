@@ -146,9 +146,9 @@ export default function PrePlay({ songId }: { songId: string }) {
         </Card>
 
         <Card title="Timing">
-          <Slider label="Audio offset" value={offset} min={-300} max={300} step={5} unit=" ms" onChange={saveOffset} />
+          <Slider label="Audio offset" value={offset} min={-300} max={300} step={5} format={(v) => `${v > 0 ? "+" : ""}${v} ms`} onChange={saveOffset} />
           <p class="ds-hint">If the chart feels early or late against the music, nudge this. Saved per song.</p>
-          <Slider label={`Ring approach time${params.display !== "kit" ? " (kit view only)" : ""}`} value={params.approach} min={MIN_APPROACH_SEC} max={MAX_APPROACH_SEC} step={0.1} unit=" s"
+          <Slider label={`Ring approach time${params.display !== "kit" ? " (kit view only)" : ""}`} value={params.approach} min={MIN_APPROACH_SEC} max={MAX_APPROACH_SEC} step={0.1} format={(v) => `${v.toFixed(1)} s`}
             disabled={params.display !== "kit"} onChange={(v) => set({ approach: v })} />
           {saveErr && <p class="pp-notice" role="alert">Could not save offset: {saveErr}</p>}
           {remap && remap.remapped.length > 0 && (
@@ -163,7 +163,7 @@ export default function PrePlay({ songId }: { songId: string }) {
         <div class="pp-wide">
           <Card title="Practice">
             <div class="pp-rate">
-              <Slider label="Speed" value={Math.round(params.rate * 100)} min={Math.round(MIN_RATE * 100)} max={Math.round(MAX_RATE * 100)} step={Math.round(RATE_STEP * 100)} unit="%"
+              <Slider label="Speed" value={Math.round(params.rate * 100)} min={Math.round(MIN_RATE * 100)} max={Math.round(MAX_RATE * 100)} step={Math.round(RATE_STEP * 100)} format={(v) => rateLabel(v / 100)}
                 onChange={(v) => set({ rate: clampRate(v / 100) })} />
               <div class="pp-presets" role="group" aria-label="Speed presets">
                 {RATE_PRESETS.map((r) => (

@@ -60,6 +60,7 @@ Screenshots: `docs/img/redesign/phone-p4-*.png`. Still yours:
 ## Polish sprint Block B (Phase 5 Highway, start fix, grade), for the phone
 
 No phone was attached in the build session: nothing below was checked on the Note20 Ultra. Screens from the desktop check: `docs/img/redesign/phase5-*.png`.
+Update (Block C phone run over adb, Chrome tab): the Highway and Flat looks and smooth motion (60 fps, p95 16.7 ms) and grey MISS words were seen on the phone; hits, Reduced effects, the start path and the kit were not.
 - [ ] Lanes look like a lit highway (far end narrower), notes readable at 70 cm, kick bar and diamonds clear; the notes move smoothly with no stutter.
 - [ ] Settings > Appearance > Lanes: Flat, then open a song: straight lanes. Switch back to Highway from the Play drawer (Practice > View) while paused.
 - [ ] Reduced effects on: no glow at the hit line, no sparks; notes still clear.
@@ -67,6 +68,18 @@ No phone was attached in the build session: nothing below was checked on the Not
 - [ ] Score shows no grade for the first notes; the grade letter appears after about 8 notes.
 - [ ] "Tap to play" starts the count-in every time, also after leaving the app in the background and coming back. If it ever says "Sound did not start", tap "Tap to try again"; note whether it then started, and whether other Drum Bass tabs were open.
 - [ ] With the kit: hit along with a groove; the flash and word land in the right lane, nothing feels later than before (timing code unchanged).
+
+## Polish sprint Block C (kit view, Results, MISS fixes), for the phone
+
+Checked by Claude over adb in a Chrome tab on the Note20 Ultra (live deploy, demo song, no input): Highway, Flat and kit view render as in `docs/img/redesign/blockc-phone-*.png` and run at 60 fps (p95 16.7 ms); the Results screen appears at the song end. Not checked: the installed app (full screen), the kit, real hits (PERFECT, GOOD, OK words and flashes were only seen in tests and on desktop).
+- [ ] Play the demo and hit some notes: one word per lane under the hit line (PERFECT star, GOOD tick, OK dot, grey MISS cross); words never cover notes or each other; the lane label comes back after the word.
+- [ ] Miss a few notes: no light block appears behind MISS.
+- [ ] HUD: SCORE, the number and GRADE sit clear of the top edge; the grade appears after about 8 notes without moving the score.
+- [ ] Kit view: words sit on the pieces on a dark plate, one per piece, readable at 70 cm; no "MISS" spills onto a neighbour piece. The ring glow looks soft (no hard edge).
+- [ ] Results after a normal run: stars, headline, grade, tip; Try again restarts, Songs goes back. After a practice run (speed 75% or wait mode): the "Practice run: not saved as best" chip and no grade letter.
+- [ ] Song screen (PrePlay): Difficulty, Audio, View and Count-in buttons; offset and speed sliders; Wait mode switch; piece chips toggle; Start opens Play with those settings.
+- [ ] Kit > Tools > Monitor: Connect MIDI (cyan), Demo pattern, Pause, Clear, Copy log all work; with the kit, hits show in the log.
+- [ ] Pad row (virtual play): each pad shows its colour edge, shape and word; tapping a pad hits that lane.
 
 ## Polish sprint Block D (art), for the phone
 

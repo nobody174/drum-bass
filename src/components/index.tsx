@@ -95,12 +95,24 @@ export function Switch(props: { label: string; hint?: string; checked: boolean; 
   );
 }
 
-export function Slider(props: { label: string; value: number; min: number; max: number; step?: number; unit?: string; onChange: (v: number) => void; disabled?: boolean }) {
+export function Slider(props: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  unit?: string;
+  /** Shown value (default: the raw value plus `unit`), e.g. a sign or fixed decimals. */
+  format?: (v: number) => string;
+  onChange: (v: number) => void;
+  disabled?: boolean;
+}) {
+  const shown = props.format ? props.format(props.value) : `${props.value}${props.unit ?? ""}`;
   return (
     <label class="ds-slider-row">
       <span class="ds-slider-head">
         <span class="ds-label">{props.label}</span>
-        <span class="ds-value">{props.value}{props.unit ?? ""}</span>
+        <span class="ds-value" aria-hidden="true">{shown}</span>
       </span>
       <input
         type="range"
@@ -109,6 +121,8 @@ export function Slider(props: { label: string; value: number; min: number; max: 
         max={props.max}
         step={props.step ?? 1}
         value={props.value}
+        aria-label={props.label}
+        aria-valuetext={shown}
         disabled={props.disabled}
         onInput={(e) => props.onChange(Number((e.currentTarget as HTMLInputElement).value))}
       />

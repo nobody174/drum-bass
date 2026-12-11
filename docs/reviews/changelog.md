@@ -1,5 +1,15 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Polish sprint Block C (Phase 6: kit view and Results), on main
+- Kit view restyled with tokens and sprites: flat piece bodies with a soft highlight, ring halo sprite, no blurred shadows or gradients (also in the kit editor stage).
+- One judgement word per lane or piece, never overlapping: lanes put it in the label band under the hit line (notes clipped above it), kit view on the piece; the label hides while the word shows. Under 16 px only the shape is drawn.
+- A miss no longer flashes (no light block behind MISS); hits flash with a soft lane-shaped fade in the lane colour.
+- HUD: SCORE label, number and GRADE row with padding from the top edge.
+- New Results: 1 to 3 stars with a one-time burst, encouraging headline, grade letter only for normal runs of 8+ notes, "Practice run: not saved as best" chip, one tip, Try again and Songs. Preview at `#/dev/results`.
+- PrePlay, MIDI monitor and the pad row moved to the design tokens and components; no orange except the Start button.
+- Phone (Note20 Ultra over adb): Highway, Flat and kit view at 60 fps, p95 16.7 ms.
+- Tests: 589 -> 615. Findings: 48 unique (was 89), none new.
+
 ## Polish sprint Block D (art)
 - Owner art wired: Home hero key art with scrim (srcset, phone variant), brushed-metal texture on Home tiles and Settings panels (Stage).
 - New app icon (crossed sticks badge): PWA 192/512, maskable, apple-touch, favicon; logo mark in the header; empty-songs art.

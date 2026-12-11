@@ -11,7 +11,7 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 | 3 | Shell and Home | **done** (reviewer: go; phone: Home renders in landscape over adb; rail thumb reach still to judge by hand) |
 | 4 | Play layout | **waiting for real-world test** |
 | 5 | Highway renderer | **waiting for real-world test** (polish sprint Block B; phone and kit not checked) |
-| 6 | Kit view and Results | not started |
+| 6 | Kit view and Results | **waiting for real-world test** (polish sprint Block C; phone checked over adb in a Chrome tab; kit not checked) |
 | 7 | First-run journey | not started |
 | 8 | Songs and Song start | not started |
 | 9 | Progress | not started |
@@ -114,7 +114,7 @@ One full song on "easy" with the real Nitro Max over USB-OTG: grade F, 33.0 %, s
 |---|---|---|
 | A | Art assets (owner) | **done** (three images delivered in docs/art-incoming/, not committed) |
 | B | Phase 5 Highway + judgement words; "Tap to play" fix; grade after 8 notes | **waiting for real-world test** (no phone attached in this session) |
-| C | Phase 6 Kit view + Results; overlapping MISS labels | not started (owner asked for Block D first) |
+| C | Phase 6 Kit view + Results; MISS overlap, MISS block, HUD layout, kitView/draw.ts sprites, Results/PrePlay/Monitor/pad row on tokens | **waiting for real-world test** (phone run over adb: Highway, Flat, kit view, Results, frame times; kit not checked) |
 | D | Wire the art: hero, metal texture, sticks icon, PWA icons, logo, empty-songs | **waiting for real-world test** (no phone attached: installed icon not checked) |
 
 ### Block B notes (Phase 5: Highway renderer)
@@ -154,6 +154,18 @@ One full song on "easy" with the real Nitro Max over USB-OTG: grade F, 33.0 %, s
 - **Doc corrections:** Settings said there is no reduced-effects setting and mentioned "shakes" (there are none); the check's banned-API
   grep flags any gradient or even the word `shadowBlur` in a comment under `src/render/`, which is stricter than the hard rule's
   "per frame" wording; the new code meets the strict version.
+
+### Block C notes (Phase 6: kit view and Results, Block B review fixes)
+
+- **MISS words (review item 1):** both renderers draw judgement words as sprites, one per lane or piece, fitted to the lane or piece width with `fitJudgement` (if the word would be under 16 px, only its shape is drawn, so a word never spills into a neighbour). Lanes: the word sits in the label band under the hit line, and notes are clipped above the band (a note on the hit line can no longer cover a word). Kit view: the word sits on its piece on a dark rounded plate. In both, the lane or piece label is covered with an exact copy of the static layer without labels while the word shows, and comes back 150 ms after the word has gone (`labelCover`, token `PLAYFIELD.labelBack`), so a label and a word never show together.
+- **Light block behind MISS (item 2):** that was the per-lane hit flash, a hard-edged quad filled in the judgement colour (grey for a miss). A miss now gets no flash at all; hits get a lane-shaped fade in the lane's own colour that rises from 90 px above the hit line to the line (`rampSprite`, built once per layout, no gradient object). Same in kit view: no flash on a miss.
+- **HUD (item 3):** the score block is now SCORE label, number, then a GRADE row, right-aligned, with 12 px from the top edge. The grade row keeps its space while hidden (first 8 notes), so the score never jumps.
+- **Sprites only (item 4):** `kitView.ts` and `ui/kit/draw.ts` have no blurred shadows and no gradient objects. Piece bodies are a flat fill plus a highlight of stacked translucent ellipses; the floor light is stacked ellipses; the next-ring glow is a halo sprite (the piece shape stroked many times, wide and faint to narrow) built once per layout and scaled with the ring. The kit editor caches its hit-glow halos per piece shape, size and colour. `renderRules.test.ts` and check:ui's banned-API scan now include both files; the two kitView banned-API findings are resolved.
+- **Results (Phase 6):** 1 to 3 stars (8+ resolved notes: 1 star, 70%: 2, 90%: 3) over a static burst; a 600 ms reveal (opacity and transform only, once; none with reduced motion). Headline "Keep going!" / "Nice playing!" / "Great run!" ("Short run" under 8 notes). The grade letter shows only for a normal run of 8+ notes; practice runs show the neutral chip "Practice run: not saved as best" and no letter. One tip from the run (weakest piece, early or late, wait mode, or next step). Buttons: Try again (cyan, 56 px) and Back. Details card: counts, timing histogram, per-piece bars. `#/dev/results` (and `?v=practice|short|low`) previews it with sample data and never saves a best. No "Next up" yet (needs the curriculum).
+- **PrePlay, Monitor, pad row (item 5):** PrePlay uses Card, Segmented, Slider, Switch, Chip and Button; no rivets, no classic panels, the title is no longer orange; Start stays the one primary (orange) button, as the bible allows for Start. Monitor: ds- buttons and cards, Connect MIDI is cyan, live data in --alive, controllers in --ok. Pad row: dark pads with a drum-colour top edge, the note shape (diamond, circle, bar) and the lane word (HAT, SNARE, T1, KICK), so colour is never the only cue. The Library still uses the classic `.btn` (Phase 8).
+- **Phone run (item 6), over adb + Chrome remote debugging** (Note20 Ultra, Chrome 158, the live deploy; same bundle hash as the local build). Run in a Chrome tab, not the installed app: the viewport was 808x331 because of the URL bar. Demo song, no input (every note a miss). Frame times from requestAnimationFrame over 20 s: Highway p50 16.6 / p95 16.7 ms, 2 of 1195 frames over 20 ms; Flat 16.6 / 16.7 ms, 0 over 20 ms; kit view 16.6 / 16.7 ms, 4 of 1202 over 20 ms. Chrome ran at 60 fps on this phone. Screens: `docs/img/redesign/blockc-phone-{song,highway,flat,kitview,results}.png`; numbers: `docs/reviews/phone-blockc.json`. The phone's auto-rotate setting was switched to landscape for the run and restored afterwards.
+- **Reviewer (fresh agent) before push:** no must-fix. Fixed: kit-view words get a non-overlapping slot per piece (`wordRooms`, tested); `fitJudgement` reuses one result object (no allocation per frame); the lane label band snaps to device pixels; the flash clip is wrapped in save/restore; halo sizes in the kit editor are quantised to 4 px so the cache stays small; Slider has aria-label and aria-valuetext with readable values (signed ms, seconds, speed); the Results secondary button is "Back"; the last-pass line shows counts per judgement; the Monitor chip reads "Pause log".
+- **Checks:** tests 589 -> 615. check:ui strict: 48 unique findings (was 89 in Block D), 0 new, 41 resolved (PrePlay: 21 text sizes and 3 touch targets; Monitor: 12 text sizes; Play pad row: 3 text sizes; the two kitView banned APIs). The new Results preview routes have no findings; playfield share 86.7%; frames p50 16.7 / p95 16.8 ms at 4x CPU throttle (desktop, vsync-capped). Classic and preview builds pass.
 
 ### Block D notes (art)
 

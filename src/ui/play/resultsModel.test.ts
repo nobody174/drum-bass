@@ -32,7 +32,7 @@ describe("results stars", () => {
   it("headlines are encouraging and tell a short run from an empty one", () => {
     expect(headlineFor(0, 0)).toBe("No notes played");
     expect(headlineFor(0, 3)).toBe("Short run");
-    expect(headlineFor(1, 20)).toMatch(/start/i);
+    expect(headlineFor(1, 20)).toMatch(/keep going/i);
     expect(headlineFor(3, 20)).toMatch(/great/i);
   });
 });

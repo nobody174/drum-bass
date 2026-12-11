@@ -109,7 +109,7 @@ export default function Results({ summary: s, songId, prevBest, difficulty, rank
         <p class="rs-tip"><span class="rs-tip-label">Tip</span> {tipFor(s, { practice: isPractice })}</p>
         <div class="rs-actions">
           <Button kind="play" onClick={onRetry}>Try again</Button>
-          <Button onClick={onBack}>Songs</Button>
+          <Button onClick={onBack}>Back</Button>
         </div>
       </section>
 
@@ -118,7 +118,7 @@ export default function Results({ summary: s, songId, prevBest, difficulty, rank
           <p class="rs-note" role="note">
             {practiceLine(practice!)}
             {practice?.loopSession && (noNotes ? " - No notes were played." : " - Totals over all passes played.")}
-            {lp && lp.resolved > 0 && ` Last pass: ${Math.round(lp.accuracy)}%.`}
+            {lp && lp.resolved > 0 && ` Last pass: ${Math.round(lp.accuracy)}% (${lp.perfect} perfect, ${lp.good} good, ${lp.ok} ok, ${lp.miss} miss).`}
           </p>
         )}
         <div class="rs-counts">

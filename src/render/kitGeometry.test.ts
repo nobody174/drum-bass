@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createDefaultPreset, setMirrored } from "../kit";
 import {
   MAX_APPROACH_SEC, MIN_APPROACH_SEC, clampApproach, createRingSelection, fitStage, litAmount, pieceGeo, rankAlpha,
-  ringAlpha, ringFraction, ringGlow, ringStroke, readyPulse, stepApproach, DEFAULT_APPROACH_SEC, ringRadius, ringTravel, selectRings, upperBound, windowEnd, windowStart,
+  ringAlpha, ringFraction, ringGlow, ringStroke, readyPulse, stepApproach, DEFAULT_APPROACH_SEC, ringRadius, ringTravel, selectRings, upperBound, windowEnd, windowStart, wordRooms,
 } from "./kitGeometry";
 
 describe("ring radius", () => {
@@ -184,5 +184,32 @@ describe("readability helpers", () => {
     expect(stepApproach(3, 1)).toBe(3);
     expect(stepApproach(0.8, -1)).toBe(0.8);
     expect(stepApproach(1.5, 1)).toBe(1.7);
+  });
+});
+
+describe("wordRooms (kit view words never overlap)", () => {
+  const overlap = (a: { cx: number; cy: number }, ra: { w: number; h: number }, b: { cx: number; cy: number }, rb: { w: number; h: number }) =>
+    Math.abs(a.cx - b.cx) < (ra.w + rb.w) / 2 && Math.abs(a.cy - b.cy) < (ra.h + rb.h) / 2;
+
+  it("keeps the piece size when pieces are far apart", () => {
+    const r = wordRooms([{ cx: 0, cy: 0, w: 80, h: 40 }, { cx: 300, cy: 0, w: 80, h: 40 }]);
+    expect(r[0]).toEqual({ w: 80, h: 40 });
+  });
+
+  it("shrinks side-by-side pieces in width and stacked pieces in height", () => {
+    const side = wordRooms([{ cx: 0, cy: 0, w: 120, h: 40 }, { cx: 60, cy: 10, w: 120, h: 40 }]);
+    expect(side[0]!.w).toBeLessThanOrEqual(56);
+    const stack = wordRooms([{ cx: 0, cy: 0, w: 120, h: 50 }, { cx: 5, cy: 30, w: 120, h: 50 }]);
+    expect(stack[0]!.h).toBeLessThanOrEqual(26);
+  });
+
+  it("no two word boxes overlap for random layouts", () => {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let n = 0; n < 50; n++) {
+      const c = Array.from({ length: 8 }, () => ({ cx: rnd() * 400, cy: rnd() * 200, w: 40 + rnd() * 100, h: 30 + rnd() * 30 }));
+      const r = wordRooms(c);
+      for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) expect(overlap(c[i]!, r[i]!, c[j]!, r[j]!)).toBe(false);
+    }
   });
 });

@@ -3,11 +3,11 @@ import { countInBeatNumber } from "../game/timeline";
 import { JUDGE_COLOR, JUDGE_SHAPE, JUDGE_WORD, type ShownJudgement } from "./judgeStyle";
 import { FONTS, PLAYFIELD, RADIUS, TYPE_SCALE, colors, withAlpha } from "../tokens";
 import { judgeAlpha, labelCover } from "./highwayGeometry";
-import { fitJudgement, haloSprite, iconSprite, judgeSprite, type Plate, type Sprite } from "./sprites";
+import { type Fit, fitJudgement, haloSprite, iconSprite, judgeSprite, type Plate, type Sprite } from "./sprites";
 import type { FlashKind, LaneNotes, PracticeView } from "./lanes";
 import {
   DEFAULT_APPROACH_SEC, DEFAULT_RINGS_PER_PIECE, RING_GRACE_SEC, clampApproach, createRingSelection, fitStage, litAmount,
-  pieceGeo, rankAlpha, readyPulse, ringAlpha, ringGlow, ringStroke, ringFraction, ringRadius, ringTravel, selectRings, windowEnd, windowStart, type PieceGeo,
+  pieceGeo, rankAlpha, wordRooms, readyPulse, ringAlpha, ringGlow, ringStroke, ringFraction, ringRadius, ringTravel, selectRings, windowEnd, windowStart, type PieceGeo,
 } from "./kitGeometry";
 
 /**
@@ -232,6 +232,9 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
   let haloSpr: (Sprite | null)[] = [];
   let wordSpr: (Sprite | null)[] = [];
   let iconSpr: (Sprite | null)[] = [];
+  // Room per piece for its word, shrunk against neighbouring pieces so two words can never overlap.
+  let rooms: { w: number; h: number }[] = lanes.map(() => ({ w: 0, h: 0 }));
+  const fitOut: Fit = { sprite: undefined as unknown as Sprite, scale: 0 }; // reused per frame, always filled by fitJudgement
   const sel = createRingSelection(nLanes, maxPer);
   const layer = document.createElement("canvas");
   const lctx = layer.getContext("2d")!;
@@ -273,6 +276,10 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
       laneGeo[i] = pieceGeo(lanes[i]!, stage);
       laneTravel[i] = ringTravel(laneGeo[i]!.rx);
     }
+    rooms = wordRooms(lanes.map((l, i) => {
+      const g = laneGeo[i]!;
+      return { cx: g.cx, cy: labelY(l, g), w: g.rx * 2 * 0.95, h: Math.max(g.ry * 2, TYPE_SCALE.judge) };
+    }));
     paintStatic();
     buildSprites();
   }
@@ -485,7 +492,9 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
       const icon = iconSpr[k];
       if (!word || !icon || wa <= 0) continue;
       const g = laneGeo[li]!;
-      const fit = fitJudgement(word, icon, g.rx * 2 * 0.95, Math.max(g.ry * 2, TYPE_SCALE.judge), TYPE_SCALE.judge, PLAYFIELD.judgeMin);
+      const room = rooms[li]!;
+      const fit = fitJudgement(word, icon, room.w, room.h, TYPE_SCALE.judge, PLAYFIELD.judgeMin, fitOut);
+      if (fit.scale <= 0) continue;
       const dw = fit.sprite.w * fit.scale;
       const dh = fit.sprite.h * fit.scale;
       ctx.globalAlpha = wa;

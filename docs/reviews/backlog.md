@@ -1,15 +1,15 @@
 # Redesign backlog
 
-- Clean up `shadowBlur` and per-frame radial gradients in `src/render/kitView.ts` and `src/ui/kit/draw.ts` (phase 6; sprites).
+- ~~Clean up `shadowBlur` and per-frame radial gradients in `src/render/kitView.ts` and `src/ui/kit/draw.ts` (phase 6; sprites).~~ Done in Block C.
 - Extend the check script to the Home, Progress and first-run routes as they appear; add the portrait "rotate" card check (phase 3/4).
 - Measure input-to-flash latency in the check (needs a virtual input hook) so the "timing path unchanged" claim is numeric.
-- Run the check on the phone's real frame rate (remote debugging) once phase 5 lands.
+- ~~Run the check on the phone's real frame rate (remote debugging) once phase 5 lands.~~ Done in Block C (phone-blockc.json); worth turning into a script in `scripts/`.
 - Consider a `pull_request` check job that runs `check:ui` in CI (needs Chrome on the runner; ubuntu-latest has it).
 
 ## Added in phase 1
 - Play hit line is still `#e5232b` red in `src/render/lanes.ts` (phase 4/5: hit line becomes `--reward`).
 - Combo spark uses amber `#ffb830` in lanes; review against the no-orange rule in phase 5.
-- Judgement shapes for PERFECT (star), GOOD (tick), OK (dot): done in lanes (Block B); kit view still to do (Block C).
+- ~~Judgement shapes for PERFECT (star), GOOD (tick), OK (dot)~~: done in lanes (Block B) and kit view (Block C).
 - Colour literals still live in `lanes.ts`, `kitView.ts`, `judgeStyle.ts`; move to a token module in phase 2.
 - Existing saved kit presets keep the old snare/tom 3 colours; decide in phase 6 whether to offer "apply new colours".
 - Backup/restore must include new `drumbass.` keys when they exist (phase 9); see `storage-rules.md`.
@@ -19,13 +19,13 @@
 ## Added after the phone run
 - Decide how the preview should be installed: shortcut only (now), or a standalone app by serving it outside `/drum-bass/` (second Pages repo).
 - Lanes view: the "Kit view" button overlaps the top-right kick note (phase 4 layout).
-- Kit view: several "× MISS" labels overlap when many notes are missed at once (phase 5/6).
-- Monitor screen still uses a red "Connect MIDI" button (not Play; restyle in phase 2/3).
+- ~~Kit view: several "× MISS" labels overlap when many notes are missed at once (phase 5/6).~~ Done in Block C.
+- ~~Monitor screen still uses a red "Connect MIDI" button (not Play; restyle in phase 2/3).~~ Done in Block C (cyan).
 
 ## Added in phase 2
 - Canvas renderers read the theme when created; a theme change while Play is open applies on the next open (acceptable for a settings switch).
 - Existing screens still use the old classes (`.btn`, `.seg`, `set-switch`); migrate them to `src/components` while building phases 3 to 9, then delete the old rules.
-- `kitView.ts` still uses `shadowBlur` and a radial gradient (phase 6); `ui/kit/draw.ts` (kit editor) too.
+- ~~`kitView.ts` still uses `shadowBlur` and a radial gradient (phase 6); `ui/kit/draw.ts` (kit editor) too.~~ Done in Block C.
 - The gallery has no automated visual test; the stage theme is covered by unit contrast tests only, check:ui audits the default theme.
 
 ## Added in phase 3
@@ -38,23 +38,34 @@
 ## Added in phase 4
 - Practice drawer is not a full focus trap (focus on open, Escape, close button only).
 - Drawer content below the loop controls (pieces, approach) needs a scroll at 360 px height; consider two columns.
-- Kit view: several "× MISS" labels at 36 px still overlap when many notes are missed together (phase 5/6).
+- ~~Kit view: several "× MISS" labels at 36 px still overlap when many notes are missed together (phase 5/6).~~ Done in Block C.
 - ~~Grade "F" shows at 0 score after the first miss~~: done in Block B (grade after 8 resolved notes).
 - Pad row cannot be forced on while a kit is connected (only after a disconnect); add a toggle if wanted.
-- Results screen still uses the old classes and colours (phase 6).
-- The pad row and Results/PrePlay still read `--accent*` tokens (orange in Stage); only Play's own UI was moved off orange.
+- ~~Results screen still uses the old classes and colours (phase 6).~~ Done in Block C.
+- ~~The pad row and Results/PrePlay still read `--accent*` tokens (orange in Stage); only Play's own UI was moved off orange.~~ Done in Block C (the Library still uses the classic `.btn.accent`; Phase 8).
 
 ## Added in polish sprint Block B (phase 5)
-- Kit view (`src/render/kitView.ts`) still uses blurred shadows, a radial gradient and centred "× MISS" text; move it to the sprites in `render/sprites.ts` in Block C (phase 6).
+- ~~Kit view (`src/render/kitView.ts`) still uses blurred shadows, a radial gradient and centred "× MISS" text; move it to the sprites in `render/sprites.ts` in Block C (phase 6).~~ Done in Block C.
 - Backup/restore does not include `drumbass.theme` or `drumbass.playLook` yet (storage rule 6; phase 9).
-- Frame times are measured in headless desktop Chrome, capped at 60 Hz: measure the Highway on the Note20 Ultra (remote debugging, Performance panel) to see real headroom.
+- ~~Frame times are measured in headless desktop Chrome, capped at 60 Hz: measure the Highway on the Note20 Ultra.~~ Done in Block C: 60 fps, p95 16.7 ms in a Chrome tab. Chrome ran at 60 Hz; real headroom (CPU time per frame) is still unmeasured.
 - Judgement words: on 8 narrow lanes a word can shrink to 16 px; check readability at 70 cm with the nephew's kit layout.
 - Choose the default (Highway or Flat) after the nephew has tried both (design doc 2, "Lanes: perspective or flat?").
 - The "Tap to try again" path is checked with a faked stuck audio context only; the original phone bug was not reproduced.
 - Classic theme: the highway's neon edges and next-lane edge use Classic's amber `alive` colour (orange-ish in Play). Stage (default) is cyan. Add a playfield edge token if Classic stays.
 
 ## Added in polish sprint Block D (art)
-- Block C (kit view and Results) is still to do; Block D was done first on the owner's request.
+- ~~Block C (kit view and Results) is still to do; Block D was done first on the owner's request.~~ Done.
 - The header logo mark is a 32 px badge; on a 1x screen the outline blurs into the sticks. Check on the phone; a simpler small-size mark (no outline) is an option.
 - check:ui skips contrast for text on images; the hero was measured with a one-off script (numbers in progress.md). Consider adding that pixel measurement to check:ui.
-- The preview build still ships its own tinted icon set (assets/preview-icons); regenerate it from the sticks icon if the preview build is used again.
+- ~~The preview build still ships its own tinted icon set (assets/preview-icons); regenerate it from the sticks icon if the preview build is used again.~~ Done in Block D.
+- The sticks logo reads as an X at small sizes (owner review of Block D); left as is unless there is time at the end.
+
+## Added in polish sprint Block C (phase 6)
+- The phone run was in a Chrome tab (viewport 808x331 because of the URL bar), not the installed app; check the installed app full screen.
+- A normal (ranked) run still shows its grade letter, also an "F 0.0%" when nothing was hit; the bible only removes the letter for practice runs. Decide whether a normal run under 1 star (or under some accuracy) should hide it too.
+- Results has no "Next up" button yet (needs the curriculum, M9); it offers Try again and Songs.
+- Lanes: notes are now clipped at the top of the label band, so a passed (missed) note disappears just under the hit line. Judge by feel whether that reads well.
+- Kit view: a piece's label hides while its judgement word shows and returns 150 ms after the word fades. With many quick notes on one piece the label may stay hidden for long stretches; that is intended (the word carries the piece's state).
+- PrePlay's offset slider shows "5 ms" for +5 (the Slider component prints the raw value; the old screen printed "+5 ms").
+- MIDI monitor: Pause is a toggle chip (pressed state) next to buttons; it is a little smaller than the buttons beside it.
+- Frame times are vsync-capped both on desktop and on the phone; a CPU-time-per-frame number (Performance panel trace) would show the real headroom.

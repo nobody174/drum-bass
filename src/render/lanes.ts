@@ -3,7 +3,7 @@ import { countInBeatNumber } from "../game/timeline";
 import { JUDGE_COLOR, JUDGE_SHAPE, JUDGE_WORD, type ShownJudgement } from "./judgeStyle";
 import { FONTS, MOTION, PLAYFIELD, TYPE_SCALE, colors, withAlpha } from "../tokens";
 import { bandHeight, edgePoints, judgeAlpha, labelCover, laneWidthAt, laneX, makeHighway, scaleAt, yAtTime, type Highway } from "./highwayGeometry";
-import { fitJudgement, glowSprite, iconSprite, judgeSprite, noteSprite, rampSprite, type Sprite } from "./sprites";
+import { type Fit, fitJudgement, glowSprite, iconSprite, judgeSprite, noteSprite, rampSprite, type Sprite } from "./sprites";
 
 /**
  * Canvas 2D lanes renderer: the light-perspective "Highway" (default) and "Flat" lanes are the same code with a
@@ -108,6 +108,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
   const nextFlags = new Uint8Array(nLanes);
   const flashX = new Float32Array(nLanes);
   let flashTop = 0;
+  const fitOut: Fit = { sprite: undefined as unknown as Sprite, scale: 0 }; // reused per frame, always filled by fitJudgement
   const sx = new Float32Array(MAX_SPARKS);
   const sy = new Float32Array(MAX_SPARKS);
   const svx = new Float32Array(MAX_SPARKS);
@@ -232,12 +233,13 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     g.globalAlpha = 1;
     g.fillRect(xl, hitY - PLAYFIELD.hitLine / 2, xr - xl, PLAYFIELD.hitLine);
     // Keep a copy of the band without labels (judgement words cover a label with it).
-    bandTop = Math.ceil(hitY + PLAYFIELD.hitLine / 2);
+    // Snapped to whole device pixels, so the band copy lines up exactly at fractional dpr (2.625 on the Note20).
+    bandTop = Math.ceil((hitY + PLAYFIELD.hitLine / 2) * dpr) / dpr;
     if (bctx) {
       bare.width = Math.floor(w * dpr);
       bare.height = Math.max(1, Math.ceil((h - bandTop) * dpr));
       bctx.setTransform(1, 0, 0, 1, 0, 0);
-      bctx.drawImage(layer, 0, Math.round(bandTop * dpr), bare.width, bare.height, 0, 0, bare.width, bare.height);
+      bctx.drawImage(layer, 0, bandTop * dpr, bare.width, bare.height, 0, 0, bare.width, bare.height);
     }
     // Lane labels in the band under the hit line.
     g.font = `700 ${labelPx()}px ${FONTS.sub}`;
@@ -276,9 +278,10 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
     const top = Math.floor(y0);
     const span = Math.max(1, hitY - top);
     const sp = rampSprite(Math.max(1, x1 - x0), Math.max(1, h - top), laneColor[i]!, 1, (g) => {
+      g.save(); // the path keeps its coordinates after restore (paths are not part of the state)
       g.translate(-x0, -top);
       quad(g, i, i + 1, y0, h);
-      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.restore();
     }, (y) => {
       const gy = y + top;
       if (gy <= hitY) {
@@ -482,7 +485,7 @@ export function createLanesRenderer(canvas: HTMLCanvasElement, opts: LanesOption
       const xa = laneX(hw, i, wordY);
       const xb = laneX(hw, i + 1, wordY);
       ctx.globalAlpha = a;
-      const fit = fitJudgement(word, icon, (xb - xa) * 0.92, bandH * 0.92, TYPE_SCALE.judge, PLAYFIELD.judgeMin);
+      const fit = fitJudgement(word, icon, (xb - xa) * 0.92, bandH * 0.92, TYPE_SCALE.judge, PLAYFIELD.judgeMin, fitOut);
       const dw = fit.sprite.w * fit.scale;
       const dh = fit.sprite.h * fit.scale;
       ctx.drawImage(fit.sprite.canvas, (xa + xb) / 2 - dw / 2, wordY - dh / 2, dw, dh);
