@@ -129,7 +129,7 @@ export default function PrePlay({ songId }: { songId: string }) {
           </div>
           <div class="pp-field">
             <span class="pp-lbl">Audio</span>
-            <div class="ds-seg pp-seg" role="group" aria-label="Audio mix">
+            <div class="ds-seg pp-seg pp-mix" role="group" aria-label="Audio mix">
               {MIXES.map((m) => (
                 <button key={m.id} type="button" disabled={!avail[m.id]} aria-pressed={params.mix === m.id} onClick={() => set({ mix: m.id })}>{m.label}</button>
               ))}
