@@ -146,7 +146,42 @@ Findings:
 
 **Decision (owner): keep the input latency at 73 ms** (set 2026-12-06), output 0 ms. Judge it by feel on the first groove with real hits and nudge in steps of 5 ms if needed.
 
+Three more runs the same evening, after the second player said the wizard starts without warning (no countdown, the first pling comes suddenly, so the first hits are missed):
+
+| Run | Hits used | Median | Mean | Spread (SD) | App verdict |
+|---|---|---|---|---|---|
+| 7 | 6 of 7 | +277 ms | +278 ms | 39 ms | noisy |
+| 8 | 11 of 15 | +26 ms | +21 ms | 20 ms | good |
+| 9 | 7 of 13 | -8 ms | -5 ms | 14 ms | good |
+
+Nine runs, no stable result; the input latency stays at 73 ms.
+
+Finding: **the calibration wizard has no countdown or "get ready" step.** The clicks start at once after Start, so the player cannot join the first clicks, which probably explains the low hits-used counts and the wild medians. Fix idea (not done, the calibration code is frozen): a visible 3-2-1 or "Hit along when the clicks start" before click 1, and show the click number on screen (it already shows "CLICK n / 16").
+
 Open:
 - [ ] Repeat with the owner hitting, one pad only (snare), exactly on each click, at least two runs that agree within 15 ms.
 - [ ] Consider making the wizard reject a result whose hits are spread across more than one click period, or show the per-hit offsets, so a shifted run is not marked "good" (idea only, no code change made).
 - [ ] Rest of the kit checklist (Learn all pads, hi-hat zones, first groove, results on Progress) not done in this session.
+
+
+### Learn all pads (2026-12-11, same session, after the calibration runs)
+
+Run on the phone by a second player; Claude read the saved preset back from the phone's IndexedDB. The wizard ended with "Learn all pads finished. Notes are saved." Preset "Alesis Nitro Max (real kit)" (updated 20:42):
+
+| Piece / zone | Manual | Learned | Matches? |
+|---|---|---|---|
+| Kick | 36 | 36 | yes |
+| Snare head | 38 | 38 | yes |
+| Snare rim | 40 | 40 | yes |
+| Hi-hat closed | 42 | 42 | yes |
+| Hi-hat open | 46 | 46 | yes |
+| Hi-hat pedal | 44 | 44 | yes |
+| Hi-hat half-open | 23 | 23 | yes |
+| Hi-hat splash | 21 | not stored (step skipped) | intended |
+| Tom 1 / 2 / 3 | 48 / 45 / 43 | 48 / 45 / 43 | yes |
+| Crash 1 bow | 49 | 49 | yes |
+| Ride bow | 51 | 51 | yes |
+
+Closes the two open rows of 2026-12-06: closed (42) is stored and the pedal is 44, separate from closed. The same values were on the phone before the run (the one-time repair), so this confirms them on real hits. The Monitor's last captured note was 44, velocity 77, channel 10.
+
+Still open: the older preset "Alesis Nitro Max" still has hi-hat closed and pedal both on 42 (and tom 2 on 47, tom 3 on 45); fix with Learn all pads or delete it. CC4 for hi-hat openness, crash choke, snare cross-stick, first groove with real hits, and Results/Progress after a real run are not done yet.

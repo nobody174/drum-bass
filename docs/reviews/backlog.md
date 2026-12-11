@@ -88,3 +88,6 @@
 - Song start (PrePlay) was not redone in Block F; the rest of phase 8 (song card art, sorting, search) is open.
 - The Songs choices are cards with a short explanation; a real drag-and-drop zone on desktop is not built (phone first).
 - The phone script for Block G (in the session scratchpad) saves and restores the owner's progress around the run; fold it into the `scripts/` phone runner suggested in Block E.
+
+## Added after the real-kit session (2026-12-11)
+- Latency calibration wizard has no countdown: the clicks start at once, so the player misses the first ones. Add a visible "get ready" (3-2-1) before click 1, and consider rejecting or flagging a run whose hits are spread over more than one click period (see `docs/m3-kit-verification.md`). Calibration code is frozen, so this needs an explicit go-ahead.

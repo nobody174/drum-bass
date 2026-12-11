@@ -20,8 +20,8 @@ Before you start: Settings > Data > Export > **Everything incl. songs and audio*
 
 - [ ] **Connect:** module on, USB-OTG cable into the phone. Kit > Run first-time setup again. Step 1 shows "Kit connected: Alesis Nitro Max".
 - [ ] **Check signal:** hit each pad; the right piece name lights up. Next unlocks.
-- [ ] **Learn pads:** walk all steps. Hi-hat: closed with the pedal pressed down = 42, open = 46, pedal alone = 44. If the splash step hears 44, choose Keep, then Skip. The summary shows closed 42 and pedal 44. Write the notes in `docs/m3-kit-verification.md`.
-- [ ] **Calibrate:** run the latency calibration; note the input latency it sets.
+- [x] **Learn pads (2026-12-11, all notes match the manual):** walk all steps. Hi-hat: closed with the pedal pressed down = 42, open = 46, pedal alone = 44. If the splash step hears 44, choose Keep, then Skip. The summary shows closed 42 and pedal 44. Write the notes in `docs/m3-kit-verification.md`.
+- [~] **Calibrate (2026-12-11):** nine runs gave no stable result (-15 to +277 ms); latency kept at 73 ms. The wizard has no countdown (backlog). Repeat with the owner.
 - [ ] **First groove:** opens the demo at 75%, wait mode, only hi-hat and kick. Play it through: hits land on time, closed hi-hat and pedal chicks count (no stray hits), Results shows stars and a grade.
 - [ ] Afterwards: Progress shows the run; a second song at full speed feels in sync with the audio.
 - [ ] Kit > Presets: the older "Alesis Nitro Max" preset has closed and pedal both on 42; fix it with Learn all pads or delete it.
