@@ -32,7 +32,9 @@ export function ProgressView(props: {
   demoBusy?: boolean;
   demoMessage?: string | null;
 }) {
-  const { data, songs, today } = props;
+  const { data, today } = props;
+  // A best row needs its grade and stars from a recorded run; a score alone (saved before Progress existed) is hidden.
+  const songs = props.songs.map((s) => ({ ...s, bests: s.bests.filter((b) => b.grade !== null) })).filter((s) => s.bests.length > 0);
   const empty = data.runs.length === 0 && songs.length === 0;
   if (empty) {
     return (
@@ -100,7 +102,7 @@ export function ProgressView(props: {
                   <span key={b.difficulty} class="pg-best-row">
                     <span class="pg-diff">{DIFF_LABEL[b.difficulty]}</span>
                     <span class="pg-score">{b.score > 0 ? b.score.toLocaleString("en-US") : "-"}</span>
-                    {b.grade ? <span class="pg-grade" aria-label={`Grade ${b.grade}`}>{b.grade}</span> : <span class="pg-grade" aria-hidden="true" />}
+                    <span class="pg-grade" aria-label={`Grade ${b.grade}`}>{b.grade}</span>
                     <Stars n={b.stars} />
                   </span>
                 ))}
