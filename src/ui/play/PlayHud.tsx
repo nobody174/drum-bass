@@ -26,6 +26,7 @@ export function PlayHud(p: HudProps) {
   const comboBox = useRef<HTMLDivElement>(null);
   const scoreRef = useRef<HTMLSpanElement>(null);
   const gradeRef = useRef<HTMLSpanElement>(null);
+  const gradeRow = useRef<HTMLSpanElement>(null);
   const getCombo = useRef(p.getCombo);
   const getScore = useRef(p.getScore);
   getCombo.current = p.getCombo;
@@ -50,6 +51,8 @@ export function PlayHud(p: HudProps) {
         const s = getScore.current();
         if (scoreRef.current) scoreRef.current.textContent = s.score.toLocaleString("en-US");
         if (gradeRef.current) gradeRef.current.textContent = s.grade ?? "";
+        // The row keeps its space while hidden, so the score never jumps when the grade appears.
+        if (gradeRow.current) gradeRow.current.style.visibility = s.grade ? "visible" : "hidden";
       }
     };
     raf = requestAnimationFrame(tick);
@@ -69,8 +72,12 @@ export function PlayHud(p: HudProps) {
       </div>
       <div class="pl-gutter pl-gutter-r">
         <div class="pl-score">
+          <span class="pl-hud-label">Score</span>
           <span class="pl-score-n" ref={scoreRef}>0</span>
-          <span class="pl-hud-label">Score <span class="pl-grade" ref={gradeRef} /></span>
+          <span class="pl-grade-row" ref={gradeRow} style={{ visibility: "hidden" }}>
+            <span class="pl-hud-label">Grade</span>
+            <span class="pl-grade" ref={gradeRef} />
+          </span>
         </div>
         {p.showPause && (
           <button class="pl-pause" aria-label="Pause" onClick={p.onPause}>

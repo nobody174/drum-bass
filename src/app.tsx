@@ -10,6 +10,7 @@ import Play from "./ui/Play";
 import KitEditor from "./ui/KitEditor";
 import Settings from "./ui/Settings";
 import Gallery from "./ui/Gallery";
+import ResultsPreview from "./ui/ResultsPreview";
 import { startSoundEngine } from "./audio";
 import { NavRail } from "./components/NavRail";
 import { ROUTE_IDS, navIdFor, routeIdFor } from "./routes";
@@ -18,7 +19,7 @@ type RouteId = (typeof ROUTE_IDS)[number];
 
 interface Route {
   id: RouteId | "song" | "play";
-  /** Song id for #/song/<id> (pre-play) and #/play/<id>?d=..&m=..&c=.. */
+  /** Song id for #/song/<id> (pre-play) and #/play/<id>?d=..&m=..&c=..; sub-page for #/dev/<page>. */
   param?: string;
   query: URLSearchParams;
 }
@@ -28,6 +29,7 @@ function currentRoute(): Route {
   const [head = "", rest] = path.split("/");
   const query = new URLSearchParams(qs);
   if ((head === "song" || head === "play") && rest) return { id: head, param: decodeURIComponent(rest), query };
+  if (head === "dev" && rest) return { id: "dev", param: rest, query };
   return { id: routeIdFor(head), query };
 }
 
@@ -60,7 +62,7 @@ function Screen({ route }: { route: Route }): ComponentChildren {
     case "monitor":
       return <MidiMonitor />;
     case "dev":
-      return <Gallery />;
+      return route.param === "results" ? <ResultsPreview query={route.query} /> : <Gallery />;
     case "settings":
       return <Settings />;
   }

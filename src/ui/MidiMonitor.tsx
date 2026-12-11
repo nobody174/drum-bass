@@ -5,6 +5,7 @@ import { useWebMidi } from "../midi/useWebMidi";
 import { DEMO_PATTERN, playMock } from "../midi/mockInput";
 import { KEYBOARD_MAP, startVirtualKeyboard, stopVirtualKeyboard } from "../midi/virtualKeyboard";
 import "./midiMonitor.css";
+import { Button, Chip } from "../components";
 
 const MAX_LOG = 50;
 
@@ -174,20 +175,18 @@ export default function MidiMonitor() {
           {midi.error ? <span class="mm-err"> {midi.error}</span> : null}
         </div>
         <div class="mm-actions">
-          <button class="mm-btn mm-primary" disabled={!canConnect} onClick={() => void midi.connect()}>
+          <Button kind="play" disabled={!canConnect} onClick={() => void midi.connect()}>
             {midi.status === "ready" ? "Rescan MIDI" : "Connect MIDI"}
-          </button>
-          <button class="mm-btn" onClick={demo}>Demo pattern</button>
-          <button class="mm-btn" onClick={() => setPaused((p) => !p)} aria-pressed={paused}>
-            {paused ? "Resume" : "Pause"}
-          </button>
-          <button class="mm-btn" onClick={clear}>Clear</button>
-          <button class="mm-btn" onClick={() => void copy()}>{copied ? "Copied" : "Copy log"}</button>
+          </Button>
+          <Button onClick={demo}>Demo pattern</Button>
+          <Chip selected={paused} onClick={() => setPaused((p) => !p)}>{paused ? "Resume" : "Pause"}</Chip>
+          <Button onClick={clear}>Clear</Button>
+          <Button onClick={() => void copy()}>{copied ? "Copied" : "Copy log"}</Button>
         </div>
       </header>
 
       <div class="mm-grid">
-        <div class="mm-col">
+        <div class="ds-card mm-col">
           <h3>Input devices</h3>
           {midi.inputs.length === 0 ? (
             <p class="mm-muted">No MIDI inputs found. Connect the kit by USB-OTG, then tap Rescan.</p>
@@ -255,7 +254,7 @@ export default function MidiMonitor() {
           </p>
         </div>
 
-        <div class="mm-col">
+        <div class="ds-card mm-col">
           <h3>
             Live log <small class="mm-muted">last {MAX_LOG}, newest first</small>
           </h3>

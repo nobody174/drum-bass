@@ -11,6 +11,7 @@ import { MAX_APPROACH_SEC, MIN_APPROACH_SEC } from "../render/kitGeometry";
 import { MAX_RATE, MIN_RATE, RATE_PRESETS, RATE_STEP, clampRate, loadPractice, rateLabel, sanitizeHidden, savePractice, toggleHidden } from "./play/practice";
 import { pieceName } from "./play/params";
 import { rememberSong } from "../home/homeModel";
+import { Button, Card, Chip, LinkButton, Segmented, Slider, Switch } from "../components";
 import "../styles/play.css";
 
 export default function PrePlay({ songId }: { songId: string }) {
@@ -86,11 +87,11 @@ export default function PrePlay({ songId }: { songId: string }) {
     return (
       <div class="pp">
         <p class="pp-notice" role="alert">{error}</p>
-        <a class="btn" href="#/library">Back to library</a>
+        <div><LinkButton href="#/library">Back to songs</LinkButton></div>
       </div>
     );
   }
-  if (!song || !params || !preset) return <p class="muted" style={{ padding: 12 }}>Loading...</p>;
+  if (!song || !params || !preset) return <p class="pp-loading">Loading...</p>;
 
   const set = (patch: Partial<PlayParams>) => {
     if (patch.display) saveDisplayMode(patch.display);
@@ -106,56 +107,49 @@ export default function PrePlay({ songId }: { songId: string }) {
   return (
     <div class="pp">
       <div class="pp-head">
-        <a class="btn" href="#/library" aria-label="Back to library">Back</a>
-        <h1>{song.title}</h1>
-        <button class="pedal pp-start" disabled={noteCount === 0} onClick={() => { location.hash = playHref(songId, { ...params, hidden: [...hiddenSet] }); }}>
+        <LinkButton href="#/library" kind="ghost">Back</LinkButton>
+        <div class="pp-title">
+          <h1>{song.title}</h1>
+          <p class="pp-sub">{song.artist || "Unknown artist"} - kit: {preset.name} - {noteCount} notes</p>
+        </div>
+        <Button kind="primary" disabled={noteCount === 0} onClick={() => { location.hash = playHref(songId, { ...params, hidden: [...hiddenSet] }); }}>
           Start
-        </button>
+        </Button>
       </div>
-      <p class="pp-sub">{song.artist || "Unknown artist"} - kit: <b>{preset.name}</b> - {noteCount} notes</p>
 
       <div class="pp-grid">
-        <section class="panel pp-field">
-          <span class="lbl">Difficulty</span>
-          <div class="seg" role="group" aria-label="Difficulty">
-            {DIFFICULTIES.map((d) => (
-              <button key={d} disabled={!present.includes(d)} aria-pressed={params.difficulty === d} onClick={() => set({ difficulty: d })}>{d}</button>
-            ))}
+        <Card title="Song">
+          <div class="pp-field">
+            <span class="pp-lbl">Difficulty</span>
+            <div class="ds-seg pp-seg" role="group" aria-label="Difficulty">
+              {DIFFICULTIES.map((d) => (
+                <button key={d} type="button" disabled={!present.includes(d)} aria-pressed={params.difficulty === d} onClick={() => set({ difficulty: d })}>{d}</button>
+              ))}
+            </div>
           </div>
-          <span class="lbl">Audio</span>
-          <div class="seg" role="group" aria-label="Audio mix">
-            {MIXES.map((m) => (
-              <button key={m.id} disabled={!avail[m.id]} aria-pressed={params.mix === m.id} onClick={() => set({ mix: m.id })}>{m.label}</button>
-            ))}
+          <div class="pp-field">
+            <span class="pp-lbl">Audio</span>
+            <div class="ds-seg pp-seg" role="group" aria-label="Audio mix">
+              {MIXES.map((m) => (
+                <button key={m.id} type="button" disabled={!avail[m.id]} aria-pressed={params.mix === m.id} onClick={() => set({ mix: m.id })}>{m.label}</button>
+              ))}
+            </div>
           </div>
-          <span class="lbl">Display</span>
-          <div class="seg" role="group" aria-label="Display mode">
-            <button aria-pressed={params.display === "lanes"} onClick={() => set({ display: "lanes" })}>Lanes</button>
-            <button aria-pressed={params.display === "kit"} onClick={() => set({ display: "kit" })}>Kit view</button>
+          <div class="pp-field">
+            <span class="pp-lbl">View</span>
+            <Segmented label="Display mode" value={params.display} options={[{ value: "lanes", label: "Lanes" }, { value: "kit", label: "Kit view" }]} onChange={(v) => set({ display: v })} />
           </div>
-          <span class="lbl">Count-in beats</span>
-          <div class="seg" role="group" aria-label="Count-in beats">
-            {COUNT_INS.map((c) => (
-              <button key={c} aria-pressed={params.countIn === c} onClick={() => set({ countIn: c })}>{c === 0 ? "None" : c}</button>
-            ))}
+          <div class="pp-field">
+            <span class="pp-lbl">Count-in beats</span>
+            <Segmented label="Count-in beats" value={params.countIn} options={COUNT_INS.map((c) => ({ value: c, label: c === 0 ? "None" : String(c) }))} onChange={(v) => set({ countIn: v })} />
           </div>
-        </section>
+        </Card>
 
-        <section class="panel pp-field">
-          <label for="pp-offset">Audio offset (ms)</label>
-          <div class="pp-range">
-            <input id="pp-offset" type="range" min={-300} max={300} step={5} value={offset}
-              onInput={(e) => saveOffset(Number((e.target as HTMLInputElement).value))} />
-            <output>{offset > 0 ? "+" : ""}{offset} ms</output>
-          </div>
-          <label for="pp-approach">Kit view: ring approach time{params.display !== "kit" && " (Kit view only)"}</label>
-          <div class="pp-range">
-            <input id="pp-approach" type="range" min={MIN_APPROACH_SEC} max={MAX_APPROACH_SEC} step={0.1} value={params.approach}
-              disabled={params.display !== "kit"} style={params.display !== "kit" ? { opacity: 0.45 } : undefined}
-              onInput={(e) => set({ approach: Number((e.target as HTMLInputElement).value) })} />
-            <output>{params.approach.toFixed(1)} s</output>
-          </div>
-          <p class="pp-note">If the chart feels early or late against the music, nudge this. Saved per song.</p>
+        <Card title="Timing">
+          <Slider label="Audio offset" value={offset} min={-300} max={300} step={5} unit=" ms" onChange={saveOffset} />
+          <p class="ds-hint">If the chart feels early or late against the music, nudge this. Saved per song.</p>
+          <Slider label={`Ring approach time${params.display !== "kit" ? " (kit view only)" : ""}`} value={params.approach} min={MIN_APPROACH_SEC} max={MAX_APPROACH_SEC} step={0.1} unit=" s"
+            disabled={params.display !== "kit"} onChange={(v) => set({ approach: v })} />
           {saveErr && <p class="pp-notice" role="alert">Could not save offset: {saveErr}</p>}
           {remap && remap.remapped.length > 0 && (
             <div class="pp-notice" role="status">
@@ -163,43 +157,38 @@ export default function PrePlay({ songId }: { songId: string }) {
               <ul>{remap.remapped.map((r, i) => <li key={i}>{remapLine(r)}</li>)}</ul>
             </div>
           )}
-          {remap && remap.remapped.length === 0 && <p class="pp-note">Every chart piece exists on your kit.</p>}
-        </section>
-      </div>
+          {remap && remap.remapped.length === 0 && <p class="ds-hint">Every chart piece exists on your kit.</p>}
+        </Card>
 
-      <section class="panel pp-field pp-practice" aria-label="Practice">
-        <span class="lbl">Practice</span>
-        <div class="pp-rate">
-          <label for="pp-rate" class="lbl" style={{ minWidth: 48 }}>Speed</label>
-          <input id="pp-rate" type="range" min={MIN_RATE} max={MAX_RATE} step={RATE_STEP} value={params.rate}
-            aria-valuetext={rateLabel(params.rate)}
-            onInput={(e) => set({ rate: clampRate(Number((e.target as HTMLInputElement).value)) })} />
-          <span class="pp-rate-val" aria-live="polite">{rateLabel(params.rate)}</span>
-          <div class="pp-presets" role="group" aria-label="Speed presets">
-            {RATE_PRESETS.map((r) => (
-              <button key={r} class="btn" aria-pressed={Math.abs(params.rate - r) < 0.001} style={Math.abs(params.rate - r) < 0.001 ? { borderColor: "var(--accent-2)", color: "var(--accent-2)" } : undefined}
-                onClick={() => set({ rate: r })}>{rateLabel(r)}</button>
-            ))}
-          </div>
+        <div class="pp-wide">
+          <Card title="Practice">
+            <div class="pp-rate">
+              <Slider label="Speed" value={Math.round(params.rate * 100)} min={Math.round(MIN_RATE * 100)} max={Math.round(MAX_RATE * 100)} step={Math.round(RATE_STEP * 100)} unit="%"
+                onChange={(v) => set({ rate: clampRate(v / 100) })} />
+              <div class="pp-presets" role="group" aria-label="Speed presets">
+                {RATE_PRESETS.map((r) => (
+                  <Chip key={r} selected={Math.abs(params.rate - r) < 0.001} onClick={() => set({ rate: r })}>{rateLabel(r)}</Chip>
+                ))}
+              </div>
+            </div>
+            <Switch label="Wait mode" hint="The song waits for you to hit the next note" checked={params.wait} onChange={(v) => set({ wait: v })} />
+            <span class="pp-lbl">Practice only these pieces</span>
+            <div class="pp-pieces" role="group" aria-label="Practice only these pieces">
+              {songPieces.map((p) => {
+                const off = hiddenSet.has(p.id);
+                return (
+                  <button key={p.id} type="button" class="ds-chip pp-piece" aria-pressed={!off} style={{ "--c": p.color } as Record<string, string>}
+                    onClick={() => set({ hidden: [...toggleHidden(hiddenSet, p.id, laneIds)] })}>
+                    <span class="pp-dot" aria-hidden="true" />
+                    {pieceName(p.id)}
+                  </button>
+                );
+              })}
+            </div>
+            <p class="ds-hint">Unselected pieces are not shown and not scored. Speed, wait mode and pieces are remembered for this song. Practice runs do not change your best score.</p>
+          </Card>
         </div>
-        <label class="pp-toggle">
-          <input type="checkbox" checked={params.wait} onChange={(e) => set({ wait: (e.target as HTMLInputElement).checked })} />
-          <span><b>Wait mode</b><small>The song waits for you to hit the next note</small></span>
-        </label>
-        <span class="lbl">Practice only these pieces</span>
-        <div class="pp-pieces" role="group" aria-label="Practice only these pieces">
-          {songPieces.map((p) => {
-            const off = hiddenSet.has(p.id);
-            return (
-              <label key={p.id} class={off ? "off" : ""} style={{ "--c": p.color } as Record<string, string>}>
-                <input type="checkbox" checked={!off} onChange={() => set({ hidden: [...toggleHidden(hiddenSet, p.id, laneIds)] })} />
-                {pieceName(p.id)}
-              </label>
-            );
-          })}
-        </div>
-        <p class="pp-note">Unchecked pieces are not shown and not scored. Speed, wait mode and pieces are remembered for this song. Practice runs do not change your best score.</p>
-      </section>
+      </div>
 
       {song.missingAudio && song.missingAudio.length > 0 && (
         <p class="pp-notice" role="alert">
@@ -208,9 +197,9 @@ export default function PrePlay({ songId }: { songId: string }) {
       )}
       {song.audio.length === 0 && <p class="pp-notice">No audio is stored for this song: you will play to a metronome click that follows the chart's tempo.</p>}
       {params.mix === "clickonly" && song.audio.length > 0 && (
-        <p class="pp-note">Click only: no music, just a metronome that follows the chart's tempo (accent on beat 1).</p>
+        <p class="ds-hint">Click only: no music, just a metronome that follows the chart's tempo (accent on beat 1).</p>
       )}
-      <p class="pp-note">On the next screen, tap once more to unlock audio (browsers require a tap).</p>
+      <p class="ds-hint">On the next screen, tap once more to unlock audio (browsers require a tap).</p>
     </div>
   );
 }
