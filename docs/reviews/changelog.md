@@ -1,5 +1,8 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Polish sprint Block H (freeze preparation, docs only)
+- README rewritten as a short showcase; CLAUDE.md status and next work updated; `final-checklist.md` for the phone and the kit, with the visual findings of the final phone pass.
+
 ## Polish sprint Blocks G and F (Phase 9 Progress, Songs list), on main
 - Progress screen: days in a row with the last 7 days, total stars, days played, the last 5 runs with grade and date, personal bests per song and difficulty. With no runs yet: "Play the demo song".
 - Runs are saved on this device only and go into backups (`progress.json`); restoring merges or replaces them. A run with no hits is not counted.

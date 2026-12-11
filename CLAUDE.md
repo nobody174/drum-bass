@@ -35,10 +35,14 @@ After each milestone: short TL;DR in chat, details in `docs/`, and ask the user 
 
 `docs/reference/nitro-max-kit.md` and `nitro-max-kit.json` describe the real kit from photos: 1 crash, 1 ride, 3 toms, hi-hat with foot controller, exact placement, and MIDI notes from the manual. The default preset and starter MIDI map now match it (see `docs/m3-kit-apply.md`). The notes come from the manual's PDF text and are still unverified on the real kit: use the "Learn all pads" wizard and log results in `docs/m3-kit-verification.md`. Never commit photos of the kit (the repo is public).
 
-## Next work (see docs/master-plan.md section 12)
+## Next work
 
-M6 real-kit field test (needs the kit; log in `docs/m3-kit-verification.md`) and M7 phone-fit Play screen can run in parallel. Then M8 first-run + Home + share target import, M9 curriculum + lesson/chart generator, M10 private progress + coach, M11 theme + game feel. Copy-paste task prompts are in master-plan section 15. Do not bundle copyrighted songs or charts; real songs are user-imported Clone Hero files.
+Freeze is being prepared (polish sprint Block H: docs only). Open, in order:
+1. **Real-kit retest** with the Nitro Max (USB-OTG): connect, Learn all pads, calibrate, first groove, real hits on Results and Progress. Checklist: `docs/reviews/final-checklist.md`; log notes in `docs/m3-kit-verification.md`.
+2. **Hi-hat check**: closed 42 / open 46 / pedal 44 on the real kit after the one-time repair; fix the older "Alesis Nitro Max" preset conflict (closed and pedal both 42).
+3. Owner's manual phone pass (install, offline, touch, readability at 70 cm); open items in `docs/reviews/open-tests.md`.
+After the freeze: remaining redesign phase 8 (Song start) and phase 10 (polish and switch), then master-plan M9 curriculum + lesson generator and M10 coach (`docs/master-plan.md` section 12, prompts in section 15; `docs/reviews/backlog.md`). Do not bundle copyrighted songs or charts; real songs are user-imported Clone Hero files.
 
 ## Current status
 
-M0-M3 written and mostly phone-tested (M0, M1, M2 demo, M3 kit view OK on the test phone). M4 (Settings, latency calibration, backup/restore) and M5 (speed with pitch kept via in-repo WSOLA stretch, A-B loop, wait mode, hide pieces) written; awaiting phone test. Still unverified: real kit notes (use the Learn wizard), real Clone Hero files, audio sync, latency and stretched-audio quality/memory on real hardware. Not built: nb/en language, split mode, M6 polish. See docs/m*-*.md.
+M0-M5 built (kit editor, Clone Hero / MIDI import, lanes and kit view, Settings, latency calibration, backup/restore, speed with pitch kept, A-B loop, wait mode, hide pieces). Redesign phases 0-9 done on `main` through the 2026-12 polish sprint (Blocks A-G): tokens and design system, shell and Home, phone-fit Play, Highway renderer, kit view and Results, first-run journey, hi-hat zone fix, Songs list, Progress (local, in backups). Phone-checked over adb in a Chrome tab (60 fps, p95 ~16.7 ms); status per phase in `docs/reviews/progress.md`. Still open: the real-kit retest (notes, latency, audio sync with real hits), the hi-hat check, real Clone Hero files on the phone, installed-app and offline checks. Not built: nb/en language, split mode, curriculum/coach. Tag `rock-v1-m5` marks the classic look; never move it.

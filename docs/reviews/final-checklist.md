@@ -1,0 +1,42 @@
+# Final checklist (freeze)
+
+Tick each line and note anything odd next to it. Phone: landscape, on the module ledge, about 70 cm away. Detailed history of each item: `open-tests.md`.
+
+## Phone, without the kit
+
+Before you start: Settings > Data > Export > **Everything incl. songs and audio**, so the current state is safe.
+
+- [ ] **Install:** open <https://nobody174.github.io/drum-bass/> in Chrome, menu > Install app (or Add to Home screen). The icon is the orange crossed sticks; the launcher does not cut them.
+- [ ] **Open from the home screen:** the app opens full screen (no address bar) on Home, in landscape. Flight mode on, close and reopen: it still opens.
+- [ ] **Demo song with pads:** Songs > Add songs > Import demo song (skip if it is there). Open it, Start, Tap to play. The four on-screen pads play their lanes; hits show PERFECT / GOOD / OK on the highway. Switch to Kit view: the pieces fill the screen, the kick sits clear of the pads, words read at 70 cm.
+- [ ] **Results:** after a run with hits: stars, headline, grade (8+ notes), timing, one tip, Try again and Back. After a run where you touched nothing: "No hits detected" with Kit and Monitor.
+- [ ] **Progress:** the run with hits shows under Last runs with grade and date; days in a row is 1 with today's dot lit; a personal best for that difficulty. The no-hit run is not there.
+- [ ] **Songs:** Add songs opens Song folder, Files or zip, Import demo song. Delete asks first; Keep leaves the song. The card shows its difficulties and "Best grade".
+- [ ] **Kit:** the saved kit shows; drag a piece and lock; Tools > On-screen pads and MIDI monitor open.
+- [ ] **Settings:** theme, latency, sound settings open and save after a reload.
+- [ ] **Backup/restore:** export a backup (Everything incl. songs and audio); Clear everything (Progress and songs are empty); import the backup with **Replace my data...**: kits, songs, settings and Progress come back.
+
+## Kit, tomorrow (Nitro Max over USB-OTG)
+
+- [ ] **Connect:** module on, USB-OTG cable into the phone. Kit > Run first-time setup again. Step 1 shows "Kit connected: Alesis Nitro Max".
+- [ ] **Check signal:** hit each pad; the right piece name lights up. Next unlocks.
+- [ ] **Learn pads:** walk all steps. Hi-hat: closed with the pedal pressed down = 42, open = 46, pedal alone = 44. If the splash step hears 44, choose Keep, then Skip. The summary shows closed 42 and pedal 44. Write the notes in `docs/m3-kit-verification.md`.
+- [ ] **Calibrate:** run the latency calibration; note the input latency it sets.
+- [ ] **First groove:** opens the demo at 75%, wait mode, only hi-hat and kick. Play it through: hits land on time, closed hi-hat and pedal chicks count (no stray hits), Results shows stars and a grade.
+- [ ] Afterwards: Progress shows the run; a second song at full speed feels in sync with the audio.
+- [ ] Kit > Presets: the older "Alesis Nitro Max" preset has closed and pedal both on 42; fix it with Learn all pads or delete it.
+
+## Final phone pass (Block H, 2026-12-11): what looks wrong, not fixed yet
+
+Claude over adb, Note20 Ultra, Chrome tab 808x331 (dpr 2.625), live deploy `index-PiYn5XBD.js`, no kit, demo song, no hits. Owner data saved before and restored after (`phone-blockh.json`: restored, 0 page errors). Screens: `docs/img/redesign/blockh-phone-*.png`. The phone appears to use the Classic theme, which explains most of the orange below.
+1. **Kit view (Play):** the KICK label is wider than the pedal box and is cut to "KICI"; the miss mark on Tom 1 is a large cross without the word (the word is dropped below 16 px, by design, but it reads as a big X).
+2. **Kit editor:** the KICK label also touches the box edges. "Learn all pads" has an orange outline (orange is meant for the main action only).
+3. **Practice drawer in kit view:** it covers the left third of the kit (hi-hat hidden), shows the speed twice (value 100% and the selected 100% chip), and its lower part is cut by the pad row (scroll needed).
+4. **MIDI monitor:** the status says "Connected." in green while the device list says "No MIDI inputs found" (MIDI access granted, no device). Misleading without the kit.
+5. **Progress:** with a stored song best but no recorded runs (bests from before Progress existed), it shows the full layout with zeros and "No runs recorded yet." instead of the friendly empty state with "Play the demo song". The personal-best row has a score but empty stars and no grade.
+6. **Song start:** the Audio choices wrap ("Click Only" on a second row, cut at the fold); the screen needs a scroll to reach the lower settings at 331 px height.
+7. **Results preview (`#/dev/results`, dev only):** the rail highlights Settings, and Try again / Back fall below the fold at 331 px. The real Results inside Play (no-hit run) fits.
+8. **Orange outside Start/CTA:** selected segments (Song start difficulty and audio, Pads velocity), Settings tab, switch, slider and Test sound buttons. Check in the Stage theme before treating it as a bug.
+9. **First-run Check step:** the disabled Next is a dark teal block with dark text; it reads as enabled-but-dim. Fine functionally.
+10. **Grade F at score 0** shows in the HUD after 8 missed notes during a no-hit run (by design: grade after 8 notes), next to the "No hits detected" Results that hides the grade.
+Not checked on the phone: a run with real hits (stars and grade on Progress), Home in portrait, the installed app full screen, offline.
