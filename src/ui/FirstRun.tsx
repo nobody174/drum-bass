@@ -30,12 +30,19 @@ export default function FirstRun({ query }: { query: URLSearchParams }) {
   // Every step starts at the top (the Learn and Calibrate steps are taller than the screen).
   useEffect(() => { root.current?.scrollIntoView?.({ block: "start" }); }, [step]);
 
+  /** Set once the journey is left (Close, the end, or the route changed): late async callbacks then do nothing. */
+  const left = useRef(false);
+  useEffect(() => () => { left.current = true; }, []);
+
   const go = (i: number) => {
+    if (left.current) return;
     setStepState(i);
     saveFirstRun({ done: false, step: i });
   };
   /** Ends the journey (finished, skipped past the end or closed). It can be run again from Home or Kit. */
   const leave = (href = "#/") => {
+    if (left.current) return;
+    left.current = true;
     saveFirstRun({ done: true, step: 0 });
     location.hash = href;
   };
@@ -101,7 +108,7 @@ function ConnectStep({ onNext, onSkip }: StepProps) {
     <>
       <p class={`fr-status${device ? " on" : ""}`} role="status" aria-live="polite">
         <span class="fr-status-dot" aria-hidden="true" />
-        {connectLine(midi.status, device)}
+        <span class="fr-status-text">{connectLine(midi.status, device)}</span>
       </p>
       <Actions onSkip={onSkip}>
         {device || midi.status === "unsupported"
@@ -166,9 +173,12 @@ function LearnStep({ onNext, onBack, onSkip }: StepProps) {
   const [preset, setPreset] = useActivePreset();
   const presetRef = useRef<KitPreset | null>(null);
   presetRef.current = preset;
-  const saving = useRef<Promise<void>>(Promise.resolve());
+  /** Saves run in order; resolves false once any save failed. */
+  const saving = useRef<Promise<boolean>>(Promise.resolve(true));
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Keyboard keys play pads too (as in the kit editor), so Learn works without the kit.
+  useEffect(() => { startVirtualKeyboard(); return () => stopVirtualKeyboard(); }, []);
 
   /** Same model functions as the kit editor; every change is saved at once (in order). */
   const apply = (effects: NoteEffect[]) => {
@@ -177,13 +187,21 @@ function LearnStep({ onNext, onBack, onSkip }: StepProps) {
     const next = effects.reduce((acc, e) => (e.note === null ? clearNote(acc, e.piece, e.zone) : setNote(acc, e.piece, e.zone, e.note)), p);
     presetRef.current = next;
     setPreset(next);
-    saving.current = saving.current.then(() => kitStore.savePreset(next)).catch(() => setError("Could not save the pad notes. Try again in Kit."));
+    saving.current = saving.current.then((ok) => kitStore.savePreset(next).then(() => ok, () => false));
+  };
+  /** Finish moves on once everything is saved; Cancel stays on this step. A failed save stays here and says so. */
+  const exit = (finished: boolean) => {
+    setRunning(false);
+    void saving.current.then((ok) => {
+      if (!ok) { setError("Could not save the pad notes. Try Learn again, or skip and use Kit later."); saving.current = Promise.resolve(true); return; }
+      if (finished) onNext();
+    });
   };
 
   if (running && preset) {
     return (
       <div class="fr-learn">
-        <LearnWizard preset={preset} onApply={apply} onTarget={() => {}} onExit={() => { setRunning(false); void saving.current.then(onNext); }} />
+        <LearnWizard preset={preset} onApply={apply} onTarget={() => {}} onExit={exit} />
       </div>
     );
   }

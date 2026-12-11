@@ -108,17 +108,22 @@ export function createKitStore(backend: KitBackend): KitStore {
   };
 
   /** One-time repair of hi-hats that lost a required zone in the Learn wizard. Returns the ids it changed. */
+  // Best effort: a storage error here must never block loading the kit; it is simply tried again next launch.
   const repairHihats = async (): Promise<string[]> => {
-    if ((await backend.getMeta(HIHAT_REPAIR_META_KEY)) === '1') return [];
     const changed: string[] = [];
-    for (const p of await backend.getAll()) {
-      const r = repairHihatZones(p);
-      if (r.fixed.length) {
-        await backend.put(r.preset);
-        changed.push(p.id);
+    try {
+      if ((await backend.getMeta(HIHAT_REPAIR_META_KEY)) === '1') return [];
+      for (const p of await backend.getAll()) {
+        const r = repairHihatZones(p);
+        if (r.fixed.length) {
+          await backend.put(r.preset);
+          changed.push(p.id);
+        }
       }
+      await backend.setMeta(HIHAT_REPAIR_META_KEY, '1');
+    } catch {
+      /* not marked done: retried on the next launch */
     }
-    await backend.setMeta(HIHAT_REPAIR_META_KEY, '1');
     return changed;
   };
 

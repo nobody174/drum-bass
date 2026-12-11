@@ -223,9 +223,9 @@ export function LearnWizard({ preset, onApply, onTarget, onExit }: LearnWizardPr
         <button class="ke-btn" disabled={session.index === 0} onClick={() => nav(back)}>Back</button>
         <button class="ke-btn" onClick={() => act(redo)}>Redo</button>
         <button class="ke-btn accent" onClick={skipStep}>Skip</button>
-        <button class="ke-btn" onClick={() => onExit(false)}>Cancel</button>
+        <button class="ke-btn" onClick={() => { const fix = finishRepairs(sessionRef.current); if (fix.effects.length) applyRef.current(fix.effects); onExit(false); }}>Cancel</button>
       </div>
-      <p class="kw-sub muted">Each hit is saved at once, also while the kit is locked. Cancel keeps what is already saved.</p>
+      <p class="kw-sub muted">Each hit is saved at once, also while the kit is locked. Cancel keeps what is already saved (a required pad left without a note gets its manual default back).</p>
 
       <details open class="kw-pads">
         <summary>Virtual pads</summary>

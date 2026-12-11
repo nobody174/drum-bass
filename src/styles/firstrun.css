@@ -14,7 +14,8 @@
 .fr-title { margin: 0; font-family: var(--font-head); font-size: var(--fs-title); font-weight: 400; letter-spacing: .04em; color: var(--text); }
 .fr-text { margin: 0; font-size: var(--fs-body); color: var(--text); max-width: 60ch; }
 .fr-status { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); font-size: var(--fs-body); color: var(--text); }
-.fr-status-dot { width: var(--sp-3); height: var(--sp-3); border-radius: 50%; border: 2px solid var(--muted); box-sizing: border-box; }
+.fr-status-text { flex: 1 1 0; min-width: 0; }
+.fr-status-dot { flex: none; width: var(--sp-3); height: var(--sp-3); border-radius: 50%; border: 2px solid var(--muted); box-sizing: border-box; }
 .fr-status.on .fr-status-dot { background: var(--alive); border-color: var(--alive); }
 .fr-actions { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .fr-actions > :last-child { flex: 1; min-height: var(--touch-primary); }

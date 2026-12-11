@@ -242,6 +242,21 @@ describe('one-time hi-hat repair (Learn wizard lost closed and pedal, 2026-12-06
     expect('closed' in b.kits.get(p.id)!.pieces.find((x) => x.id === 'hihat')!.midiNotes).toBe(false);
   });
 
+  it('a storage error during the repair never blocks loading the kit (retried next launch)', async () => {
+    const b = memoryBackend();
+    const p = broken();
+    b.kits.set(p.id, structuredClone(p));
+    b.meta.set(MIGRATION_META_KEY, '2');
+    const put = b.put;
+    b.put = async () => { throw new Error('quota'); };
+    const active = await createKitStore(b).ensureDefault();
+    expect(active.id).toBe(p.id);
+    expect(b.meta.get(HIHAT_REPAIR_META_KEY)).toBeUndefined();
+    b.put = put;
+    await createKitStore(b).ensureDefault();
+    expect(b.kits.get(p.id)!.pieces.find((x) => x.id === 'hihat')!.midiNotes.closed).toBe(42);
+  });
+
   it('leaves a healthy kit untouched and a fresh install records the repair as done', async () => {
     const b = memoryBackend();
     const healthy = createDefaultPreset();
