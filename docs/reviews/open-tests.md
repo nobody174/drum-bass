@@ -99,3 +99,16 @@ Checked by Claude over adb in a Chrome tab (live deploy, demo song, no input): k
 - [ ] After the update, Kit shows the hi-hat zones of "Alesis Nitro Max (real kit)" as closed 42, open 46, pedal 44, half-open 23 (the one-time repair). Play: closed hi-hat hits and pedal chicks count (no stray hits).
 - [ ] Kit view at 70 cm: pieces fill the height, none overlap, the MISS and PERFECT words read well on the pieces without a plate.
 - [ ] Play the demo without touching anything: Results says "No hits detected. Is the kit connected?" with Kit and Monitor; no stars, no grade, no tip, no chart.
+
+## Polish sprint Blocks G and F (Progress, Songs list, kit view kick), for the phone
+
+Checked by Claude over adb in a Chrome tab (live deploy before the review fixes, demo song, no input): Songs list with chips, Add songs choices, the delete question (Keep), kit view at 60 fps with the kick clear of the pad row, Progress after a run. Your own progress was saved first and put back after. Not checked: a real import through the new choices on the phone, a run with real hits (stars, grade and best on Progress), backup and restore with progress on the phone, the installed app full screen.
+- [ ] Progress with no runs: "No runs yet" and "Play the demo song" opens the demo's start screen.
+- [ ] Play the demo with hits (pads or kit). Progress shows 1 day in a row, today's dot lit, the run with grade and stars, and a personal best for that difficulty; Songs shows "Best grade X" on the card.
+- [ ] Play the demo without touching anything: Progress does not change (a run without hits is not counted).
+- [ ] A practice run (speed 75% or wait mode) shows a Practice chip in Last runs and does not change the personal best.
+- [ ] Next day: play once; days in a row goes to 2.
+- [ ] Settings > Data: export a backup, check that "Clear everything" empties Progress, then restore; Progress comes back.
+- [ ] Songs > Add songs: Song folder and Files or zip open the same pickers as before and import a Clone Hero song; Import demo song appears only when the demo is not in the list.
+- [ ] Songs > Delete on a song: the question shows Delete and Keep; Keep leaves it; Delete removes it.
+- [ ] Kit view at 70 cm: the kick and its glow are fully visible above the pad row.

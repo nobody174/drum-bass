@@ -13,8 +13,8 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 | 5 | Highway renderer | **waiting for real-world test** (polish sprint Block B; phone and kit not checked) |
 | 6 | Kit view and Results | **waiting for real-world test** (polish sprint Block C; phone checked over adb in a Chrome tab; kit not checked) |
 | 7 | First-run journey | **waiting for real-world test** (polish sprint Block E; fresh-install walk in desktop Chrome with virtual input; kit not checked) |
-| 8 | Songs and Song start | not started |
-| 9 | Progress | not started |
+| 8 | Songs and Song start | **started** (polish sprint Block F, light: Songs list only; Song start not redone) |
+| 9 | Progress | **waiting for real-world test** (polish sprint Block G; phone checked over adb in a Chrome tab; kit not checked) |
 | 10 | Polish and switch | not started |
 
 ## Phase 0 notes
@@ -117,6 +117,8 @@ One full song on "easy" with the real Nitro Max over USB-OTG: grade F, 33.0 %, s
 | C | Phase 6 Kit view + Results; MISS overlap, MISS block, HUD layout, kitView/draw.ts sprites, Results/PrePlay/Monitor/pad row on tokens | **waiting for real-world test** (phone run over adb: Highway, Flat, kit view, Results, frame times; kit not checked) |
 | D | Wire the art: hero, metal texture, sticks icon, PWA icons, logo, empty-songs | **waiting for real-world test** (no phone attached: installed icon not checked) |
 | E | Block C review fixes (kit view fit, Results without hits, empty histogram); Phase 7 first-run journey; hi-hat zones fix | **waiting for real-world test** (no kit; virtual and mock input only; phone run over adb in a Chrome tab: kit view, Highway, Results without hits, journey screens, hi-hat repair read back) |
+| G | Phase 9 Progress (streak, stars, last runs, personal bests; in backups); kit view kick clear of the pad row | **waiting for real-world test** (phone run over adb in a Chrome tab: Progress, kit view; no kit) |
+| F | Songs (light): one Add songs button, Delete asks first, difficulty and best-grade chips | **waiting for real-world test** (phone run over adb: list, choices, delete question; no real import done on the phone) |
 
 ### Block B notes (Phase 5: Highway renderer)
 
@@ -155,6 +157,17 @@ One full song on "easy" with the real Nitro Max over USB-OTG: grade F, 33.0 %, s
 - **Doc corrections:** Settings said there is no reduced-effects setting and mentioned "shakes" (there are none); the check's banned-API
   grep flags any gradient or even the word `shadowBlur` in a comment under `src/render/`, which is stricter than the hard rule's
   "per frame" wording; the new code meets the strict version.
+
+### Block G and F notes (Phase 9 Progress, Songs list, kit view bottom margin)
+
+- **Progress (Phase 9):** `#/progress` replaces the placeholder. Cards: streak ("days in a row", with the last 7 days as dots, today ringed), total stars and days played, the last 5 runs (title, Today / Yesterday / date, difficulty, accuracy, grade or a Practice chip, stars) and personal bests per song and difficulty (best score from the song record, best grade and stars from progress; each song links to its start screen). No runs yet: "No runs yet" card with "Play the demo song" (imports the demo once if needed, then opens its start screen). Tokens and design-system components only; no animation.
+- **Data:** new key `drumbass.progress` (format in `storage-rules.md`): last 50 runs, played days (local dates, max 1100), best per song and difficulty. A run is recorded once when Results opens; not for previews, runs that ended before any note, or runs **without a single hit** (kit unplugged: no day, no run; reviewer item). Practice runs count as a played day but never as a best. The streak counts from today, or from yesterday if today has no run yet. Read strictly: malformed entries, impossible dates and `__proto__` keys are dropped.
+- **Backup:** `progress.json` is in every backup (light ones too). Replace mode restores it exactly; add mode merges (days united, newest 50 runs, better best kept) and first moves runs and bests to the song ids used on this device (a song skipped as a duplicate, or given a new id because its id was taken). A failed write is a warning in the import summary, not "progress restored". Older backups without the file leave progress alone. Clear everything clears it; Clear settings does not. Settings > Data texts mention progress.
+- **Songs (Block F, light):** the header has one "Add songs" button (cyan play style, `aria-expanded`); it opens three choices: Song folder, Files or zip, Import demo song (only when the demo is not in the library). The file inputs, accepted types, duplicate question and status messages are the same code as before. Delete is a small transparent text button in the card corner; it asks "Delete this song?" with Delete (danger) and Keep, and focus moves to Keep, then back to Delete (reviewer item). Cards show difficulty badges in difficulty order and a "Best grade X" chip when progress has one, plus the best score as before.
+- **Kit view kick (owner's phone):** the pedal outline already kept 14 px above the pad row, but its lit halo (14 px) and the hit flash reached the pads, so it looked cut off. `fitKit` has a separate bottom room, token `PLAYFIELD.kitBottom` = `kitMargin` + `kitHalo` (28 px); the halo spread is a token now too. A test checks at all four canvas sizes that every piece's outline, flash growth and halo stay above the pad row. The approach rings still start outside the pieces and can pass under the pads at the start of their travel (faint, by design).
+- **Checks:** tests 643 -> 674 (progress model 17, Progress view 2, Songs 3, backups +7, Results rule 1, kit fit +1). check:ui strict: 36 unique findings (was 48), 0 new, 53 resolved; frames p50 16.7 / p95 16.8 ms at 4x CPU throttle. Classic and preview builds pass. Progress with data and the Songs states were also shot in desktop Chrome with seeded data (`blockg-progress-data-*`, `blockf-library-*`).
+- **Reviewer (fresh agent):** no must-fix. Fixed: runs without hits counted as play days; merged bests could attach to no song or the wrong one after an add-mode restore; a failed progress write reported success; focus dropped to the page after a choice, Delete or Keep; parse kept the first 50 runs instead of the newest; impossible dates accepted; `kitBottom` now tested against margin + halo; `aria-controls` only while the choices exist. Left as nits: a Progress screen left open past midnight keeps yesterday's "today" until reopened; "Last runs" still lists a deleted song (its runs stay; it no longer counts in stars).
+- **Phone run (Note20 Ultra, Chrome 158, live deploy `index-D5jgMnlh.js`, Chrome tab 808x331, dpr 2.625, demo song, no input):** Songs list, Add songs open, delete question (Keep pressed, nothing deleted). Kit view p50 16.6 / p95 16.7 ms, 9 of 1194 frames over 20 ms (59.7 fps); the kick and its halo sit clear of the pad row. Progress after the run showed it (that build still recorded no-hit runs; fixed after review). The owner's own progress was saved before the run and put back after it (`progressRestored: true`). Screens: `docs/img/redesign/blockg-phone-*.png`, `blockf-phone-*.png`; numbers: `docs/reviews/phone-blockg.json`. Auto-rotate was switched to landscape for the run and restored.
 
 ### Block E notes (Block C review fixes, Phase 7 first-run journey, hi-hat zones)
 

@@ -1,5 +1,12 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Polish sprint Blocks G and F (Phase 9 Progress, Songs list), on main
+- Progress screen: days in a row with the last 7 days, total stars, days played, the last 5 runs with grade and date, personal bests per song and difficulty. With no runs yet: "Play the demo song".
+- Runs are saved on this device only and go into backups (`progress.json`); restoring merges or replaces them. A run with no hits is not counted.
+- Songs: one "Add songs" button opens Song folder, Files or zip, and the demo song. Delete is small and asks first. Each song shows its difficulties and a "Best grade" chip.
+- Kit view: the lowest piece (kick) and its glow stay clear of the pad row.
+- Tests: 643 -> 674. Findings: 36 unique (was 48), none new.
+
 ## Polish sprint Block E (Phase 7 first-run journey, hi-hat fix, Block C review fixes), on main
 - Kit view: the kit fills the playfield height and spreads into the free width between the HUD gutters; at least 20 px between pieces; judgement words have no plate.
 - Phone (Note20 Ultra over adb): kit view and Highway at 60 fps, p95 16.7 ms.

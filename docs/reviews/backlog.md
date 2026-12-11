@@ -12,7 +12,7 @@
 - ~~Judgement shapes for PERFECT (star), GOOD (tick), OK (dot)~~: done in lanes (Block B) and kit view (Block C).
 - Colour literals still live in `lanes.ts`, `kitView.ts`, `judgeStyle.ts`; move to a token module in phase 2.
 - Existing saved kit presets keep the old snare/tom 3 colours; decide in phase 6 whether to offer "apply new colours".
-- Backup/restore must include new `drumbass.` keys when they exist (phase 9); see `storage-rules.md`.
+- ~~Backup/restore must include new `drumbass.` keys when they exist (phase 9); see `storage-rules.md`.~~ Done in Block G (`progress.json`; look and navigation keys stay on the device by rule).
 - The "Learn all pads" button stays at the top of the Kit panel (also reachable from the wizard); the design wants it under Tools in phase 3/7.
 - Dock paragraph / pad row / approach pill removals belong to phase 4.
 
@@ -79,3 +79,12 @@
 - Kit view stretch is capped at 1.5x; on a very wide screen the kit stays centred with space either side. Revisit after the owner sees it at 70 cm.
 - The journey walk (desktop, fresh profile, virtual input) and the phone run are one-off scripts in the session scratchpad; move them into `scripts/` (with the phone serial and URLs as arguments, never in the repo).
 - Kit view: approach rings still pass over neighbouring pieces while they shrink (by design); only the pieces, lit rims and flashes keep the 20 px gap.
+
+## Added in polish sprint Blocks G and F (phase 9, phase 8 light)
+- Home streak chip and goals strip (phase 3 list) can now read `drumbass.progress`; not wired yet.
+- Progress keeps the "today" it had when opened; a screen left open past midnight shows yesterday's streak until reopened.
+- Deleting a song keeps its runs in "Last runs" and its bests in storage (not counted in stars once the song is gone). Decide whether Delete should also drop them, or Progress should mark them "deleted".
+- Progress has no per-piece or accuracy-over-time view yet (phase 10 / curriculum coach).
+- Song start (PrePlay) was not redone in Block F; the rest of phase 8 (song card art, sorting, search) is open.
+- The Songs choices are cards with a short explanation; a real drag-and-drop zone on desktop is not built (phone first).
+- The phone script for Block G (in the session scratchpad) saves and restores the owner's progress around the run; fold it into the `scripts/` phone runner suggested in Block E.

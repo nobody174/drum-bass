@@ -1,0 +1,21 @@
+{
+  "viewport": {
+    "w": 808,
+    "h": 331,
+    "dpr": 2.625
+  },
+  "script": "index-D5jgMnlh.js",
+  "results": {
+    "kitview": {
+      "frames": 1194,
+      "p50": 16.6,
+      "p95": 16.7,
+      "max": 33.3,
+      "over20": 9,
+      "fps": 59.7,
+      "refHz": 16.666666666666668
+    },
+    "progressRuns": 1,
+    "progressRestored": true
+  }
+}
