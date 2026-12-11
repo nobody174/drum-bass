@@ -24,7 +24,7 @@ Before you start: Settings > Data > Export > **Everything incl. songs and audio*
 - [~] **Calibrate (2026-12-11):** nine runs gave no stable result (-15 to +277 ms); latency kept at 73 ms. The wizard has no countdown (backlog). Repeat with the owner.
 - [x] **First groove (2026-12-11):** played through with the kit: 100%, 3 stars, 184 of 184 PERFECT, practice run so no grade and no best (wait mode, timing not measured). Stray hits from closed hi-hat or pedal chicks not confirmed.
 - [x] (2026-12-11) normal run at full speed: B, 77.4%, 2 stars, new best, timing on time (kick 12 ms early, snare 9 ms late). Progress shows the run, the best with grade and stars. Still to try: a real Clone Hero song for audio sync. Afterwards: Progress shows the run (done, as a practice run); a second song at full speed feels in sync with the audio.
-- [ ] Kit > Presets: the older "Alesis Nitro Max" preset has closed and pedal both on 42; fix it with Learn all pads or delete it.
+- [x] Kit > Presets: the older "Alesis Nitro Max" preset (closed and pedal both on 42) was deleted on 2026-12-11; only the real-kit preset remains.
 
 ## Final phone pass (Block H, 2026-12-11): what looks wrong, not fixed yet
 

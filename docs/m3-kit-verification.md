@@ -208,3 +208,9 @@ Demo song, Easy, 100% speed, wait mode off, all pieces visible, count-in 4, lane
 - Audio sync was judged by the run feeling normal to the player; not measured. Still to try: a real Clone Hero song with the full mix, and a harder difficulty.
 
 Open: ask the player whether the sound felt early or late against the notes; if it did, nudge the input latency by 5 ms steps in Settings > Calibration and replay.
+
+### Old preset deleted (2026-12-11, same session)
+
+The older preset "Alesis Nitro Max" (hi-hat closed and pedal both on 42, tom 2 on 47, tom 3 on 45) was deleted on the phone at the owner's request (Kit > Presets > Delete > Confirm delete). Only "Alesis Nitro Max (real kit)" remains and is active; its notes are unchanged (kick 36, snare 38 / rim 40, hi-hat closed 42 / open 46 / pedal 44 / half-open 23, toms 48 / 45 / 43, crash 49, ride 51). The backup `drum-bass-everything-2026-12-11.zip` made earlier that day still contains the old preset. Closes the hi-hat preset conflict.
+
+Real song: none was available (no Clone Hero files on the phone or in `fixtures/local/`); waiting for the owner to provide one. Songs are user-imported only.

@@ -39,7 +39,7 @@ After each milestone: short TL;DR in chat, details in `docs/`, and ask the user 
 
 Frozen for the showcase: tag `show-2026-12-11` on 28aa863 (after polish sprint Block I). Never move or delete it. Open, in order:
 1. **Real-kit retest** with the Nitro Max (USB-OTG): connect, Learn all pads, calibrate, first groove, real hits on Results and Progress. Checklist: `docs/reviews/final-checklist.md`; log notes in `docs/m3-kit-verification.md`.
-2. **Hi-hat check**: closed 42 / open 46 / pedal 44 on the real kit after the one-time repair; fix the older "Alesis Nitro Max" preset conflict (closed and pedal both 42).
+2. ~~Hi-hat check~~ done 2026-12-11: closed 42 / open 46 / pedal 44 confirmed on the real kit; the older conflicting preset was deleted. Learn all pads, a first groove and a normal run with real hits are logged in `docs/m3-kit-verification.md`. Still to do: calibration with the owner, and a real Clone Hero song for audio sync.
 3. Owner's manual phone pass (touch, readability at 70 cm); open items in `docs/reviews/open-tests.md`. The installed app was reinstalled on 2026-12-11 (new icon, data restored from a backup) and starts offline; see `docs/reviews/final-checklist.md`.
 After the freeze: remaining redesign phase 8 (Song start) and phase 10 (polish and switch), then master-plan M9 curriculum + lesson generator and M10 coach (`docs/master-plan.md` section 12, prompts in section 15; `docs/reviews/backlog.md`). Do not bundle copyrighted songs or charts; real songs are user-imported Clone Hero files.
 
