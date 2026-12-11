@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JudgeSummary } from "../../game/judge";
-import { STAR_THREE, STAR_TWO, TENDENCY_TIP_MS, headlineFor, hitNotes, noHitsFor, noHitsText, showGrade, starsFor, tipFor } from "./resultsModel";
+import { STAR_THREE, STAR_TWO, TENDENCY_TIP_MS, headlineFor, hitNotes, noHitsFor, noHitsText, recordsRun, showGrade, starsFor, tipFor } from "./resultsModel";
 
 function summary(p: Partial<JudgeSummary> = {}): JudgeSummary {
   return {
@@ -73,6 +73,17 @@ describe("results without hits", () => {
     expect(noHitsText("stray").body).toMatch(/Kit/);
     expect(showGrade(none, { ranked: true, practice: false })).toBe(false);
     expect(hitNotes(none)).toBe(0);
+  });
+});
+
+describe("which runs go into Progress", () => {
+  const sum = (p: Partial<Record<"perfect" | "good" | "ok" | "miss" | "stray", number>>) => ({ perfect: 0, good: 0, ok: 0, miss: 0, stray: 0, ...p });
+  it("records a played run, never a preview, an empty run or a run without hits", () => {
+    expect(recordsRun(sum({ good: 1, miss: 9 }))).toBe(true);
+    expect(recordsRun(sum({ good: 1 }), true)).toBe(false);
+    expect(recordsRun(sum({}))).toBe(false);
+    expect(recordsRun(sum({ miss: 40 }))).toBe(false);
+    expect(recordsRun(sum({ miss: 40, stray: 12 }))).toBe(false);
   });
 });
 

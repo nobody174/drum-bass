@@ -493,6 +493,36 @@ describe("progress in backups (phase 9)", () => {
     expect(dst.m.box.data.best["s1|easy"]!.grade).toBe("A");
   });
 
+  it("add mode moves merged progress to the ids its songs get on this device", async () => {
+    const src = withProgress(recordRun(recordRun(emptyProgress(),
+      runAt(8, { songId: "dupe-src", title: "Same Title" })),
+      runAt(9, { songId: "taken", title: "Fresh", stars: 3, grade: "A", accuracy: 95 })));
+    await seedSong(src.songs, "dupe-src", "Same Title", { "drums.ogg": [1] });
+    await seedSong(src.songs, "taken", "Fresh", { "drums.ogg": [2] });
+    const zip = (await exportBackup("everything", src.deps)).blob;
+    const dst = withProgress(emptyProgress());
+    await seedSong(dst.songs, "dupe-dst", "Same Title", { "drums.ogg": [1] }); // same song imported separately
+    await seedSong(dst.songs, "taken", "Another song", { "drums.ogg": [3] }); // id collision: "Fresh" gets a new id
+    const sum = await applyBackup(await inspectBackup(zip), { mode: "add", applySettings: false }, dst.deps);
+    expect(sum).toMatchObject({ songsAdded: 1, songsSkipped: 1, progress: "merged" });
+    const freshId = [...dst.songs.recs.values()].find((x) => x.title === "Fresh")!.id;
+    expect(freshId).not.toBe("taken");
+    const data = dst.m.box.data;
+    expect(Object.keys(data.best).sort()).toEqual([`dupe-dst|easy`, `${freshId}|easy`].sort());
+    expect(data.best["taken|easy"]).toBeUndefined(); // never attached to the other song with that id
+    expect(data.runs.map((r) => r.songId).sort()).toEqual(["dupe-dst", freshId].sort());
+  });
+
+  it("a progress write that fails is a warning, not a success", async () => {
+    const src = withProgress(recordRun(emptyProgress(), runAt(9)));
+    const zip = (await exportBackup("light", src.deps)).blob;
+    const dst = withProgress(emptyProgress());
+    dst.deps.progress = { ...dst.m.io, write: () => false };
+    const sum = await applyBackup(await inspectBackup(zip), { mode: "replace", applySettings: false }, dst.deps);
+    expect(sum.progress).toBeNull();
+    expect(sum.warnings.join(" ")).toMatch(/Progress could not be saved/);
+  });
+
   it("an older backup without progress.json leaves progress untouched", async () => {
     const zip = new Blob([zipSync({
       "manifest.json": strToU8(JSON.stringify({ format: "drum-bass-backup", app: "drum-bass", schemaVersion: 1, createdAt: "x", includesSongs: false, counts: { kits: 0, songs: 0 } })),

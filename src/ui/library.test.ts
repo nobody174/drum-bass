@@ -71,9 +71,11 @@ describe("Songs screen (Block F)", () => {
     expect(store.deleted).toEqual([]);
     expect(root.textContent).toMatch(/Delete this song\?/);
     const keep = [...root.querySelectorAll("button")].find((b) => b.textContent === "Keep")!;
+    expect(document.activeElement).toBe(keep); // focus follows the question, not lost to <body>
     keep.click();
     await flush();
     expect(store.deleted).toEqual([]);
+    expect(document.activeElement).toBe(root.querySelector(".lib-del")); // and goes back to the row's Delete
     (root.querySelector(".lib-del") as HTMLButtonElement).click();
     await flush();
     [...root.querySelectorAll("button")].find((b) => b.textContent === "Delete" && b.classList.contains("ds-btn-danger"))!.click();

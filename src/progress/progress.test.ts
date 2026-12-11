@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   MAX_RUNS, PROGRESS_KEY, bestGrade, bestKey, dayBefore, dayOf, emptyProgress, loadProgress, mergeProgress, parseProgress,
-  bestRows, recentDays, recordRun, runDateLabel, saveProgress, streak, totalStars, weekdayLetter, type RunRecord,
+  bestRows, recentDays, recordRun, remapProgress, runDateLabel, saveProgress, streak, totalStars, weekdayLetter, type RunRecord,
 } from "./progress";
 
 const at = (day: string, h = 18) => {
@@ -10,6 +10,33 @@ const at = (day: string, h = 18) => {
 };
 const run = (p: Partial<RunRecord> = {}): RunRecord => ({
   at: at("2026-12-10"), songId: "s1", title: "Song", difficulty: "easy", score: 1000, accuracy: 80, grade: "B", stars: 2, practice: false, ...p,
+});
+
+describe("review fixes", () => {
+  it("rejects impossible dates in stored days", () => {
+    const p = parseProgress({ days: ["2026-12-10", "2026-13-45", "2026-02-30", "2024-02-29", "0000-00-00"] });
+    expect(p.days).toEqual(["2024-02-29", "2026-12-10"]);
+  });
+
+  it("keeps the newest runs even when the stored list is out of order", () => {
+    const runs = Array.from({ length: MAX_RUNS + 10 }, (_, i) => run({ at: at("2026-12-10") + i * 1000 }));
+    const p = parseProgress({ runs }); // oldest first: the newest ten sit past the cut-off
+    expect(p.runs).toHaveLength(MAX_RUNS);
+    expect(p.runs[0]!.at).toBe(runs[runs.length - 1]!.at);
+  });
+
+  it("remapProgress moves runs and bests to new song ids and keeps the better best on a clash", () => {
+    let p = recordRun(emptyProgress(), run({ songId: "a", stars: 1, grade: "D", accuracy: 60 }));
+    p = recordRun(p, run({ songId: "b", stars: 3, grade: "A", accuracy: 95 }));
+    const out = remapProgress(p, new Map([["a", "b"], ["b", "c"]]));
+    expect(out.runs.map((r) => r.songId).sort()).toEqual(["b", "c"]);
+    expect(out.best[bestKey("c", "easy")]!.grade).toBe("A");
+    expect(out.best[bestKey("b", "easy")]!.grade).toBe("D");
+    expect(remapProgress(p, new Map())).toBe(p);
+    const clash = remapProgress(p, new Map([["a", "b"]]));
+    expect(Object.keys(clash.best)).toEqual([bestKey("b", "easy")]);
+    expect(clash.best[bestKey("b", "easy")]!.grade).toBe("A");
+  });
 });
 
 describe("days and streak", () => {

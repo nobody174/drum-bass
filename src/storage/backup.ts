@@ -30,7 +30,7 @@ import { MAX_APPROACH_SEC, MIN_APPROACH_SEC } from "../render/kitGeometry";
 import { DEFAULT_SETTINGS, settingsStore, type AppSettings } from "../settings/store";
 import { APPROACH_KEY, DISPLAY_KEY, loadApproach, loadDisplayMode, saveApproach, saveDisplayMode, type DisplayMode } from "../ui/play/params";
 import { createSongIdbBackend, type SongBackend, type SongRecord } from "./songs";
-import { clearProgress, loadProgress, mergeProgress, parseProgress, saveProgress, type ProgressData } from "../progress/progress";
+import { clearProgress, loadProgress, mergeProgress, parseProgress, remapProgress, saveProgress, type ProgressData } from "../progress/progress";
 
 export const BACKUP_APP_ID = "drum-bass";
 export const BACKUP_FORMAT = "drum-bass-backup";
@@ -115,10 +115,11 @@ export interface SettingsIO {
 /** Progress (localStorage `drumbass.progress`). */
 export interface ProgressIO {
   read(): ProgressData;
-  write(p: ProgressData): void;
+  /** False when the data could not be stored (storage full or blocked). */
+  write(p: ProgressData): boolean | void;
   clear(): void;
 }
-export const defaultProgressIO: ProgressIO = { read: loadProgress, write: (p) => void saveProgress(p), clear: clearProgress };
+export const defaultProgressIO: ProgressIO = { read: loadProgress, write: saveProgress, clear: clearProgress };
 
 export interface BackupDeps {
   /** Defaults to the localStorage progress store. */
@@ -964,7 +965,8 @@ export async function applyBackup(
       }
     }
 
-    // ---- songs
+    // ---- songs. Backup song id -> id on this device, so merged progress follows its songs (add mode).
+    const songIds = new Map<string, string>();
     if (hasSongs(p)) {
       const existing = await deps.songs.getAllSummaries();
       const takenIds = new Set(replace ? [] : existing.map((s) => s.id));
@@ -975,12 +977,14 @@ export async function applyBackup(
         const dup = !replace && existing.find((e) => norm(e.title) === norm(s.record.title) && norm(e.artist) === norm(s.record.artist));
         if (dup) {
           sum.songsSkipped++;
+          if (dup.id !== s.record.id) songIds.set(s.record.id, dup.id);
           sum.warnings.push(`"${s.record.title}" is already in the library and was not added again.`);
           continue;
         }
         const id = takenIds.has(s.record.id) || written.has(s.record.id) ? newId() : s.record.id;
         const audio = await p.readAudio(s);
         await deps.songs.putSong({ ...s.record, id }, audio);
+        if (id !== s.record.id) songIds.set(s.record.id, id);
         takenIds.add(id);
         written.add(id);
         sum.songsAdded++;
@@ -1000,8 +1004,9 @@ export async function applyBackup(
     // add merges (days united, newest runs kept, better best per song and difficulty).
     if (hasProgress(p)) {
       const io = deps.progress ?? defaultProgressIO;
-      io.write(replace ? p.progress! : mergeProgress(io.read(), p.progress!));
-      sum.progress = replace ? "replaced" : "merged";
+      const ok = io.write(replace ? p.progress! : mergeProgress(io.read(), remapProgress(p.progress!, songIds)));
+      if (ok === false) sum.warnings.push("Progress could not be saved on this device (storage is full or blocked).");
+      else sum.progress = replace ? "replaced" : "merged";
     }
 
     // ---- settings (last: cannot half-fail, and a failed song write leaves them untouched)

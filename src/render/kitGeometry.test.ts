@@ -216,6 +216,10 @@ describe("wordRooms (kit view words never overlap)", () => {
 });
 
 describe("fitKit (kit view fills the playfield)", () => {
+  it("keeps room under the lowest piece for the margin plus the halo", () => {
+    expect(PLAYFIELD.kitBottom).toBe(PLAYFIELD.kitMargin + PLAYFIELD.kitHalo);
+  });
+
   const opts = { gutter: LAYOUT.gutter, top: PLAYFIELD.progress + 4, margin: PLAYFIELD.kitMargin, bottom: PLAYFIELD.kitBottom, maxStretch: PLAYFIELD.kitStretch, minGap: PLAYFIELD.kitGap };
   // Play field canvas sizes: 800x360 phone minus the pad row, a narrower phone, a larger one, and the owner's phone in
   // a Chrome tab (808x331 viewport, 808x281 canvas: measured over adb).

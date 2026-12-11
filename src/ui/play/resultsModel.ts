@@ -36,6 +36,14 @@ export function noHitsFor(s: Pick<JudgeSummary, "perfect" | "good" | "ok" | "mis
   return s.stray > 0 ? "stray" : "none";
 }
 
+/**
+ * Whether a finished run goes into Progress (history, days played, bests): not a preview, at least one note was due,
+ * and something was hit (a run with the kit unplugged is not playing).
+ */
+export function recordsRun(s: Pick<JudgeSummary, "perfect" | "good" | "ok" | "miss" | "stray">, preview = false): boolean {
+  return !preview && resolvedNotes(s) > 0 && noHitsFor(s) === null;
+}
+
 /** Headline and one line of help for a run without hits. */
 export function noHitsText(kind: "none" | "stray"): { head: string; body: string } {
   return kind === "none"

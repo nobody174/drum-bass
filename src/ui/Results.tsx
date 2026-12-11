@@ -7,7 +7,7 @@ import { songStore } from "../storage/songs";
 import { Badge, Button } from "../components";
 import { pieceName } from "./play/params";
 import { rateLabel } from "./play/practice";
-import { headlineFor, noHitsFor, noHitsText, resolvedNotes, showGrade, starsFor, tipFor } from "./play/resultsModel";
+import { headlineFor, noHitsFor, noHitsText, recordsRun, resolvedNotes, showGrade, starsFor, tipFor } from "./play/resultsModel";
 import type { PracticeInfo } from "./Play";
 import "../styles/play.css";
 
@@ -83,7 +83,8 @@ export default function Results({ summary: s, songId, title, prevBest, difficult
   // that ended before any note was due.
   const recorded = useRef(false);
   useEffect(() => {
-    if (recorded.current || preview || resolved === 0) return;
+    // A run where nothing was hit (kit unplugged, phone left on) is not playing: no day, no run.
+    if (recorded.current || !recordsRun(s, preview)) return;
     recorded.current = true;
     saveProgress(recordRun(loadProgress(), {
       at: Date.now(), songId, title: title ?? "", difficulty, score: s.score, accuracy: s.accuracy,

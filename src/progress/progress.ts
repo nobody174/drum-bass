@@ -149,6 +149,22 @@ export function mergeProgress(a: ProgressData, b: ProgressData): ProgressData {
   return { version: PROGRESS_VERSION, runs, days, best };
 }
 
+/**
+ * Moves runs and bests to new song ids (a restored backup's songs may get the id of an existing duplicate, or a new id
+ * when theirs is taken). Ids not in the map stay. Two bests landing on the same key keep the better one.
+ */
+export function remapProgress(p: ProgressData, ids: ReadonlyMap<string, string>): ProgressData {
+  if (ids.size === 0) return p;
+  const to = (id: string) => ids.get(id) ?? id;
+  const best: Record<string, BestRecord> = {};
+  for (const [k, v] of Object.entries(p.best)) {
+    const cut = k.lastIndexOf("|");
+    const key = bestKey(to(k.slice(0, cut)), k.slice(cut + 1) as Difficulty);
+    best[key] = betterBest(best[key], v);
+  }
+  return { ...p, runs: p.runs.map((r) => ({ ...r, songId: to(r.songId) })), best };
+}
+
 // ---- strict parsing (storage and backups are untrusted) -------------------
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -156,7 +172,15 @@ const num = (v: unknown, lo: number, hi: number): number | null => (typeof v ===
 const str = (v: unknown, max: number): string | null => (typeof v === "string" && v.length <= max ? v : null);
 const stars = (v: unknown): 0 | 1 | 2 | 3 | null => (v === 0 || v === 1 || v === 2 || v === 3 ? v : null);
 const grade = (v: unknown): Grade | null | undefined => (v === null ? null : GRADES.includes(v as Grade) ? (v as Grade) : undefined);
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+/** A real calendar date in "YYYY-MM-DD" form (rejects 2026-13-45 and 2026-02-30). */
+const isDay = (d: string): boolean => {
+  const m = DAY_RE.exec(d);
+  if (!m) return false;
+  const [y, mo, da] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const t = new Date(y, mo - 1, da, 12);
+  return t.getFullYear() === y && t.getMonth() === mo - 1 && t.getDate() === da;
+};
 const FORBIDDEN = new Set(["__proto__", "constructor", "prototype"]);
 
 /** Rebuilds progress from unknown JSON, keeping only well-formed entries. Never throws. */
@@ -164,7 +188,8 @@ export function parseProgress(raw: unknown): ProgressData {
   const out = emptyProgress();
   if (!isObj(raw)) return out;
   if (Array.isArray(raw.runs)) {
-    for (const r of raw.runs.slice(0, MAX_RUNS)) {
+    // Bounded work on hostile input; the newest MAX_RUNS of the valid runs are kept.
+    for (const r of raw.runs.slice(0, MAX_RUNS * 20)) {
       if (!isObj(r)) continue;
       const at = num(r.at, 0, 1e14);
       const songId = str(r.songId, 200);
@@ -178,8 +203,9 @@ export function parseProgress(raw: unknown): ProgressData {
       out.runs.push({ at, songId, title, difficulty, score, accuracy, grade: g, stars: s, practice: r.practice });
     }
     out.runs.sort((x, y) => y.at - x.at);
+    out.runs.length = Math.min(out.runs.length, MAX_RUNS);
   }
-  if (Array.isArray(raw.days)) out.days = [...new Set(raw.days.filter((d): d is string => typeof d === "string" && DAY.test(d)))].sort().slice(-MAX_DAYS);
+  if (Array.isArray(raw.days)) out.days = [...new Set(raw.days.filter((d): d is string => typeof d === "string" && isDay(d)))].sort().slice(-MAX_DAYS);
   if (isObj(raw.best)) {
     for (const [k, v] of Object.entries(raw.best).slice(0, 20000)) {
       if (FORBIDDEN.has(k) || k.length > 220 || !k.includes("|") || !isObj(v)) continue;

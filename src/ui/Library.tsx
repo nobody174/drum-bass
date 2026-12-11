@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { importSongFiles } from "../chart/importSong";
 import { demoExists, loadDemoFiles } from "../home/demoSong";
 import { displayBest, requestPersistentStorageOnce, songStore, type SongSummary } from "../storage/songs";
@@ -7,6 +7,7 @@ import "../styles/library.css";
 import { ART } from "../art";
 import { Badge, Button } from "../components";
 import { bestGrade, loadProgress } from "../progress/progress";
+import { DIFFICULTIES } from "./play/params";
 
 /** Best of the highest difficulty played, e.g. "12,345 (expert)". Scores of different difficulties are not comparable. */
 const bestLabel = (s: SongSummary) => {
@@ -24,6 +25,15 @@ export default function Library() {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [demo, setDemo] = useState(false);
   const alive = useRef(true);
+  const rootRef = useRef<HTMLDivElement>(null);
+  /** Selector to focus after the next render: a choice, Delete or Keep removes the focused element. */
+  const focusNext = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const sel = focusNext.current;
+    if (!sel) return;
+    focusNext.current = null;
+    rootRef.current?.querySelector<HTMLElement>(sel)?.focus();
+  });
 
   const refresh = useCallback(async () => {
     try {
@@ -105,7 +115,7 @@ export default function Library() {
   const [adding, setAdding] = useState(false);
   const [progress] = useState(loadProgress);
   // Every choice keeps the old import path exactly: the same inputs, onPick and importDemo.
-  const pick = (e: Event) => { setAdding(false); onPick(e); };
+  const pick = (e: Event) => { focusNext.current = ".lib-addbtn"; setAdding(false); onPick(e); };
   const addChoices = (
     <div class="lib-add" id="lib-add" role="group" aria-label="Add songs">
       <label class={`lib-choice${busy ? " off" : ""}`} aria-disabled={!!busy}>
@@ -119,7 +129,7 @@ export default function Library() {
         <input class="lib-hidden" type="file" multiple disabled={!!busy} onChange={pick} accept=".zip,.mid,.midi,.chart,.ini,.ogg,.opus,.mp3,.wav,.m4a,audio/*" />
       </label>
       {demo && (
-        <button type="button" class="lib-choice" disabled={!!busy} onClick={() => { setAdding(false); void importDemo(); }}>
+        <button type="button" class="lib-choice" disabled={!!busy} onClick={() => { focusNext.current = ".lib-addbtn"; setAdding(false); void importDemo(); }}>
           <span class="lib-choice-name">Import demo song</span>
           <span class="lib-choice-hint">A short built-in rock beat to try the app.</span>
         </button>
@@ -128,10 +138,10 @@ export default function Library() {
   );
 
   return (
-    <div class="lib">
+    <div class="lib" ref={rootRef}>
       <div class="lib-head">
         <h1 class="lib-h1">Songs</h1>
-        <button type="button" class="ds-btn ds-btn-play lib-addbtn" disabled={!!busy} aria-expanded={adding} aria-controls="lib-add" onClick={() => setAdding((v) => !v)}>
+        <button type="button" class="ds-btn ds-btn-play lib-addbtn" disabled={!!busy} aria-expanded={adding} aria-controls={adding ? "lib-add" : undefined} onClick={() => setAdding((v) => !v)}>
           {adding ? "Close" : "Add songs"}
         </button>
       </div>
@@ -171,7 +181,7 @@ export default function Library() {
                 <span class="lib-artist">{s.artist || "Unknown artist"}</span>
               </button>
               <span class="lib-meta">
-                {s.difficulties.map((d) => <Badge key={d}>{d}</Badge>)}
+                {DIFFICULTIES.filter((d) => s.difficulties.includes(d)).map((d) => <Badge key={d}>{d}</Badge>)}
                 {grade && <Badge tone="reward">Best grade {grade}</Badge>}
                 {best && <span class="lib-best">Best {best}</span>}
               </span>
@@ -179,10 +189,10 @@ export default function Library() {
                 <span class="lib-confirm" role="group" aria-label={`Delete ${s.title}?`}>
                   <span class="lib-confirm-q">Delete this song?</span>
                   <Button kind="danger" onClick={() => void del(s.id)}>Delete</Button>
-                  <Button onClick={() => setConfirmId(null)}>Keep</Button>
+                  <Button onClick={() => { focusNext.current = `.lib-del[data-id="${CSS.escape(s.id)}"]`; setConfirmId(null); }}>Keep</Button>
                 </span>
               ) : (
-                <button type="button" class="lib-del" aria-label={`Delete ${s.title}`} onClick={() => setConfirmId(s.id)}>Delete</button>
+                <button type="button" class="lib-del" data-id={s.id} aria-label={`Delete ${s.title}`} onClick={() => { focusNext.current = ".lib-confirm .ds-btn:last-child"; setConfirmId(s.id); }}>Delete</button>
               )}
             </li>
           );
