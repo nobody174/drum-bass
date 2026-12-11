@@ -88,7 +88,7 @@ No phone was attached. Screens: `docs/img/redesign/blockd-*.png` (desktop Chrome
 - [ ] Home in portrait: the art is a band above the title.
 - [x] (2026-12-11, reinstalled: new icon shown, see `final-checklist.md`) Update the app: the home-screen icon becomes the orange crossed sticks on a dark badge, and Samsung's launcher crop does not cut the sticks. (An installed PWA can take a while to refresh its icon; uninstall and reinstall to force it. Back up first: Settings > Data.)
 - [ ] Settings in Stage: panels show a faint brushed metal; no visible tile repeat.
-- [ ] Offline: open the app with flight mode on; the hero and icons still show.
+- [x] (2026-12-11, network blocked for Chrome, see `final-checklist.md`) Offline: open the app with flight mode on; the hero and icons still show.
 
 ## Polish sprint Block E (first-run journey, hi-hat, kit view fit, Results without hits), for the phone and the kit
 

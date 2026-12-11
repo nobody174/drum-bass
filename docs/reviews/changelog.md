@@ -4,6 +4,7 @@
 - README: live link, install steps for current Chrome, back up / update / reinstall section, what a backup does and does not hold; Block I screenshots.
 - Reinstall on the phone with the new icon and a full data restore logged in `final-checklist.md`; storage rules note the active kit and latency restore.
 - GitHub repo About: website link, description and topics.
+- Offline cold start of the installed app checked on the phone (network blocked for Chrome); logged in `final-checklist.md`.
 
 ## Polish sprint Block I (final fixes)
 - Kit view and kit editor: piece labels always fit inside the piece (smaller text, then the first letter); "KICK" is no longer cut to "KICI".

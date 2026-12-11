@@ -7,7 +7,7 @@ Tick each line and note anything odd next to it. Phone: landscape, on the module
 Before you start: Settings > Data > Export > **Everything incl. songs and audio**, so the current state is safe.
 
 - [x] **Install:** open <https://nobody174.github.io/drum-bass/> in Chrome, menu > Install and create shortcut > Install (older Chrome: Install app). The icon is the orange and cyan crossed sticks; the launcher does not cut them. (Done 2026-12-11, see below.)
-- [ ] **Open from the home screen:** the app opens full screen (no address bar) on Home, in landscape. Flight mode on, close and reopen: it still opens.
+- [x] **Open from the home screen:** the app opens full screen (no address bar) on Home, in landscape. Flight mode on, close and reopen: it still opens. (Offline cold start checked 2026-12-11, see below.)
 - [ ] **Demo song with pads:** Songs > Add songs > Import demo song (skip if it is there). Open it, Start, Tap to play. The four on-screen pads play their lanes; hits show PERFECT / GOOD / OK on the highway. Switch to Kit view: the pieces fill the screen, the kick sits clear of the pads, words read at 70 cm.
 - [ ] **Results:** after a run with hits: stars, headline, grade (8+ notes), timing, one tip, Try again and Back. After a run where you touched nothing: "No hits detected" with Kit and Monitor.
 - [ ] **Progress:** the run with hits shows under Last runs with grade and date; days in a row is 1 with today's dot lit; a personal best for that difficulty. The no-hit run is not there.
@@ -62,4 +62,12 @@ Claude over adb on the Note20 Ultra, live build `index-DdMzYWh0.js`, after the f
 - Restored with Settings > Data > Import (Add, with settings and latency): "2 kits added, 1 song added, settings applied, progress merged".
 - After: Look = Stage, latency 73 ms, both kits with the same notes, demo song with its best (13,150 easy), Progress opens without errors ("No runs yet", as before). The active kit came back as the first kit ("Alesis Nitro Max"), because the active-kit choice is not in a backup; it was switched back to "(real kit)" by hand.
 - The "Drum Bass Preview" shortcut uses the same site storage, so its data was cleared and restored with it.
-- Not checked: offline start of the installed app.
+
+### Offline start (2026-12-11)
+
+adb runs over Wi-Fi, so flight mode would have cut the connection. Instead Chrome and the app were stopped and their network was blocked with Android's per-app firewall (`cmd connectivity set-chain3-enabled true` and `set-package-networking-enabled false` for Chrome and the app), which Chrome sees as no network at all. A test fetch to the site and to another site both failed.
+- Cold start from the home-screen icon: opens full screen on Home with the stage art, icons and fonts (service worker, 47 precached files).
+- Songs, Progress, Kit and Settings open; the demo song's Start screen opens and the song plays (audio and notes from the device storage).
+- No errors other than the two test fetches. Progress unchanged (the no-hit run is not recorded).
+- Network turned back on afterwards (firewall switch off, Chrome and the app allowed, site reached with HTTP 200).
+- Not checked: real flight mode with the kit plugged in (Web MIDI offline); a first install while offline is not possible by design.
