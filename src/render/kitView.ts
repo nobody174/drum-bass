@@ -1,7 +1,7 @@
 import type { KitPiece } from "../kit/types";
 import { countInBeatNumber } from "../game/timeline";
 import { JUDGE_COLOR, JUDGE_SHAPE, JUDGE_WORD, type ShownJudgement } from "./judgeStyle";
-import { fitLabelSize, labelRoom } from "./labelFit";
+import { fitLabel, labelCandidates, labelRoom } from "./labelFit";
 import { FONTS, PLAYFIELD, TYPE_SCALE, colors, withAlpha } from "../tokens";
 import { judgeAlpha, labelCover } from "./highwayGeometry";
 import { type Fit, fitJudgement, haloSprite, iconSprite, judgeSprite, type Sprite } from "./sprites";
@@ -190,20 +190,24 @@ function paintPiece(c: CanvasRenderingContext2D, p: KitPiece, g: PieceGeo, color
 
 /** A piece's label (16 px minimum in Play). Returns the box it covers, so a judgement word can hide it. */
 function paintLabel(c: CanvasRenderingContext2D, p: KitPiece, g: PieceGeo, dim: boolean): { x: number; y: number; w: number; h: number } {
-  const text = SHORT[p.id] ?? p.id.toUpperCase();
   const want = Math.round(Math.max(PLAYFIELD.labelMin, Math.min(PLAYFIELD.labelMax, g.rx * 0.4)));
+  const ly = labelY(p, g);
   c.save();
   c.globalAlpha = dim ? 0.38 : 1;
   c.font = `700 ${want}px ${FONTS.sub}`;
-  // Inside the piece, never clipped: a small piece (the kick box on a phone) gets a smaller label.
-  const px = fitLabelSize(want, c.measureText(text).width + 3, labelRoom(p.kind === "pedal", g.rx));
+  // Inside the piece, never clipped: a small piece gets a smaller label, then its first letter, then none.
+  const fit = fitLabel(labelCandidates(SHORT[p.id] ?? p.id.toUpperCase()), (t) => c.measureText(t).width + 3, want, labelRoom(p.kind === "pedal", g.rx));
+  if (!fit) {
+    c.restore();
+    return { x: Math.floor(g.cx), y: Math.floor(ly), w: 0, h: 0 };
+  }
+  const { text, px } = fit;
   if (px !== want) c.font = `700 ${px}px ${FONTS.sub}`;
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.lineWidth = 3;
   c.strokeStyle = withAlpha(colors().black, 0.75);
   c.fillStyle = colors().white;
-  const ly = labelY(p, g);
   c.strokeText(text, g.cx, ly);
   c.fillText(text, g.cx, ly);
   const tw = c.measureText(text).width;
@@ -277,7 +281,9 @@ export function createKitViewRenderer(canvas: HTMLCanvasElement, opts: KitViewOp
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    stage = fitKit(pieces, w, h, { gutter: opts.gutter ?? 0, top: PLAYFIELD.progress + 4, margin: PLAYFIELD.kitMargin, bottom: PLAYFIELD.kitBottom, maxStretch: PLAYFIELD.kitStretch, minGap: PLAYFIELD.kitGap });
+    // Beside the open Practice drawer the left HUD gutter is hidden: keep only room for the ring halo on that side.
+    const besideDrawer = canvas.offsetLeft > 0;
+    stage = fitKit(pieces, w, h, { gutter: opts.gutter ?? 0, gutterLeft: besideDrawer ? PLAYFIELD.kitHalo : undefined, top: PLAYFIELD.progress + 4, margin: PLAYFIELD.kitMargin, bottom: PLAYFIELD.kitBottom, maxStretch: PLAYFIELD.kitStretch, minGap: PLAYFIELD.kitGap });
     for (let i = 0; i < nLanes; i++) {
       laneGeo[i] = pieceGeo(lanes[i]!, stage);
       laneTravel[i] = ringTravel(laneGeo[i]!.rx);

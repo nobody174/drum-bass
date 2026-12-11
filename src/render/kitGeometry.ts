@@ -228,6 +228,8 @@ export interface KitFitOptions {
   top: number;
   /** Px kept around the kit's outer edges (ring stroke and halo). */
   margin: number;
+  /** Px kept free on the left instead of `gutter` (0 beside the Practice drawer, which hides the left HUD). */
+  gutterLeft?: number;
   /** Px kept under the lowest piece (its halo and hit flash; the pad row sits right below). Defaults to margin. */
   bottom?: number;
   /** Most the piece positions may be spread sideways beyond the 16:9 stage (1 = never). */
@@ -300,8 +302,9 @@ function fitKitAt(
   o: KitFitOptions,
   k: number,
 ): { x: number; y: number; w: number; h: number; k: number } {
-  const left = Math.max(0, o.gutter) + o.margin;
-  const availW = Math.max(1, w - 2 * Math.max(0, o.gutter) - 2 * o.margin);
+  const gl = Math.max(0, o.gutterLeft ?? o.gutter);
+  const left = gl + o.margin;
+  const availW = Math.max(1, w - gl - Math.max(0, o.gutter) - 2 * o.margin);
   const top = o.top + o.margin;
   const availH = Math.max(1, h - o.top - o.margin - Math.max(o.margin, o.bottom ?? o.margin));
   if (pieces.length === 0) return { ...fitStage(w, h, o.top), k: 1 };

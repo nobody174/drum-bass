@@ -23,3 +23,25 @@ export function fitLabelSize(preferred: number, widthAtPreferred: number, room: 
   if (widthAtPreferred <= room || widthAtPreferred <= 0) return preferred;
   return Math.max(min, Math.floor((preferred * room) / widthAtPreferred));
 }
+
+/**
+ * The first candidate label that fits `room` at `min` px or more, with its size; null when none fits (then no label is
+ * drawn: colour and shape still identify the piece). `widthAt` measures a text at `preferred` px.
+ */
+export function fitLabel(
+  candidates: readonly string[],
+  widthAt: (text: string) => number,
+  preferred: number,
+  room: number,
+  min = LABEL_FIT_MIN,
+): { text: string; px: number } | null {
+  for (const text of candidates) {
+    const w = widthAt(text);
+    const px = fitLabelSize(preferred, w, room, min);
+    if ((w * px) / preferred <= room) return { text, px };
+  }
+  return null;
+}
+
+/** Label candidates, longest first: the label, then its first letter (KICK, K). */
+export const labelCandidates = (text: string): string[] => (text.length > 1 ? [text, text[0]!] : [text]);

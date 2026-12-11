@@ -216,6 +216,19 @@ describe("wordRooms (kit view words never overlap)", () => {
 });
 
 describe("fitKit (kit view fills the playfield)", () => {
+  it("beside the Practice drawer (no left gutter) the kit uses the freed width", () => {
+    const pieces = createDefaultPreset().pieces;
+    const both = fitKit(pieces, 488, 281, opts);
+    const right = fitKit(pieces, 488, 281, { ...opts, gutterLeft: 0 });
+    const span = (s: ReturnType<typeof fitKit>) => {
+      const g = pieces.map((p) => pieceGeo(p, s));
+      return { l: Math.min(...g.map((q) => q.cx - q.rx)), r: Math.max(...g.map((q) => q.cx + q.rx)) };
+    };
+    expect(span(right).r - span(right).l).toBeGreaterThan(span(both).r - span(both).l);
+    expect(span(right).l).toBeGreaterThanOrEqual(opts.margin - 1e-6);
+    expect(span(right).r).toBeLessThanOrEqual(488 - LAYOUT.gutter - opts.margin + 1e-6);
+  });
+
   it("keeps room under the lowest piece for the margin plus the halo", () => {
     expect(PLAYFIELD.kitBottom).toBe(PLAYFIELD.kitMargin + PLAYFIELD.kitHalo);
   });
