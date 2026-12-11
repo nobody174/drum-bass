@@ -8,6 +8,7 @@
 .lib-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: var(--sp-2); }
 .lib-choice { position: relative; display: grid; gap: var(--sp-1); align-content: start; min-height: var(--touch); padding: var(--sp-3); text-align: left;
   background: var(--panel); border: 2px solid var(--line); border-radius: var(--r-card); color: var(--text); cursor: pointer; touch-action: manipulation; font: inherit; }
+.lib-choice { text-decoration: none; }
 .lib-choice:hover { border-color: var(--alive); }
 .lib-choice:focus-within, .lib-choice:focus-visible { outline: 3px solid var(--alive); outline-offset: 2px; }
 .lib-choice.off, .lib-choice:disabled { opacity: .5; cursor: default; }

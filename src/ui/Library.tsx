@@ -128,6 +128,10 @@ export default function Library() {
         <span class="lib-choice-hint">A zipped song, or the song's files picked together. General MIDI drum files work too.</span>
         <input class="lib-hidden" type="file" multiple disabled={!!busy} onChange={pick} accept=".zip,.mid,.midi,.chart,.ini,.ogg,.opus,.mp3,.wav,.m4a,audio/*" />
       </label>
+      <a class="lib-choice" href="#/groove">
+        <span class="lib-choice-name">Make a groove</span>
+        <span class="lib-choice-hint">Tap notes into a grid, hear them loop and build your own beat.</span>
+      </a>
       {demo && (
         <button type="button" class="lib-choice" disabled={!!busy} onClick={() => { focusNext.current = ".lib-addbtn"; setAdding(false); void importDemo(); }}>
           <span class="lib-choice-name">Import demo song</span>

@@ -29,6 +29,11 @@ describe("routes", () => {
     expect(NAV_IDS).not.toContain("dev");
     expect(navIdFor("dev")).toBe("settings");
   });
+  it("serves the groove editor under Songs, outside the nav", () => {
+    expect(routeIdFor("groove")).toBe("groove");
+    expect(navIdFor("groove")).toBe("library");
+    expect(NAV_IDS).not.toContain("groove");
+  });
   it("every nav item is a real route", () => {
     for (const id of NAV_IDS) expect(routeIdFor(id)).toBe(id);
   });

@@ -1,0 +1,39 @@
+/* "Make a groove" tap grid (groove editor block 2). Tokens only. Full screen at 800x360: a 48 px tool row on top,
+   then the grid (label column pinned, bar row pinned, scrolls both ways) with the bar tools beside it. */
+.gv { --gv-cell: var(--touch); --gv-label: 56px; --gv-head: var(--touch); height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--sp-2); min-height: 0; position: relative; }
+.gv-bar { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: nowrap; min-height: var(--touch-primary); }
+.gv-back { text-decoration: none; font-size: var(--fs-title); line-height: 1; }
+.gv-stepper { display: flex; align-items: center; gap: 0; }
+.gv-stepper .ds-icon-btn { font-size: var(--fs-title); line-height: 1; touch-action: manipulation; user-select: none; }
+.gv-val { display: grid; justify-items: center; min-width: 64px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.gv-val strong { font-family: var(--font-sub); font-size: var(--fs-label); color: var(--text); font-weight: 600; }
+.gv-val small { font-size: var(--fs-small); color: var(--muted); }
+.gv-bar .ds-seg { flex: none; }
+
+.gv-body { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: var(--sp-2); min-height: 0; }
+.gv-scroll { min-width: 0; min-height: 0; overflow: auto; border: 2px solid var(--line); border-radius: var(--r-card); background: var(--panel); overscroll-behavior: contain; }
+.gv-grid { position: relative; display: grid; grid-auto-rows: var(--gv-cell); grid-template-rows: var(--gv-head); width: max-content; }
+
+.gv-corner { position: sticky; left: 0; top: 0; z-index: 4; background: var(--panel-2); border-bottom: 2px solid var(--line); border-right: 2px solid var(--line); }
+.gv-barhead { position: sticky; top: 0; z-index: 3; height: var(--gv-head); padding: 0 var(--sp-2); text-align: left; background: var(--panel-2); color: var(--muted); border: 0; border-bottom: 2px solid var(--line);
+  box-shadow: inset 3px 0 0 var(--line); font-family: var(--font-sub); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; touch-action: manipulation; }
+.gv-barhead.sel { color: var(--text); border-bottom-color: var(--alive); }
+.gv-label { position: sticky; left: 0; z-index: 2; display: flex; align-items: center; justify-content: center; background: var(--panel-2); color: var(--text); border-right: 2px solid var(--line); border-bottom: 1px solid var(--line);
+  font-family: var(--font-sub); font-size: var(--fs-small); font-weight: 600; letter-spacing: .04em; }
+.gv-label.off { color: var(--muted); text-decoration: line-through; }
+
+.gv-cell { position: relative; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); background: var(--panel); touch-action: manipulation; cursor: pointer; }
+.gv-cell.beat { box-shadow: inset 2px 0 0 var(--line); }
+.gv-cell.barstart { box-shadow: inset 3px 0 0 var(--muted); }
+.gv-cell.selbar { background: var(--panel-2); }
+.gv-cell.on { background: var(--alive); }
+.gv-cell.on::after { content: ""; position: absolute; inset: 10px; border-radius: var(--r-chip); background: var(--on-primary); opacity: .35; }
+/* A 16th note that is hidden in the 8th view: a small mark at the cell's right edge. */
+.gv-cell.tail::before { content: ""; position: absolute; right: 3px; top: 14px; bottom: 14px; width: 6px; border-radius: 3px; background: var(--reward); }
+
+.gv-playhead { position: absolute; top: 0; bottom: 0; left: var(--gv-label); width: 3px; background: var(--text); z-index: 5; pointer-events: none; will-change: transform; }
+
+.gv-tools { display: grid; grid-auto-rows: var(--touch); gap: var(--sp-1); align-content: start; }
+.gv-tool { padding: 0 var(--sp-1); min-width: 0; font-size: var(--fs-small); line-height: 1.15; text-align: center; letter-spacing: .02em; }
+.gv-hint { position: absolute; left: calc(var(--gv-label) + var(--sp-3)); bottom: var(--sp-2); margin: 0; padding: var(--sp-1) var(--sp-2); background: var(--panel); border-radius: var(--r-chip); color: var(--text); font-size: var(--fs-small); pointer-events: none; }
+.gv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

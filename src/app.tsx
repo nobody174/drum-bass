@@ -12,6 +12,7 @@ import Gallery from "./ui/Gallery";
 import ResultsPreview from "./ui/ResultsPreview";
 import FirstRun from "./ui/FirstRun";
 import Progress from "./ui/Progress";
+import GrooveEditor from "./ui/GrooveEditor";
 import { startSoundEngine } from "./audio";
 import { NavRail } from "./components/NavRail";
 import { ROUTE_IDS, navIdFor, routeIdFor } from "./routes";
@@ -66,6 +67,8 @@ function Screen({ route }: { route: Route }): ComponentChildren {
       return route.param === "results" ? <ResultsPreview query={route.query} /> : <Gallery />;
     case "settings":
       return <Settings />;
+    case "groove":
+      return <GrooveEditor />;
     case "start":
       return <FirstRun key={route.query.get("step") ?? ""} query={route.query} />;
   }
@@ -74,15 +77,15 @@ function Screen({ route }: { route: Route }): ComponentChildren {
 export function App() {
   const route = useHashRoute();
   const playing = route.id === "play";
-  // Play and the first-run journey are full screen: no nav rail (Close always leads out of the journey).
-  const full = playing || route.id === "start";
+  // Play, the first-run journey and the groove editor are full screen: no nav rail (Close always leads out of the journey).
+  const full = playing || route.id === "start" || route.id === "groove";
   const navId = navIdFor(route.id);
   useEffect(() => {
     startSoundEngine();
   }, []);
   return (
     <div class="shell">
-      <main class={`shell-main${route.id === "pads" || route.id === "kit" || playing ? " no-scroll" : ""}${playing ? " bleed" : ""}`}>
+      <main class={`shell-main${route.id === "pads" || route.id === "kit" || route.id === "groove" || playing ? " no-scroll" : ""}${playing ? " bleed" : ""}`}>
         <Screen route={route} />
       </main>
       {!full && <NavRail current={navId} />}

@@ -1,0 +1,208 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { playHit } from "../audio";
+import { kitStore, type KitPreset } from "../kit";
+import type { PieceId } from "../kit/types";
+import { IconButton, Button, Segmented, Chip } from "../components";
+import { loadDraft, saveDraft } from "../groove/draft";
+import { editorReduce, emptyGrid, newEditor, type EditorAction, type EditorState } from "../groove/editor";
+import { BARS_RANGE, BPM_RANGE, GROOVE_VELOCITY, STEPS_PER_BEAT, noteCount, stepsOf, stepsPerBar, totalSteps } from "../groove/grid";
+import { createPreview, noteForPiece, type Preview } from "../groove/preview";
+import { laneLabel } from "../render/lanes";
+import { pieceName } from "./play/params";
+import "../styles/theme.css";
+import "../styles/groove.css";
+
+/** Top to bottom: the pieces a rock beat needs first, then toms and cymbals. */
+const ROW_ORDER: readonly PieceId[] = ["kick", "snare", "hihat", "tom1", "tom2", "tom3", "tom4", "crash1", "crash2", "crash3", "ride", "splash", "china"];
+
+type Res = 8 | 16;
+
+/** A -/+ pair that repeats while held (tempo 40 to 200 would take too many taps otherwise). */
+function Stepper(props: { label: string; unit: string; value: number; min: number; max: number; onStep: (dir: 1 | -1) => void }) {
+  const hold = useRef<{ t: number; i: number }>({ t: 0, i: 0 });
+  const step = useRef(props.onStep);
+  step.current = props.onStep;
+  const stop = () => { window.clearTimeout(hold.current.t); window.clearInterval(hold.current.i); };
+  useEffect(() => stop, []);
+  const down = (dir: 1 | -1) => (e: PointerEvent) => {
+    e.preventDefault();
+    stop();
+    window.addEventListener("pointerup", stop, { once: true }); // also when the button turns disabled under the finger
+    step.current(dir);
+    hold.current.t = window.setTimeout(() => { hold.current.i = window.setInterval(() => step.current(dir), 70); }, 400);
+  };
+  const key = (dir: 1 | -1) => (e: MouseEvent) => { if (e.detail === 0) step.current(dir); }; // keyboard clicks only
+  return (
+    <div class="gv-stepper" role="group" aria-label={props.label}>
+      <button type="button" class="ds-icon-btn" aria-label={`${props.label} down`} disabled={props.value <= props.min} onPointerDown={down(-1)} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop} onClick={key(-1)}>−</button>
+      <span class="gv-val" aria-live="polite"><strong>{props.value}</strong><small>{props.unit}</small></span>
+      <button type="button" class="ds-icon-btn" aria-label={`${props.label} up`} disabled={props.value >= props.max} onPointerDown={down(1)} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop} onClick={key(1)}>+</button>
+    </div>
+  );
+}
+
+export default function GrooveEditor() {
+  const [st, setSt] = useState<EditorState>(() => newEditor(loadDraft() ?? emptyGrid()));
+  const [preset, setPreset] = useState<KitPreset | null>(null);
+  /** Rows wait for the kit so the grid does not show 13 rows and then shrink. */
+  const [kitLoaded, setKitLoaded] = useState(false);
+  const [res, setRes] = useState<Res>(8);
+  const [bar, setBar] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [click, setClick] = useState(true);
+
+  const stRef = useRef(st);
+  stRef.current = st;
+  const clickRef = useRef(click);
+  clickRef.current = click;
+  const presetRef = useRef<KitPreset | null>(null);
+  presetRef.current = preset;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const playheadRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<Preview | null>(null);
+
+  const dispatch = useCallback((a: EditorAction) => setSt((s) => editorReduce(s, a)), []);
+
+  useEffect(() => {
+    let alive = true;
+    void kitStore.ensureDefault().then((p) => { if (alive) { setPreset(p); setKitLoaded(true); } }).catch(() => { if (alive) setKitLoaded(true); });
+    return () => { alive = false; };
+  }, []);
+
+  // Keep the draft: written after every change (it is a few hundred bytes).
+  useEffect(() => { saveDraft(st.grid); }, [st.grid]);
+
+  const stop = useCallback(() => {
+    previewRef.current?.stop();
+    setPlaying(false);
+    if (playheadRef.current) playheadRef.current.style.transform = "translateX(0)";
+  }, []);
+  useEffect(() => stop, [stop]);
+  useEffect(() => {
+    const onHide = () => { if (document.hidden) stop(); };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [stop]);
+
+  if (!previewRef.current) {
+    previewRef.current = createPreview({
+      now: () => performance.now(),
+      getGrid: () => stRef.current.grid,
+      noteFor: (p) => noteForPiece(presetRef.current, p),
+      hit: (n, v) => playHit(n, v),
+      // The click is a plain blip (an unmapped note); the accent is louder.
+      click: (accent) => playHit(0, accent ? 127 : 80),
+      clickOn: () => clickRef.current,
+      setTimer: (fn, ms) => window.setTimeout(fn, ms),
+      clearTimer: (id) => window.clearTimeout(id),
+    });
+  }
+
+  // Playhead: transform only, no re-render. The view pages along when the head leaves it.
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    const frame = () => {
+      const pv = previewRef.current;
+      const head = playheadRef.current;
+      const sc = scrollRef.current;
+      if (pv && head && sc) {
+        const cell = sc.querySelector<HTMLElement>(".gv-cell")?.offsetWidth || 48;
+        const x = (pv.position() / (res === 8 ? 2 : 1)) * cell;
+        head.style.transform = `translateX(${x}px)`;
+        const label = sc.querySelector<HTMLElement>(".gv-label")?.offsetWidth ?? 0;
+        if (x + label > sc.scrollLeft + sc.clientWidth - cell || x < sc.scrollLeft) sc.scrollLeft = Math.max(0, x - cell);
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, res]);
+
+  const togglePlay = () => {
+    const pv = previewRef.current!;
+    if (pv.isPlaying()) { stop(); return; }
+    pv.start();
+    setPlaying(true);
+  };
+
+  const g = st.grid;
+  const perBar = stepsPerBar(g.beatsPerBar);
+  const stride = res === 8 ? 2 : 1;
+  const cellsPerBar = perBar / stride;
+  const empty = noteCount(g) === 0;
+
+  const rows = useMemo(() => {
+    if (!kitLoaded) return [];
+    const inKit = new Set(preset?.pieces.map((p) => p.id) ?? ROW_ORDER);
+    const ids = ROW_ORDER.filter((p) => inKit.has(p) || stepsOf(g, p).length > 0);
+    return ids.map((id) => ({ id, off: !inKit.has(id), steps: new Set(stepsOf(g, id)) }));
+  }, [preset, kitLoaded, g]);
+
+  const onGridClick = (e: MouseEvent) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-s]");
+    if (!el) return;
+    const piece = el.dataset.p as PieceId;
+    const step = Number(el.dataset.s);
+    setBar(Math.floor(step / perBar));
+    const had = stepsOf(stRef.current.grid, piece).includes(step);
+    dispatch({ type: "toggle", piece, step });
+    const note = noteForPiece(presetRef.current, piece);
+    if (!had && note !== null) playHit(note, GROOVE_VELOCITY); // hear what you placed
+  };
+
+  const selBar = Math.min(bar, g.bars - 1);
+  useEffect(() => { if (bar > g.bars - 1) setBar(g.bars - 1); }, [bar, g.bars]);
+  const cols: number[] = [];
+  for (let i = 0; i < g.bars * cellsPerBar; i++) cols.push(i * stride);
+  const gridStyle = { gridTemplateColumns: `var(--gv-label) repeat(${cols.length}, var(--gv-cell))` };
+
+  return (
+    <div class="gv">
+      <div class="gv-bar">
+        <a class="ds-icon-btn gv-back" href="#/library" aria-label="Back to Songs">←</a>
+        <Button kind="play" onClick={togglePlay}>{playing ? "Stop" : "Play"}</Button>
+        <IconButton label="Undo" onClick={() => dispatch({ type: "undo" })} disabled={st.past.length === 0}>↶</IconButton>
+        <IconButton label="Redo" onClick={() => dispatch({ type: "redo" })} disabled={st.future.length === 0}>↷</IconButton>
+        <Stepper label="Tempo" unit="BPM" value={g.bpm} min={BPM_RANGE.min} max={BPM_RANGE.max} onStep={(d) => dispatch({ type: "bpm", bpm: stRef.current.grid.bpm + d })} />
+        <Stepper label="Bars" unit={g.bars === 1 ? "bar" : "bars"} value={g.bars} min={BARS_RANGE.min} max={BARS_RANGE.max} onStep={(d) => dispatch({ type: "bars", bars: stRef.current.grid.bars + d })} />
+        <Segmented<Res> label="Grid" value={res} options={[{ value: 8, label: "8th" }, { value: 16, label: "16th" }]} onChange={setRes} />
+        <Chip selected={click} onClick={() => setClick((v) => !v)}>Click</Chip>
+      </div>
+
+      <div class="gv-body">
+        <div class="gv-scroll" ref={scrollRef}>
+          <div class="gv-grid" style={gridStyle} role="grid" aria-label="Groove grid" onClick={onGridClick}>
+            <div class="gv-corner" aria-hidden="true" />
+            {Array.from({ length: g.bars }, (_, b) => (
+              <button type="button" key={b} class={`gv-barhead${b === selBar ? " sel" : ""}`} style={{ gridColumn: `span ${cellsPerBar}` }} onClick={() => setBar(b)} aria-pressed={b === selBar}>
+                Bar {b + 1}
+              </button>
+            ))}
+            {rows.map((r) => [
+              <div key={`${r.id}-l`} class={`gv-label${r.off ? " off" : ""}`} role="rowheader" title={r.off ? `${pieceName(r.id)} is not on this kit` : pieceName(r.id)}>{laneLabel(r.id)}</div>,
+              ...cols.map((s) => {
+                const on = r.steps.has(s);
+                const tail = stride === 2 && r.steps.has(s + 1);
+                const inBar = Math.floor(s / perBar) === selBar;
+                const beat = s % STEPS_PER_BEAT === 0;
+                const cls = `gv-cell${on ? " on" : ""}${tail ? " tail" : ""}${inBar ? " selbar" : ""}${beat ? " beat" : ""}${s % perBar === 0 ? " barstart" : ""}`;
+                return <div key={`${r.id}-${s}`} class={cls} role="gridcell" aria-selected={on} data-p={r.id} data-s={s} />;
+              }),
+            ])}
+            <div class="gv-playhead" ref={playheadRef} aria-hidden="true" style={{ display: playing ? "block" : "none" }} />
+          </div>
+        </div>
+
+        <div class="gv-tools" role="group" aria-label="Bar tools">
+          <button type="button" class="ds-btn gv-tool" onClick={() => dispatch({ type: "clearBar", bar: selBar })}>Clear bar</button>
+          <button type="button" class="ds-btn gv-tool" onClick={() => { dispatch({ type: "copyBar", bar: selBar }); setBar(Math.min(selBar + 1, BARS_RANGE.max - 1)); }}>Copy to next</button>
+          <button type="button" class="ds-btn gv-tool" onClick={() => dispatch({ type: "repeatBar", bar: selBar })}>Repeat to end</button>
+          <button type="button" class="ds-btn gv-tool" onClick={() => dispatch({ type: "clearAll" })} disabled={empty}>Clear all</button>
+        </div>
+      </div>
+      {empty && <p class="gv-hint">Tap a square to place a note. Play loops what you built.</p>}
+      <span class="gv-sr" aria-live="polite">{totalSteps(g)} steps, {noteCount(g)} notes</span>
+    </div>
+  );
+}
