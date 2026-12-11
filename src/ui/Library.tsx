@@ -3,9 +3,10 @@ import { importSongFiles } from "../chart/importSong";
 import { demoExists, loadDemoFiles } from "../home/demoSong";
 import { displayBest, requestPersistentStorageOnce, songStore, type SongSummary } from "../storage/songs";
 import "../styles/theme.css";
-import "../styles/play.css";
 import "../styles/library.css";
 import { ART } from "../art";
+import { Badge, Button } from "../components";
+import { bestGrade, loadProgress } from "../progress/progress";
 
 /** Best of the highest difficulty played, e.g. "12,345 (expert)". Scores of different difficulties are not comparable. */
 const bestLabel = (s: SongSummary) => {
@@ -101,28 +102,40 @@ export default function Library() {
     }
   };
 
+  const [adding, setAdding] = useState(false);
+  const [progress] = useState(loadProgress);
+  // Every choice keeps the old import path exactly: the same inputs, onPick and importDemo.
+  const pick = (e: Event) => { setAdding(false); onPick(e); };
+  const addChoices = (
+    <div class="lib-add" id="lib-add" role="group" aria-label="Add songs">
+      <label class={`lib-choice${busy ? " off" : ""}`} aria-disabled={!!busy}>
+        <span class="lib-choice-name">Song folder</span>
+        <span class="lib-choice-hint">A Clone Hero song folder (notes.mid or notes.chart, song.ini, audio).</span>
+        <input class="lib-hidden" type="file" multiple disabled={!!busy} onChange={pick} ref={(el) => { el?.setAttribute("webkitdirectory", ""); }} />
+      </label>
+      <label class={`lib-choice${busy ? " off" : ""}`} aria-disabled={!!busy}>
+        <span class="lib-choice-name">Files or zip</span>
+        <span class="lib-choice-hint">A zipped song, or the song's files picked together. General MIDI drum files work too.</span>
+        <input class="lib-hidden" type="file" multiple disabled={!!busy} onChange={pick} accept=".zip,.mid,.midi,.chart,.ini,.ogg,.opus,.mp3,.wav,.m4a,audio/*" />
+      </label>
+      {demo && (
+        <button type="button" class="lib-choice" disabled={!!busy} onClick={() => { setAdding(false); void importDemo(); }}>
+          <span class="lib-choice-name">Import demo song</span>
+          <span class="lib-choice-hint">A short built-in rock beat to try the app.</span>
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div class="lib">
       <div class="lib-head">
-        <h1>Library</h1>
-        <div class="lib-actions">
-          <label class="btn accent" style={{ display: "inline-flex", alignItems: "center" }} aria-disabled={!!busy}>
-            Import folder
-            <input
-              class="lib-hidden" type="file" multiple disabled={!!busy} onChange={onPick}
-              ref={(el) => { el?.setAttribute("webkitdirectory", ""); }}
-            />
-          </label>
-          <label class="btn accent" style={{ display: "inline-flex", alignItems: "center" }} aria-disabled={!!busy}>
-            Import files / zip
-            <input
-              class="lib-hidden" type="file" multiple disabled={!!busy} onChange={onPick}
-              accept=".zip,.mid,.midi,.chart,.ini,.ogg,.opus,.mp3,.wav,.m4a,audio/*"
-            />
-          </label>
-          {demo && <button class="btn" disabled={!!busy} onClick={() => void importDemo()}>Import demo song</button>}
-        </div>
+        <h1 class="lib-h1">Songs</h1>
+        <button type="button" class="ds-btn ds-btn-play lib-addbtn" disabled={!!busy} aria-expanded={adding} aria-controls="lib-add" onClick={() => setAdding((v) => !v)}>
+          {adding ? "Close" : "Add songs"}
+        </button>
       </div>
+      {adding && addChoices}
 
       {busy && <p class="lib-status" role="status">{busy}</p>}
       {error && <p class="lib-status err" role="alert">{error}</p>}
@@ -135,40 +148,46 @@ export default function Library() {
       )}
       {loadErr && (
         <p class="lib-status err" role="alert">
-          Could not read the library: {loadErr} <button class="btn" onClick={() => void refresh()}>Retry</button>
+          Could not read the library: {loadErr} <Button onClick={() => void refresh()}>Retry</Button>
         </p>
       )}
 
       {songs && songs.length === 0 && !loadErr && (
-        <section class="panel lib-empty">
+        <section class="ds-card lib-empty">
           <img class="lib-empty-art" src={ART.emptySongs} alt="" aria-hidden="true" width={480} height={240} draggable={false} />
-          <h2>No songs yet</h2>
-          <p>Import a Clone Hero song folder (or its .zip), or a General MIDI drum file. Everything stays on this device.</p>
+          <h2 class="lib-h2">No songs yet</h2>
+          <p class="lib-p">Tap Add songs to import a Clone Hero song or a MIDI drum file. Everything stays on this device.</p>
         </section>
       )}
 
-      <div class="lib-list">
-        {(songs ?? []).map((s) => (
-          <section class="panel lib-song" key={s.id}>
-            <button class="lib-main" onClick={() => { location.hash = `#/song/${encodeURIComponent(s.id)}`; }} aria-label={`Open ${s.title}`}>
-              <span class="lib-title">{s.title}</span>
-              <span class="lib-artist">{s.artist || "Unknown artist"}</span>
+      <ul class="lib-list">
+        {(songs ?? []).map((s) => {
+          const grade = bestGrade(progress, s.id);
+          const best = bestLabel(s);
+          return (
+            <li class="ds-card lib-song" key={s.id}>
+              <button class="lib-main" onClick={() => { location.hash = `#/song/${encodeURIComponent(s.id)}`; }} aria-label={`Open ${s.title}`}>
+                <span class="lib-title">{s.title}</span>
+                <span class="lib-artist">{s.artist || "Unknown artist"}</span>
+              </button>
               <span class="lib-meta">
-                {s.difficulties.map((d) => <span class="lib-chip" key={d}>{d}</span>)}
-                {bestLabel(s) && <span class="lib-best">Best {bestLabel(s)}</span>}
+                {s.difficulties.map((d) => <Badge key={d}>{d}</Badge>)}
+                {grade && <Badge tone="reward">Best grade {grade}</Badge>}
+                {best && <span class="lib-best">Best {best}</span>}
               </span>
-            </button>
-            {confirmId === s.id ? (
-              <>
-                <button class="btn danger" onClick={() => void del(s.id)}>Delete</button>
-                <button class="btn" onClick={() => setConfirmId(null)}>Keep</button>
-              </>
-            ) : (
-              <button class="btn" aria-label={`Delete ${s.title}`} onClick={() => setConfirmId(s.id)}>Del</button>
-            )}
-          </section>
-        ))}
-      </div>
+              {confirmId === s.id ? (
+                <span class="lib-confirm" role="group" aria-label={`Delete ${s.title}?`}>
+                  <span class="lib-confirm-q">Delete this song?</span>
+                  <Button kind="danger" onClick={() => void del(s.id)}>Delete</Button>
+                  <Button onClick={() => setConfirmId(null)}>Keep</Button>
+                </span>
+              ) : (
+                <button type="button" class="lib-del" aria-label={`Delete ${s.title}`} onClick={() => setConfirmId(s.id)}>Delete</button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

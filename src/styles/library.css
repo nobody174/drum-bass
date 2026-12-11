@@ -1,24 +1,38 @@
-.lib { display: grid; gap: 10px; max-width: 900px; }
-.lib-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.lib-head h1 { margin: 0; flex: 1; font-size: 1.8rem; }
-.lib-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Songs (redesign screen 4, polish sprint Block F). Tokens only. One "Add songs" action; the import choices open
+   below it. Delete is small and secondary and always asks first. */
+.lib { display: grid; gap: var(--sp-3); max-width: 960px; }
+.lib-head { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.lib-h1 { margin: 0; flex: 1; font-family: var(--font-head); font-size: var(--fs-title); font-weight: 400; letter-spacing: .04em; color: var(--text); }
+.lib-addbtn { min-width: calc(var(--touch) * 3); }
 .lib-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.lib-status { margin: 0; padding: 8px 12px; border-left: 4px solid var(--amber); background: color-mix(in srgb, var(--amber) 8%, transparent); color: var(--text); font-size: .9rem; }
-.lib-status.err { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.lib-status ul { margin: 4px 0 0; padding-left: 18px; }
-.lib-list { display: grid; gap: 8px; grid-template-columns: 1fr; }
-@media (min-width: 640px) { .lib-list { grid-template-columns: 1fr 1fr; } }
-.lib-song { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; min-width: 0; }
-.lib-main {
-  flex: 1; min-width: 0; min-height: var(--touch); text-align: left; background: none; border: 0; padding: 0; cursor: pointer;
-  display: grid; align-content: center; gap: 2px; color: inherit; touch-action: manipulation;
-}
-.lib-title { font-family: var(--font-sub); font-weight: 700; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lib-artist { color: var(--muted); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lib-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: .72rem; color: var(--muted); }
-.lib-chip { padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; text-transform: uppercase; letter-spacing: .06em; }
-.lib-best { color: var(--amber); font-family: var(--font-sub); }
-.lib-empty { text-align: center; padding: 20px 12px; }
-.lib-empty h2 { color: var(--accent-2); }
-.btn:focus-within{outline:3px solid var(--amber);outline-offset:2px}
-.lib-empty-art { display: block; width: min(100%, var(--empty-art)); height: auto; margin: 0 auto var(--sp-3); }
+.lib-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: var(--sp-2); }
+.lib-choice { position: relative; display: grid; gap: var(--sp-1); align-content: start; min-height: var(--touch); padding: var(--sp-3); text-align: left;
+  background: var(--panel); border: 2px solid var(--line); border-radius: var(--r-card); color: var(--text); cursor: pointer; touch-action: manipulation; font: inherit; }
+.lib-choice:hover { border-color: var(--alive); }
+.lib-choice:focus-within, .lib-choice:focus-visible { outline: 3px solid var(--alive); outline-offset: 2px; }
+.lib-choice.off, .lib-choice:disabled { opacity: .5; cursor: default; }
+.lib-choice-name { font-family: var(--font-sub); font-size: var(--fs-label); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--alive); }
+.lib-choice-hint { font-size: var(--fs-small); color: var(--muted); }
+.lib-status { margin: 0; padding: var(--sp-2) var(--sp-3); border-left: 4px solid var(--ok); background: var(--panel); color: var(--text); font-size: var(--fs-small); }
+.lib-status.err { border-color: var(--danger-text); }
+.lib-status ul { margin: var(--sp-1) 0 0; padding-left: var(--sp-4); }
+.lib-list { display: grid; gap: var(--sp-2); grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 640px) { .lib-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lib-song { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-1) var(--sp-2); padding: var(--sp-2) var(--sp-3); }
+.lib-main { grid-column: 1; min-width: 0; min-height: var(--touch); text-align: left; background: none; border: 0; padding: 0; cursor: pointer;
+  display: grid; align-content: center; gap: 2px; color: inherit; touch-action: manipulation; font: inherit; }
+.lib-main:focus-visible { outline: 3px solid var(--alive); outline-offset: 2px; border-radius: var(--r-chip); }
+.lib-title { font-family: var(--font-sub); font-weight: 600; font-size: var(--fs-label); text-transform: uppercase; letter-spacing: .06em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-artist { color: var(--muted); font-size: var(--fs-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-meta { grid-column: 1 / -1; display: flex; gap: var(--sp-1); align-items: center; flex-wrap: wrap; }
+.lib-best { font-size: var(--fs-small); color: var(--muted); font-variant-numeric: tabular-nums; }
+.lib-del { grid-column: 2; grid-row: 1; min-height: var(--touch); min-width: var(--touch); padding: 0 var(--sp-2); background: transparent; border: 0; border-radius: var(--r-button);
+  color: var(--muted); font-family: var(--font-sub); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; touch-action: manipulation; }
+.lib-del:hover { color: var(--text); }
+.lib-del:focus-visible { outline: 3px solid var(--alive); outline-offset: 2px; }
+.lib-confirm { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.lib-confirm-q { flex: 1; font-size: var(--fs-small); color: var(--text); }
+.lib-empty { justify-items: center; text-align: center; }
+.lib-h2 { margin: 0; font-family: var(--font-head); font-size: var(--fs-title); font-weight: 400; letter-spacing: .04em; color: var(--text); }
+.lib-p { margin: 0; font-size: var(--fs-body); color: var(--text); max-width: 46ch; }
+.lib-empty-art { display: block; width: min(100%, var(--empty-art)); height: auto; margin: 0 auto var(--sp-2); }

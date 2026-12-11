@@ -189,6 +189,8 @@ async function main() {
     page.on("pageerror", (e) => findings.push({ route: "console", viewport: "-", kind: "page-error", sel: "window", detail: String(e.message).slice(0, 120) }));
     await page.goto(`${origin}#/library`);
     await page.waitForSelector(".lib");
+    const addBtn = page.getByRole("button", { name: "Add songs" });
+    if (await addBtn.count()) await addBtn.click(); // Block F: the import choices open from one button
     const demoBtn = page.getByRole("button", { name: "Import demo song" });
     if (await demoBtn.count()) {
       await demoBtn.click();
