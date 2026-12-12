@@ -286,7 +286,7 @@ export default function GrooveEditor({ songId }: { songId?: string }) {
             <div class="gv-corner" aria-hidden="true" />
             {Array.from({ length: g.bars }, (_, b) => (
               <button type="button" key={b} class={`gv-barhead${b === selBar ? " sel" : ""}`} style={{ gridColumn: `span ${cellsPerBar}` }} onClick={() => setBar(b)} aria-pressed={b === selBar}>
-                Bar {b + 1}
+                <span class="gv-barname">Bar {b + 1}</span>
               </button>
             ))}
             {rows.map((r) => [

@@ -15,8 +15,10 @@
 .gv-grid { position: relative; display: grid; grid-auto-rows: var(--gv-cell); grid-template-rows: var(--gv-head); width: max-content; }
 
 .gv-corner { position: sticky; left: 0; top: 0; z-index: 4; background: var(--panel-2); border-bottom: 2px solid var(--line); border-right: 2px solid var(--line); }
-.gv-barhead { position: sticky; top: 0; z-index: 3; height: var(--gv-head); padding: 0 var(--sp-2); text-align: left; background: var(--panel-2); color: var(--muted); border: 0; border-bottom: 2px solid var(--line);
+.gv-barhead { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; height: var(--gv-head); padding: 0 var(--sp-2); text-align: left; background: var(--panel-2); color: var(--muted); border: 0; border-bottom: 2px solid var(--line);
   box-shadow: inset 3px 0 0 var(--line); font-family: var(--font-sub); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; touch-action: manipulation; }
+/* The bar's name follows the scroll, so it is readable anywhere inside a wide (16th) bar. */
+.gv-barname { position: sticky; left: calc(var(--gv-label) + var(--sp-2)); }
 .gv-barhead.sel { color: var(--text); border-bottom-color: var(--alive); }
 .gv-label { position: sticky; left: 0; z-index: 2; display: flex; align-items: center; justify-content: center; background: var(--panel-2); color: var(--text); border-right: 2px solid var(--line); border-bottom: 1px solid var(--line);
   font-family: var(--font-sub); font-size: var(--fs-small); font-weight: 600; letter-spacing: .04em; }
@@ -45,4 +47,6 @@
 .gv-warn { margin: 0; font-size: var(--fs-small); color: var(--text); }
 .gv-msg { left: calc(var(--gv-label) + var(--sp-3)); }
 .gv-recording { grid-template-rows: auto minmax(0, 1fr) auto; }
+/* The pad row takes height; five tools still fit without scrolling. */
+.gv-recording .gv-tools { gap: calc(var(--sp-1) / 2); }
 .gv-rec { bottom: calc(var(--touch) + var(--sp-3)); }
