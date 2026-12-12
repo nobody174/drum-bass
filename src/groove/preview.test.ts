@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KitPreset, PieceId } from "../kit/types";
-import { createPreview, crossedSteps, noteForPiece, type PreviewDeps } from "./preview";
+import { createPreview, crossedSteps, noteForPiece, quantizeStep, type PreviewDeps } from "./preview";
 import type { GrooveGrid } from "./grid";
 
 describe("crossedSteps", () => {
@@ -134,5 +134,83 @@ describe("createPreview", () => {
     g.bars = 1;
     r.advance(10);
     expect(p.position()).toBeLessThan(16);
+  });
+});
+
+describe("quantizeStep", () => {
+  it("snaps to the nearest 16th, or 8th in the 8th view", () => {
+    expect(quantizeStep(3.4, 32, 1)).toBe(3);
+    expect(quantizeStep(3.6, 32, 1)).toBe(4);
+    expect(quantizeStep(3.4, 32, 2)).toBe(4);
+    expect(quantizeStep(2.9, 32, 2)).toBe(2);
+    expect(quantizeStep(0, 32, 2)).toBe(0);
+  });
+  it("wraps a hit just before the end of the loop to the first step", () => {
+    expect(quantizeStep(31.6, 32, 1)).toBe(0);
+    expect(quantizeStep(31.2, 32, 2)).toBe(0);
+    expect(quantizeStep(30.9, 32, 1)).toBe(31);
+  });
+  it("counts a hit up to half a step before the loop starts as step 0 and drops earlier ones", () => {
+    expect(quantizeStep(-0.3, 32, 1)).toBe(0);
+    expect(Object.is(quantizeStep(-0.3, 32, 1), 0)).toBe(true);
+    expect(quantizeStep(-0.6, 32, 1)).toBeNull();
+    expect(quantizeStep(-3, 32, 1)).toBeNull();
+  });
+  it("is null for no time, a bad number or no loop", () => {
+    expect(quantizeStep(null, 32, 1)).toBeNull();
+    expect(quantizeStep(Number.NaN, 32, 1)).toBeNull();
+    expect(quantizeStep(Infinity, 32, 1)).toBeNull();
+    expect(quantizeStep(4, 0, 1)).toBeNull();
+  });
+});
+
+describe("count-in and positionAt", () => {
+  // 120 BPM: a 16th lasts 125 ms.
+  const grid = (): GrooveGrid => ({ bpm: 120, beatsPerBar: 4, bars: 1, cells: { kick: [0] } });
+
+  it("clicks the count-in without notes, then starts the loop at step 0", () => {
+    const r = rig(grid());
+    const p = createPreview(r.deps);
+    p.start(16); // one bar of count-in = 2 s
+    expect(p.isCountIn()).toBe(true);
+    for (let i = 0; i < 190; i++) r.advance(10); // 1.9 s
+    expect(r.log).toEqual(["CLICK", "click", "click", "click"]);
+    expect(p.position()).toBeLessThan(0);
+    for (let i = 0; i < 20; i++) r.advance(10); // 2.1 s: the loop has started
+    expect(p.isCountIn()).toBe(false);
+    expect(r.log.slice(4)).toEqual(["CLICK", "hit36@100"]);
+    expect(p.position()).toBeGreaterThan(0);
+  });
+
+  it("positionAt maps a time to a loop step, including a time slightly in the past", () => {
+    const r = rig(grid());
+    const p = createPreview(r.deps);
+    expect(p.positionAt(1000)).toBeNull();
+    p.start();
+    for (let i = 0; i < 50; i++) r.advance(10); // now = 1500 ms, loop started at 1000 ms
+    expect(p.positionAt(1500)).toBeCloseTo(4, 1);
+    expect(p.positionAt(1250)).toBeCloseTo(2, 1);
+    expect(p.positionAt(1000 + 2000 + 500)).toBeCloseTo(4, 1); // one loop later
+  });
+
+  it("positionAt is negative in the count-in, and a hit a little before or after step 0 snaps to it", () => {
+    const r = rig(grid());
+    const p = createPreview(r.deps);
+    p.start(16);
+    for (let i = 0; i < 100; i++) r.advance(10);
+    expect(p.positionAt(1000 + 1000)).toBeCloseTo(-8, 1);
+    expect(quantizeStep(p.positionAt(1000 + 2000 - 30), 16, 1)).toBe(0); // 30 ms early
+    expect(quantizeStep(p.positionAt(1000 + 2000 + 30), 16, 1)).toBe(0); // 30 ms late
+  });
+
+  it("a time just before the loop wraps counts as the end of the loop, not as a count-in", () => {
+    const r = rig(grid()); // 16 steps, 2 s a loop
+    const p = createPreview(r.deps);
+    p.start();
+    for (let i = 0; i < 202; i++) r.advance(10); // 2.02 s: just past the first wrap
+    const at = p.positionAt(1000 + 2020 - 70)!; // 70 ms before now, i.e. 50 ms before step 0 of the second pass
+    expect(at).toBeGreaterThan(15);
+    expect(quantizeStep(at, 16, 1)).toBe(0);
+    expect(p.positionAt(1000 + 2020 - 300)!).toBeGreaterThan(13);
   });
 });

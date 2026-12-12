@@ -16,7 +16,7 @@ export interface EditorState {
   grid: GrooveGrid;
   past: GrooveGrid[];
   future: GrooveGrid[];
-  /** Kind of the last history-making action; consecutive tempo (or bar count) changes share one history entry. */
+  /** Kind of the last history-making action; consecutive tempo (or bar count) changes, or the notes of one recording pass, share one history entry. */
   last: string | null;
 }
 
@@ -30,6 +30,8 @@ export type EditorAction =
   | { type: "repeatBar"; bar: number }
   | { type: "undo" }
   | { type: "redo" }
+  /** A note played while recording; adds only, never removes. `session` makes one pass a single undo step. */
+  | { type: "record"; piece: PieceId; step: number; session: number }
   | { type: "load"; grid: GrooveGrid };
 
 export const emptyGrid = (): GrooveGrid => ({ bpm: DEFAULT_BPM, beatsPerBar: 4, bars: DEFAULT_BARS, cells: {} });
@@ -106,7 +108,7 @@ const sameGrid = (a: GrooveGrid, b: GrooveGrid): boolean => {
 
 function commit(st: EditorState, grid: GrooveGrid, kind: string): EditorState {
   if (sameGrid(st.grid, grid)) return st;
-  const coalesce = (kind === "bpm" || kind === "bars") && st.last === kind && st.past.length > 0;
+  const coalesce = (kind === "bpm" || kind === "bars" || kind.startsWith("record:")) && st.last === kind && st.past.length > 0;
   const past = coalesce ? st.past : [...st.past, st.grid].slice(-HISTORY_MAX);
   return { grid, past, future: [], last: kind };
 }
@@ -120,6 +122,12 @@ export function editorReduce(st: EditorState, a: EditorAction): EditorState {
       if (steps.includes(a.step)) return commit(st, setSteps(g, a.piece, steps.filter((s) => s !== a.step)), "toggle");
       if (noteCount(g) >= MAX_NOTES) return st;
       return commit(st, setSteps(g, a.piece, [...steps, a.step].sort((x, y) => x - y)), "toggle");
+    }
+    case "record": {
+      if (!PIECE_SORT.includes(a.piece) || !Number.isInteger(a.step) || a.step < 0 || a.step >= totalSteps(g)) return st;
+      const steps = stepsOf(g, a.piece);
+      if (steps.includes(a.step) || noteCount(g) >= MAX_NOTES) return st;
+      return commit(st, setSteps(g, a.piece, [...steps, a.step].sort((x, y) => x - y)), `record:${a.session}`);
     }
     case "bpm": {
       if (!Number.isFinite(a.bpm)) return st;

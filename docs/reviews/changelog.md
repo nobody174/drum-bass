@@ -1,5 +1,11 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Groove editor block G4 (2026-12-12, record from the kit)
+- **Rec** chip in the tool row: one bar of count-in (click only), then the loop; every hit from the drum input (real kit, or the computer keyboard: Space kick, J snare, K hi-hat) is matched to a piece with the active kit, corrected by the calibrated input + output latency (same sum the judge uses), snapped to the nearest step of the current grid view (8th view = 8ths, 16ths chip = 16ths) and added. Overdub only adds; tap a square to remove. One pass is one undo step. Tempo and bars are locked while recording; Stop or Rec again ends it. The 8th/16th Segmented became a "16ths" chip to make room.
+- `src/groove/preview.ts`: count-in (`start(leadSteps)`), `positionAt(tMs)`, `quantizeStep`. `src/groove/editor.ts`: `record` action.
+- Tests: 769 -> 781. check:ui 0 new, p95 16.8 ms. Frozen folders untouched. Reviewer: one real bug fixed (a hit shortly before the loop wrapped was dropped after the first pass); left: an early hit that snaps ahead of the playhead sounds twice (flam), a note mapped to two pieces records as the first, no on-screen pads in the editor (no room), so recording needs the kit or a keyboard.
+- Desktop check (Chrome, 800x360): Rec, count-in label, 8 keyboard hits 600 ms apart landed on steps 4 apart; layout fits. **Not checked:** the real kit (timing feel, calibration sign, hi-hat zones), the phone.
+
 ## Groove editor block G3 (2026-12-11, save, edit, delete, backup)
 - Editor: a Save button (top of the right column) opens a name dialog (default "My beat", up to 60 characters; the title is made unique among grooves). A new groove becomes a song; a later Save updates the same one. Songs > Edit opens `#/groove/<id>` with the notes, tempo and name read back; saving an edit resets that groove's best (record and the stars/grades in Progress; run history stays) and the dialog says so. Back asks before leaving unsaved edits of a saved groove. The draft (`drumbass.grooveDraft`) is for a new groove only and is removed once it is saved.
 - Songs: a "Mine" badge replaces the difficulty badges, plus an Edit link next to Delete. Song screen copy for grooves says the run counts like any other.

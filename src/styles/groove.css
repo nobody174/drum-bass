@@ -34,6 +34,7 @@
 .gv-playhead { position: absolute; top: 0; bottom: 0; left: var(--gv-label); width: 3px; background: var(--text); z-index: 5; pointer-events: none; will-change: transform; }
 
 .gv-tools { display: grid; grid-auto-rows: var(--touch); gap: var(--sp-1); align-content: start; }
+.gv-tools .ds-btn { min-height: var(--touch); }
 .gv-tool { padding: 0 var(--sp-1); min-width: 0; font-size: var(--fs-small); line-height: 1.15; text-align: center; letter-spacing: .02em; }
 .gv-hint { position: absolute; left: calc(var(--gv-label) + var(--sp-3)); bottom: var(--sp-2); margin: 0; padding: var(--sp-1) var(--sp-2); background: var(--panel); border-radius: var(--r-chip); color: var(--text); font-size: var(--fs-small); pointer-events: none; }
 .gv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

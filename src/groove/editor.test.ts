@@ -126,6 +126,22 @@ describe("editor reducer", () => {
     expect(editorReduce(one, { type: "repeatBar", bar: 0 })).toBe(one);
   });
 
+  it("record adds notes only, ignores a repeat, and one pass is one undo step", () => {
+    const rec = (piece: "kick" | "snare", step: number, session: number): EditorAction => ({ type: "record", piece, step, session });
+    let st = run(newEditor(), tog("hihat", 0));
+    st = run(st, rec("kick", 0, 1), rec("snare", 4, 1), rec("kick", 0, 1), rec("kick", 8, 1));
+    expect(stepsOf(st.grid, "kick")).toEqual([0, 8]);
+    expect(st.past).toHaveLength(2); // the hi-hat tap and the whole pass
+    st = run(st, { type: "undo" });
+    expect(noteCount(st.grid)).toBe(1);
+    st = run(st, rec("kick", 0, 2), rec("snare", 4, 2));
+    st = run(st, rec("kick", 8, 3));
+    expect(st.past).toHaveLength(3); // sessions 2 and 3 are separate undo steps
+    const same = newEditor();
+    expect(editorReduce(same, rec("kick", 99, 1))).toBe(same);
+    expect(editorReduce(same, { type: "record", piece: "banjo" as never, step: 0, session: 1 })).toBe(same);
+  });
+
   it("load replaces everything and starts a fresh history", () => {
     const st = run(newEditor(), tog("kick", 0));
     const loaded = editorReduce(st, { type: "load", grid: { bpm: 80, beatsPerBar: 4, bars: 3, cells: {} } });

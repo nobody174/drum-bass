@@ -5,7 +5,10 @@ import { act } from "preact/test-utils";
 vi.mock("../audio", () => ({ playHit: vi.fn() }));
 const store = vi.hoisted(() => ({ getSong: vi.fn(), saveEditorSong: vi.fn() }));
 vi.mock("../storage/songs", () => ({ songStore: store }));
-const KIT = { id: "k", name: "Test", pieces: ["kick", "snare", "hihat", "tom1", "crash1"].map((id) => ({ id, midiNotes: { head: 36 } })) };
+const NOTES: Record<string, number> = { kick: 36, snare: 38, hihat: 42, tom1: 48, crash1: 49 };
+const KIT = { id: "k", name: "Test", pieces: Object.keys(NOTES).map((id) => ({ id, midiNotes: { head: NOTES[id] } })) };
+const bus = vi.hoisted(() => ({ listeners: new Set<(e: { note: number; velocity: number; timeStamp: number }) => void>() }));
+vi.mock("../midi", () => ({ startVirtualKeyboard: () => {}, stopVirtualKeyboard: () => {}, inputBus: { subscribe: (l: (e: { note: number; velocity: number; timeStamp: number }) => void) => { bus.listeners.add(l); return () => bus.listeners.delete(l); } } }));
 vi.mock("../kit", () => ({ kitStore: { ensureDefault: () => Promise.resolve(KIT) } }));
 
 import GrooveEditor from "./GrooveEditor";
@@ -54,10 +57,10 @@ describe("GrooveEditor", () => {
 
   it("the 16th view shows twice the squares and a note on an off-8th step shows as a mark in the 8th view", async () => {
     await open();
-    click(btn(/^16th$/));
+    click(btn(/^16ths$/));
     expect(root.querySelectorAll(".gv-cell").length).toBe(5 * 2 * 16);
     click(cell("hihat", 1));
-    click(btn(/^8th$/));
+    click(btn(/^16ths$/));
     expect(cell("hihat", 0).classList.contains("tail")).toBe(true);
   });
 
@@ -198,5 +201,59 @@ describe("GrooveEditor: save and edit", () => {
     click(cell("kick", 0));
     expect(cell("kick", 0).classList.contains("on")).toBe(false); // nothing to save over: the grid stays shut
     expect((btn(/^Save$/) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("GrooveEditor: record", () => {
+  const hit = (note: number, atMs = performance.now()) => act(() => { for (const l of [...bus.listeners]) l({ note, velocity: 100, timeStamp: atMs }); });
+  const tick = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+  beforeEach(() => { vi.useFakeTimers(); bus.listeners.clear(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("counts in one bar, then snaps the hits of the kit to the grid (8th view) and stops listening on Stop", async () => {
+    await open();
+    click(btn(/^Rec$/));
+    expect(root.querySelector(".gv-rec")!.textContent).toMatch(/Count-in/);
+    expect(bus.listeners.size).toBe(1);
+    hit(38); // during the count-in: ignored
+    expect(cell("snare", 0).classList.contains("on")).toBe(false);
+    tick(2400 + 10); // 100 BPM: a bar is 2.4 s; the loop has just started
+    tick(600); // 0.6 s into the loop = 4 steps
+    expect(root.querySelector(".gv-rec")!.textContent).toMatch(/Recording/);
+    hit(38, performance.now() - 20); // snare a little late of step 4
+    hit(36, performance.now() - 380); // kick near step 1.5 -> the 8th view snaps to step 2
+    hit(99); // a note the kit does not have: ignored
+    expect(cell("snare", 4).classList.contains("on")).toBe(true);
+    expect(cell("kick", 2).classList.contains("on")).toBe(true);
+    click(btn(/^Undo$/)); // the whole pass is one undo step
+    expect(root.querySelectorAll(".gv-cell.on")).toHaveLength(0);
+    click(btn(/^Stop$/));
+    expect(bus.listeners.size).toBe(0);
+  });
+
+  it("locks tempo and bars while recording, and Rec stops the recording", async () => {
+    await open();
+    click(btn(/^Rec$/));
+    expect((btn(/^Tempo up$/) as HTMLButtonElement).disabled).toBe(true);
+    expect((btn(/^Bars up$/) as HTMLButtonElement).disabled).toBe(true);
+    click(btn(/^Rec$/));
+    expect(root.querySelector(".gv-rec")).toBeNull();
+    expect((btn(/^Tempo up$/) as HTMLButtonElement).disabled).toBe(false);
+    expect(bus.listeners.size).toBe(0);
+  });
+
+  it("a later pass is a separate undo step and adds to what is there", async () => {
+    await open();
+    click(cell("hihat", 0));
+    click(btn(/^Rec$/));
+    tick(2400 + 10 + 10);
+    hit(36, performance.now());
+    click(btn(/^Rec$/));
+    click(btn(/^Rec$/));
+    tick(2400 + 10 + 10);
+    hit(38, performance.now());
+    expect(root.querySelectorAll(".gv-cell.on")).toHaveLength(3);
+    click(btn(/^Undo$/));
+    expect(root.querySelectorAll(".gv-cell.on")).toHaveLength(2);
   });
 });

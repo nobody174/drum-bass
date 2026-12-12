@@ -2,14 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
 import { playHit } from "../audio";
 import { kitStore, type KitPreset } from "../kit";
 import type { PieceId } from "../kit/types";
-import { IconButton, Button, Segmented, Chip, Dialog } from "../components";
+import { IconButton, Button, Chip, Dialog } from "../components";
+import { inputBus, startVirtualKeyboard, stopVirtualKeyboard } from "../midi";
+import { matchNote } from "../kit/model";
+import { settingsStore } from "../settings/store";
 import { songStore } from "../storage/songs";
 import { dropSongBests, loadProgress, saveProgress } from "../progress/progress";
 import { GrooveError, buildEditorSong, isEditorSong, TITLE_MAX } from "../groove/buildSong";
 import { clearDraft, loadDraft, saveDraft } from "../groove/draft";
 import { editorReduce, emptyGrid, newEditor, type EditorAction, type EditorState } from "../groove/editor";
 import { BARS_RANGE, BPM_RANGE, GROOVE_VELOCITY, STEPS_PER_BEAT, noteCount, notesToGrid, stepsOf, stepsPerBar, totalSteps } from "../groove/grid";
-import { createPreview, noteForPiece, type Preview } from "../groove/preview";
+import { createPreview, noteForPiece, quantizeStep, type Preview } from "../groove/preview";
 import { laneLabel } from "../render/lanes";
 import { pieceName } from "./play/params";
 import "../styles/theme.css";
@@ -21,7 +24,7 @@ const ROW_ORDER: readonly PieceId[] = ["kick", "snare", "hihat", "tom1", "tom2",
 type Res = 8 | 16;
 
 /** A -/+ pair that repeats while held (tempo 40 to 200 would take too many taps otherwise). */
-function Stepper(props: { label: string; unit: string; value: number; min: number; max: number; onStep: (dir: 1 | -1) => void }) {
+function Stepper(props: { label: string; unit: string; value: number; min: number; max: number; disabled?: boolean; onStep: (dir: 1 | -1) => void }) {
   const hold = useRef<{ t: number; i: number }>({ t: 0, i: 0 });
   const step = useRef(props.onStep);
   step.current = props.onStep;
@@ -37,9 +40,9 @@ function Stepper(props: { label: string; unit: string; value: number; min: numbe
   const key = (dir: 1 | -1) => (e: MouseEvent) => { if (e.detail === 0) step.current(dir); }; // keyboard clicks only
   return (
     <div class="gv-stepper" role="group" aria-label={props.label}>
-      <button type="button" class="ds-icon-btn" aria-label={`${props.label} down`} disabled={props.value <= props.min} onPointerDown={down(-1)} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop} onClick={key(-1)}>−</button>
+      <button type="button" class="ds-icon-btn" aria-label={`${props.label} down`} disabled={props.disabled || props.value <= props.min} onPointerDown={down(-1)} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop} onClick={key(-1)}>−</button>
       <span class="gv-val" aria-live="polite"><strong>{props.value}</strong><small>{props.unit}</small></span>
-      <button type="button" class="ds-icon-btn" aria-label={`${props.label} up`} disabled={props.value >= props.max} onPointerDown={down(1)} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop} onClick={key(1)}>+</button>
+      <button type="button" class="ds-icon-btn" aria-label={`${props.label} up`} disabled={props.disabled || props.value >= props.max} onPointerDown={down(1)} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop} onClick={key(1)}>+</button>
     </div>
   );
 }
@@ -67,6 +70,12 @@ export default function GrooveEditor({ songId }: { songId?: string }) {
   const [bar, setBar] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [click, setClick] = useState(true);
+  /** Recording: a count-in, then the loop; what is played on the kit or pads is quantized into the grid. */
+  const [recording, setRecording] = useState(false);
+  const [countIn, setCountIn] = useState<number | null>(null);
+  const sessionRef = useRef(0);
+  const resRef = useRef<Res>(8);
+  resRef.current = res;
 
   const stRef = useRef(st);
   stRef.current = st;
@@ -110,6 +119,8 @@ export default function GrooveEditor({ songId }: { songId?: string }) {
   const stop = useCallback(() => {
     previewRef.current?.stop();
     setPlaying(false);
+    setRecording(false);
+    setCountIn(null);
     if (playheadRef.current) playheadRef.current.style.transform = "translateX(0)";
   }, []);
   useEffect(() => stop, [stop]);
@@ -143,7 +154,9 @@ export default function GrooveEditor({ songId }: { songId?: string }) {
       const sc = scrollRef.current;
       if (pv && head && sc) {
         const cell = sc.querySelector<HTMLElement>(".gv-cell")?.offsetWidth || 48;
-        const x = (pv.position() / (res === 8 ? 2 : 1)) * cell;
+        const p = pv.position();
+        if (recording) { const n = p < 0 ? Math.ceil(-p / STEPS_PER_BEAT) : null; setCountIn((prev) => (prev === n ? prev : n)); }
+        const x = (Math.max(0, p) / (res === 8 ? 2 : 1)) * cell;
         head.style.transform = `translateX(${x}px)`;
         const label = sc.querySelector<HTMLElement>(".gv-label")?.offsetWidth ?? 0;
         if (x + label > sc.scrollLeft + sc.clientWidth - cell || x < sc.scrollLeft) sc.scrollLeft = Math.max(0, x - cell);
@@ -152,7 +165,37 @@ export default function GrooveEditor({ songId }: { songId?: string }) {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [playing, res]);
+  }, [playing, res, recording]);
+
+  // While recording, every hit (kit, keyboard or pads) lands on the nearest step, corrected by the calibrated latency.
+  useEffect(() => {
+    if (!recording) return;
+    startVirtualKeyboard(); // the computer keyboard plays the kit while recording (Space = kick, J = snare, K = hi-hat)
+    const off = inputBus.subscribe((e) => {
+      const pv = previewRef.current;
+      const kit = presetRef.current;
+      if (!pv || !kit) return;
+      const hit = matchNote(kit, e.note);
+      if (!hit) return;
+      const cfg = settingsStore.get();
+      const g = stRef.current.grid;
+      const step = quantizeStep(pv.positionAt(e.timeStamp - (cfg.inputLatencyMs + cfg.outputLatencyMs)), totalSteps(g), resRef.current === 8 ? 2 : 1);
+      if (step !== null) dispatch({ type: "record", piece: hit.piece, step, session: sessionRef.current });
+    });
+    return () => { off(); stopVirtualKeyboard(); };
+  }, [recording, dispatch]);
+
+  const toggleRec = () => {
+    (document.activeElement as HTMLElement | null)?.blur?.(); // Space must play the kick, not press this button again
+    const pv = previewRef.current!;
+    if (recording) { stop(); return; }
+    pv.stop();
+    sessionRef.current++;
+    pv.start(stepsPerBar(stRef.current.grid.beatsPerBar)); // one bar of count-in
+    setRecording(true);
+    setCountIn(stRef.current.grid.beatsPerBar);
+    setPlaying(true);
+  };
 
   const togglePlay = () => {
     const pv = previewRef.current!;
@@ -222,9 +265,10 @@ export default function GrooveEditor({ songId }: { songId?: string }) {
         <Button kind="play" onClick={togglePlay}>{playing ? "Stop" : "Play"}</Button>
         <IconButton label="Undo" onClick={() => dispatch({ type: "undo" })} disabled={st.past.length === 0}>↶</IconButton>
         <IconButton label="Redo" onClick={() => dispatch({ type: "redo" })} disabled={st.future.length === 0}>↷</IconButton>
-        <Stepper label="Tempo" unit="BPM" value={g.bpm} min={BPM_RANGE.min} max={BPM_RANGE.max} onStep={(d) => dispatch({ type: "bpm", bpm: stRef.current.grid.bpm + d })} />
-        <Stepper label="Bars" unit={g.bars === 1 ? "bar" : "bars"} value={g.bars} min={BARS_RANGE.min} max={BARS_RANGE.max} onStep={(d) => dispatch({ type: "bars", bars: stRef.current.grid.bars + d })} />
-        <Segmented<Res> label="Grid" value={res} options={[{ value: 8, label: "8th" }, { value: 16, label: "16th" }]} onChange={setRes} />
+        <Stepper label="Tempo" unit="BPM" disabled={recording} value={g.bpm} min={BPM_RANGE.min} max={BPM_RANGE.max} onStep={(d) => dispatch({ type: "bpm", bpm: stRef.current.grid.bpm + d })} />
+        <Stepper label="Bars" unit={g.bars === 1 ? "bar" : "bars"} disabled={recording} value={g.bars} min={BARS_RANGE.min} max={BARS_RANGE.max} onStep={(d) => dispatch({ type: "bars", bars: stRef.current.grid.bars + d })} />
+        <Chip selected={res === 16} onClick={() => setRes((r) => (r === 8 ? 16 : 8))}>16ths</Chip>
+        <Chip selected={recording} onClick={toggleRec} disabled={!preset}>Rec</Chip>
         <Chip selected={click} onClick={() => setClick((v) => !v)}>Click</Chip>
       </div>
 
@@ -260,7 +304,8 @@ export default function GrooveEditor({ songId }: { songId?: string }) {
           <button type="button" class="ds-btn gv-tool" onClick={() => dispatch({ type: "clearAll" })} disabled={empty}>Clear all</button>
         </div>
       </div>
-      {empty && !loadMsg && <p class="gv-hint">Tap a square to place a note. Play loops what you built.</p>}
+      {recording && <p class="gv-hint gv-rec" role="status">{countIn !== null ? `Count-in: ${countIn}` : "Recording: play your kit. Hits snap to the grid."}</p>}
+      {empty && !loadMsg && !recording && <p class="gv-hint">Tap a square to place a note. Play loops what you built.</p>}
       {loadMsg && <p class="gv-hint gv-msg" role="status">{loadMsg}</p>}
       {saveOpen && (
         <Dialog
