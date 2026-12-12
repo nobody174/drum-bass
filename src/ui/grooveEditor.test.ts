@@ -8,7 +8,7 @@ vi.mock("../storage/songs", () => ({ songStore: store }));
 const NOTES: Record<string, number> = { kick: 36, snare: 38, hihat: 42, tom1: 48, crash1: 49 };
 const KIT = { id: "k", name: "Test", pieces: Object.keys(NOTES).map((id) => ({ id, midiNotes: { head: NOTES[id] } })) };
 const bus = vi.hoisted(() => ({ listeners: new Set<(e: { note: number; velocity: number; timeStamp: number }) => void>() }));
-vi.mock("../midi", () => ({ startVirtualKeyboard: () => {}, stopVirtualKeyboard: () => {}, inputBus: { subscribe: (l: (e: { note: number; velocity: number; timeStamp: number }) => void) => { bus.listeners.add(l); return () => bus.listeners.delete(l); } } }));
+vi.mock("../midi", () => ({ startVirtualKeyboard: () => {}, stopVirtualKeyboard: () => {}, inputBus: { emit: (e: { note: number; velocity: number; timeStamp: number }) => { for (const l of [...bus.listeners]) l(e); }, subscribe: (l: (e: { note: number; velocity: number; timeStamp: number }) => void) => { bus.listeners.add(l); return () => bus.listeners.delete(l); } } }));
 vi.mock("../kit", () => ({ kitStore: { ensureDefault: () => Promise.resolve(KIT) } }));
 
 import GrooveEditor from "./GrooveEditor";
@@ -219,7 +219,7 @@ describe("GrooveEditor: record", () => {
     expect(cell("snare", 0).classList.contains("on")).toBe(false);
     tick(2400 + 10); // 100 BPM: a bar is 2.4 s; the loop has just started
     tick(600); // 0.6 s into the loop = 4 steps
-    expect(root.querySelector(".gv-rec")!.textContent).toMatch(/Recording/);
+    expect(root.querySelector(".gv-rec")).toBeNull(); // the count-in note is gone; the Rec chip shows it is recording
     hit(38, performance.now() - 20); // snare a little late of step 4
     hit(36, performance.now() - 380); // kick near step 1.5 -> the 8th view snaps to step 2
     hit(99); // a note the kit does not have: ignored
@@ -255,5 +255,18 @@ describe("GrooveEditor: record", () => {
     expect(root.querySelectorAll(".gv-cell.on")).toHaveLength(3);
     click(btn(/^Undo$/));
     expect(root.querySelectorAll(".gv-cell.on")).toHaveLength(2);
+  });
+
+  it("shows one on-screen pad per kit piece while recording, and a tapped pad records like a hit", async () => {
+    await open();
+    expect(root.querySelector(".pl-pads")).toBeNull();
+    click(btn(/^Rec$/));
+    const pads = [...root.querySelectorAll<HTMLElement>(".pl-pad")];
+    expect(pads.map((p) => p.getAttribute("aria-label"))).toEqual(["kick", "snare", "hi-hat", "tom 1", "crash 1"]);
+    tick(2400 + 10 + 600); // 4 steps into the loop
+    act(() => { pads[1]!.dispatchEvent(new Event("pointerdown", { bubbles: true, cancelable: true })); });
+    expect(cell("snare", 4).classList.contains("on")).toBe(true);
+    click(btn(/^Stop$/));
+    expect(root.querySelector(".pl-pads")).toBeNull();
   });
 });

@@ -15,7 +15,9 @@ import { BARS_RANGE, BPM_RANGE, GROOVE_VELOCITY, STEPS_PER_BEAT, noteCount, note
 import { createPreview, noteForPiece, quantizeStep, type Preview } from "../groove/preview";
 import { laneLabel } from "../render/lanes";
 import { pieceName } from "./play/params";
+import { PadRow } from "./play/PadRow";
 import "../styles/theme.css";
+import "../styles/play.css"; // the pad row
 import "../styles/groove.css";
 
 /** Top to bottom: the pieces a rock beat needs first, then toms and cymbals. */
@@ -218,6 +220,12 @@ export default function GrooveEditor({ songId }: { songId?: string }) {
     return ids.map((id) => ({ id, off: !inKit.has(id), steps: new Set(stepsOf(g, id)) }));
   }, [preset, kitLoaded, g]);
 
+  /** The kit's pieces in grid order, for the on-screen pads shown while recording. */
+  const padPieces = useMemo(() => {
+    const order = (id: PieceId) => ROW_ORDER.indexOf(id);
+    return [...(preset?.pieces ?? [])].sort((a, b) => order(a.id) - order(b.id));
+  }, [preset]);
+
   const onGridClick = (e: MouseEvent) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>("[data-s]");
     if (!el || !ready) return;
@@ -259,7 +267,7 @@ export default function GrooveEditor({ songId }: { songId?: string }) {
   const gridStyle = { gridTemplateColumns: `var(--gv-label) repeat(${cols.length}, var(--gv-cell))` };
 
   return (
-    <div class="gv">
+    <div class={`gv${recording && padPieces.length > 0 ? " gv-recording" : ""}`}>
       <div class="gv-bar">
         <a class="ds-icon-btn gv-back" href="#/library" aria-label="Back to Songs" onClick={onBack}>←</a>
         <Button kind="play" onClick={togglePlay}>{playing ? "Stop" : "Play"}</Button>
@@ -304,7 +312,8 @@ export default function GrooveEditor({ songId }: { songId?: string }) {
           <button type="button" class="ds-btn gv-tool" onClick={() => dispatch({ type: "clearAll" })} disabled={empty}>Clear all</button>
         </div>
       </div>
-      {recording && <p class="gv-hint gv-rec" role="status">{countIn !== null ? `Count-in: ${countIn}` : "Recording: play your kit. Hits snap to the grid."}</p>}
+      {recording && padPieces.length > 0 && <PadRow lanes={padPieces} />}
+      {recording && countIn !== null && <p class="gv-hint gv-rec" role="status">Count-in: {countIn}. Then play your kit or tap the pads; hits snap to the grid.</p>}
       {empty && !loadMsg && !recording && <p class="gv-hint">Tap a square to place a note. Play loops what you built.</p>}
       {loadMsg && <p class="gv-hint gv-msg" role="status">{loadMsg}</p>}
       {saveOpen && (

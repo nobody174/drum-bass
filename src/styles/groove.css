@@ -10,7 +10,7 @@
 .gv-val small { font-size: var(--fs-small); color: var(--muted); }
 .gv-bar .ds-seg { flex: none; }
 
-.gv-body { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: var(--sp-2); min-height: 0; }
+.gv-body { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) 76px; gap: var(--sp-2); min-height: 0; }
 .gv-scroll { min-width: 0; min-height: 0; overflow: auto; border: 2px solid var(--line); border-radius: var(--r-card); background: var(--panel); overscroll-behavior: contain; }
 .gv-grid { position: relative; display: grid; grid-auto-rows: var(--gv-cell); grid-template-rows: var(--gv-head); width: max-content; }
 
@@ -33,7 +33,7 @@
 
 .gv-playhead { position: absolute; top: 0; bottom: 0; left: var(--gv-label); width: 3px; background: var(--text); z-index: 5; pointer-events: none; will-change: transform; }
 
-.gv-tools { display: grid; grid-auto-rows: var(--touch); gap: var(--sp-1); align-content: start; }
+.gv-tools { min-height: 0; overflow-y: auto; display: grid; grid-auto-rows: var(--touch); gap: var(--sp-1); align-content: start; }
 .gv-tools .ds-btn { min-height: var(--touch); }
 .gv-tool { padding: 0 var(--sp-1); min-width: 0; font-size: var(--fs-small); line-height: 1.15; text-align: center; letter-spacing: .02em; }
 .gv-hint { position: absolute; left: calc(var(--gv-label) + var(--sp-3)); bottom: var(--sp-2); margin: 0; padding: var(--sp-1) var(--sp-2); background: var(--panel); border-radius: var(--r-chip); color: var(--text); font-size: var(--fs-small); pointer-events: none; }
@@ -44,3 +44,5 @@
 .gv-name input:focus-visible { outline: 3px solid var(--alive); outline-offset: 2px; }
 .gv-warn { margin: 0; font-size: var(--fs-small); color: var(--text); }
 .gv-msg { left: calc(var(--gv-label) + var(--sp-3)); }
+.gv-recording { grid-template-rows: auto minmax(0, 1fr) auto; }
+.gv-rec { bottom: calc(var(--touch) + var(--sp-3)); }

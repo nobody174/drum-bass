@@ -1,9 +1,13 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Groove editor: on-screen pads for recording (2026-12-12)
+- While Rec is on, a pad row (the Play screen's `PadRow`: one 48 px pad per kit piece, same order and words as the grid rows) appears under the grid and the grid shrinks to fit; a tapped pad goes through the same input bus, latency correction and quantizer as a kit hit, so the phone can record without the kit. The count-in note shows only during the count-in; the tools column scrolls when space is short (Save stays first).
+- Tests: 781 -> 782. check:ui 0 new, p95 16.8 ms. Reviewer: no must-fix. Left: pad and keyboard hits get the input-latency correction too, like the judge does (same sum for every source). Desktop check at 800x360 and 800x331: 8 pads, 6 pad taps recorded. **Phone check pending.**
+
 ## Groove editor block G4 (2026-12-12, record from the kit)
 - **Rec** chip in the tool row: one bar of count-in (click only), then the loop; every hit from the drum input (real kit, or the computer keyboard: Space kick, J snare, K hi-hat) is matched to a piece with the active kit, corrected by the calibrated input + output latency (same sum the judge uses), snapped to the nearest step of the current grid view (8th view = 8ths, 16ths chip = 16ths) and added. Overdub only adds; tap a square to remove. One pass is one undo step. Tempo and bars are locked while recording; Stop or Rec again ends it. The 8th/16th Segmented became a "16ths" chip to make room.
 - `src/groove/preview.ts`: count-in (`start(leadSteps)`), `positionAt(tMs)`, `quantizeStep`. `src/groove/editor.ts`: `record` action.
-- Tests: 769 -> 781. check:ui 0 new, p95 16.8 ms. Frozen folders untouched. Reviewer: one real bug fixed (a hit shortly before the loop wrapped was dropped after the first pass); left: an early hit that snaps ahead of the playhead sounds twice (flam), a note mapped to two pieces records as the first, no on-screen pads in the editor (no room), so recording needs the kit or a keyboard.
+- Tests: 769 -> 781. check:ui 0 new, p95 16.8 ms. Frozen folders untouched. Reviewer: one real bug fixed (a hit shortly before the loop wrapped was dropped after the first pass); left: an early hit that snaps ahead of the playhead sounds twice (flam), a note mapped to two pieces records as the first, no on-screen pads in the editor (no room), so recording needs the kit or a keyboard (on-screen pads were added right after, see above).
 - Desktop check (Chrome, 800x360): Rec, count-in label, 8 keyboard hits 600 ms apart landed on steps 4 apart; layout fits. **Not checked:** the real kit (timing feel, calibration sign, hi-hat zones), the phone.
 
 ## Groove editor block G3 (2026-12-11, save, edit, delete, backup)
