@@ -19,14 +19,14 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 
 ## Planned after the freeze: "Make your own groove" (note editor)
 
-Feasibility check done 2026-12-11 (`groove-editor-feasibility.md`, plan in `groove-editor-plan.md`). Blocks G1 to G4 built; the phone and real-kit checks of G2 to G4 are still open for the owner's go.
+Feasibility check done 2026-12-11 (`groove-editor-feasibility.md`, plan in `groove-editor-plan.md`). Blocks G1 to G4 built; phone check done 2026-12-12 (see changelog); the real-kit check of recording is still open.
 
 | Block | What | Status |
 |---|---|---|
 | G1 | Chart builder and song record (`format: "editor"`, `saveEditorSong`, Play ranked rule, backup format) | built 2026-12-11 (e4552af); phone-checked, see changelog |
-| G2 | Tap grid screen and loop preview (route `groove`, 8th/16th grid, undo/redo, copy bar) | built 2026-12-11 (ae9fcd0); desktop-checked at 800x360, **phone check pending** (phone was not reachable over adb) |
-| G3 | Save, list, edit, delete and backup (`Mine` badge, Edit, restore) | built 2026-12-11 (commit below in changelog); desktop-checked, **phone check pending** |
-| G4 | Record from pads and kit (count-in, overdub, quantize) | built 2026-12-12; desktop-checked with the keyboard, **real-kit and phone check pending** |
+| G2 | Tap grid screen and loop preview (route `groove`, 8th/16th grid, undo/redo, copy bar) | built 2026-12-11 (ae9fcd0); desktop-checked at 800x360, phone-checked 2026-12-12 |
+| G3 | Save, list, edit, delete and backup (`Mine` badge, Edit, restore) | built 2026-12-11 (commit below in changelog); desktop-checked, phone-checked 2026-12-12 |
+| G4 | Record from pads and kit (count-in, overdub, quantize) | built 2026-12-12; desktop-checked with the keyboard, pads phone-checked 2026-12-12, **real-kit check pending** |
 
 ## Phase 0 notes
 
