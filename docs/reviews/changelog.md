@@ -1,5 +1,12 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Lessons: the beginner ladder (M9, first block, 2026-12-13)
+- Songs > **Lessons**: 12 lessons, 2 exercises each, written as drum-tab text in `src/lessons/lessons.ts` (generator: `pattern.ts`). Each exercise is built into a groove-style song when opened (`lesson:<id>`, not stored in the library) and plays to the click through the normal Song start and Play.
+- A lesson is comfortable after 2 normal runs of 90% or more on each exercise. Counts and best scores are in progress (`passes`, `scores`), so backups carry them; lesson stars and bests show on Progress.
+- Differs from the master plan: lesson 10 is "Sixteenths", not "Open hi-hat accent" (charts have no open hi-hat note to score).
+- Tests: 811 -> 817. check:ui 0 new (lessons list and a lesson's Song start added to the audit). Reviewer: no must-fix; four smaller ones applied.
+- Not built yet: synthesized bass backing for lessons, "Learn the groove" mode, a Home entry, coach (M10). **Not checked:** whether the patterns and tempos suit the learner.
+
 ## Backing track on a groove (2026-12-13)
 - A groove can carry an audio file you own (editor: **Track**, the grid's top-left corner). Mark where bar 1 starts, find the tempo (tap along, fine tune, or mark the first beat of a later bar), "Fit the song" sets the length (up to 200 bars, tempo with two decimals). The preview follows the track, plays once through from the selected bar, and recording works over it. Play uses the same audio; scoring and timing code are unchanged (`meta.delayMs` = where bar 1 sits in the audio).
 - One steady tempo per song. Light backups carry no audio; Replace from one keeps the groove's audio. The draft of a not yet saved groove keeps notes and track settings, not the audio.

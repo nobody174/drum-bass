@@ -41,7 +41,7 @@ Frozen for the showcase: tag `show-2026-12-11` on 28aa863 (after polish sprint B
 1. **Owner's session at the kit:** latency calibration, then play a groove (hi-hat zones, Learn all pads and first grooves were confirmed 2026-12-11; notes in `docs/m3-kit-verification.md`, checklist in `docs/reviews/final-checklist.md`).
 2. **Owner tries a backing track with a real song** and listens: do the drums sit on the music, do recorded hits land where they were played? Nothing of the backing track is verified by ear yet.
 3. Owner's manual phone pass (touch, readability at 70 cm); open items in `docs/reviews/open-tests.md`.
-4. **M9 curriculum and lesson generator** (in progress, `docs/master-plan.md` sections 6 and 8), then M10 coach (section 7). Remaining redesign phase 10 (polish and switch). Backlog: `docs/reviews/backlog.md`.
+4. **M9 curriculum and lesson generator** (first block built: 12 lessons under Songs > Lessons, `src/lessons`; open: backing audio for lessons, Home entry, "Learn the groove"; `docs/master-plan.md` sections 6 and 8), then M10 coach (section 7). Remaining redesign phase 10 (polish and switch). Backlog: `docs/reviews/backlog.md`.
 
 Do not bundle copyrighted songs or charts; real songs are user-imported.
 

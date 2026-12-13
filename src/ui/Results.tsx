@@ -5,6 +5,7 @@ import type { JudgeSummary } from "../game/judge";
 import type { Difficulty } from "../chart/types";
 import { songStore } from "../storage/songs";
 import { Badge, Button } from "../components";
+import { PASS_ACCURACY, isLessonId } from "../lessons/lessons";
 import { pieceName } from "./play/params";
 import { rateLabel } from "./play/practice";
 import { headlineFor, noHitsFor, noHitsText, recordsRun, resolvedNotes, showGrade, starsFor, tipFor } from "./play/resultsModel";
@@ -95,6 +96,8 @@ export default function Results({ summary: s, songId, title, prevBest, difficult
   useEffect(() => {
     if (preview || !ranked || s.score <= prevBest) return;
     let alive = true;
+    // A lesson has no song record; its best score is kept in progress (recordRun).
+    if (isLessonId(songId)) { setSaved("new"); return; }
     songStore.setBestScore(songId, s.score, difficulty).then(
       () => { if (alive) setSaved("new"); },
       () => { if (alive) setSaved("error"); },
@@ -132,6 +135,7 @@ export default function Results({ summary: s, songId, title, prevBest, difficult
         {!help && <div class="rs-chips">
           {isPractice && <Badge>Practice run: not saved as best</Badge>}
           {!rankedIn && <Badge>Click-only practice: not saved</Badge>}
+          {ranked && !noNotes && isLessonId(songId) && <Badge tone={s.accuracy >= PASS_ACCURACY ? "good" : "info"}>{s.accuracy >= PASS_ACCURACY ? "Clean run" : `Clean from ${PASS_ACCURACY}%`}</Badge>}
           {saved === "new" && <Badge tone="reward">New best!</Badge>}
           {saved === "error" && <span role="alert"><Badge>Could not save best score</Badge></span>}
           {saved === "none" && ranked && prevBest > 0 && <Badge>Best on {difficulty}: {prevBest.toLocaleString("en-US")}</Badge>}

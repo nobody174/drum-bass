@@ -46,3 +46,6 @@ database `drum-bass`. These rules keep classic working and keep the owner's data
 - `drumbass.grooveDraft` may hold `track: {startSec}`; the audio itself is not in the draft.
 - Light backups leave the stem out; Replace from a light file keeps the existing groove's audio.
 - Saving a groove with a new track or bar 1 position resets the song's sync offset.
+
+## Added by the lessons
+- `drumbass.progress` may hold `passes` and `scores` (lesson exercises only, key `lesson:<id>|medium`); optional, included in backups. Lessons themselves are not stored.

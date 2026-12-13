@@ -4,6 +4,8 @@ import type { Difficulty } from "../chart/types";
 import { kitStore, type KitPreset } from "../kit";
 import { settingsStore } from "../settings/store";
 import { songStore, type StoredSong } from "../storage/songs";
+import { PASS_ACCURACY, PASS_RUNS, findExercise, isLessonId, passesOf } from "../lessons/lessons";
+import { loadSong } from "../lessons/loadSong";
 import {
   COUNT_INS, DIFFICULTIES, MIXES, defaultDifficulty, defaultMix, mixAvailability, playHref, remapLine, loadApproach, loadDisplayMode, saveApproach, saveDisplayMode, type PlayParams,
 } from "./play/params";
@@ -18,7 +20,7 @@ import { loadPlayLook, savePlayLook } from "../settings/playLook";
 import "../styles/play.css";
 
 export default function PrePlay({ songId }: { songId: string }) {
-  useEffect(() => rememberSong(songId), [songId]); // Home "Continue" target
+  useEffect(() => { if (!isLessonId(songId)) rememberSong(songId); }, [songId]); // Home "Continue" target
   const [song, setSong] = useState<StoredSong | null>(null);
   const [preset, setPreset] = useState<KitPreset | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +39,7 @@ export default function PrePlay({ songId }: { songId: string }) {
     let alive = true;
     (async () => {
       try {
-        const [s, p] = await Promise.all([songStore.getSong(songId), kitStore.ensureDefault()]);
+        const [s, p] = await Promise.all([loadSong(songId), kitStore.ensureDefault()]);
         if (!alive) return;
         if (!s) {
           setError("This song is not in your library any more.");
@@ -134,6 +136,8 @@ export default function PrePlay({ songId }: { songId: string }) {
     }
     setParams(next);
   };
+  const lesson = findExercise(songId);
+  const back = lesson ? "#/lessons" : "#/library";
   const laneIds = songPieces.map((p) => p.id);
   const hiddenSet = sanitizeHidden(params.hidden, laneIds);
   const noteCount = remap?.notes.length ?? 0;
@@ -159,7 +163,7 @@ export default function PrePlay({ songId }: { songId: string }) {
   return (
     <div class="pp">
       <div class="pp-head">
-        <LinkButton href="#/library" kind="ghost">Back</LinkButton>
+        <LinkButton href={back} kind="ghost">Back</LinkButton>
         <div class="pp-title">
           <h1>{song.title}</h1>
           <p class="pp-sub">{song.artist || "Unknown artist"} - {noteCount} notes</p>
@@ -211,7 +215,12 @@ export default function PrePlay({ songId }: { songId: string }) {
           Missing audio in storage: {song.missingAudio.join(", ")}. {song.audio.length ? "The song will play without those stems." : "Re-import the song to restore its audio."}
         </p>
       )}
-      {song.audio.length === 0 && (
+      {lesson && (
+        <p class="pp-notice">
+          {lesson.lesson.goal} Try it slowly or in wait mode first. Clean runs at full speed ({PASS_ACCURACY}% or more): {Math.min(PASS_RUNS, passesOf(loadProgress(), songId))} of {PASS_RUNS}.
+        </p>
+      )}
+      {!lesson && song.audio.length === 0 && (
         <p class="pp-notice">
           {song.format === "editor" ? "A groove you made: you play to its metronome click, and the run counts like any other. Add a backing track to it in the editor." : "No audio is stored for this song: you will play to a metronome click that follows the chart's tempo."}
         </p>
@@ -263,9 +272,11 @@ export default function PrePlay({ songId }: { songId: string }) {
               <span class="pp-lbl">Count-in beats</span>
               <Segmented label="Count-in beats" value={params.countIn} options={COUNT_INS.map((c) => ({ value: c, label: c === 0 ? "None" : String(c) }))} onChange={(v) => set({ countIn: v })} />
             </div>
+            {!lesson && (<>
             <Slider label="Audio offset" value={offset} min={-300} max={300} step={5} format={(v) => `${v > 0 ? "+" : ""}${v} ms`} onChange={saveOffset} />
             <p class="ds-hint">If the chart feels early or late against the music, nudge this. Saved per song.</p>
             {saveErr && <p class="pp-notice" role="alert">Could not save offset: {saveErr}</p>}
+            </>)}
             {params.display === "kit" && (
               <Slider label="Ring approach time" value={params.approach} min={MIN_APPROACH_SEC} max={MAX_APPROACH_SEC} step={0.1} format={(v) => `${v.toFixed(1)} s`} onChange={(v) => set({ approach: v })} />
             )}

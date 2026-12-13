@@ -13,6 +13,7 @@ import ResultsPreview from "./ui/ResultsPreview";
 import FirstRun from "./ui/FirstRun";
 import Progress from "./ui/Progress";
 import GrooveEditor from "./ui/GrooveEditor";
+import Lessons from "./ui/Lessons";
 import { startSoundEngine } from "./audio";
 import { NavRail } from "./components/NavRail";
 import { ROUTE_IDS, navIdFor, routeIdFor } from "./routes";
@@ -70,6 +71,8 @@ function Screen({ route }: { route: Route }): ComponentChildren {
       return <Settings />;
     case "groove":
       return <GrooveEditor key={route.param ?? "new"} songId={route.param} />;
+    case "lessons":
+      return <Lessons />;
     case "start":
       return <FirstRun key={route.query.get("step") ?? ""} query={route.query} />;
   }

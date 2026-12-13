@@ -5,7 +5,7 @@ import { displayBest, requestPersistentStorageOnce, songStore, type SongSummary 
 import "../styles/theme.css";
 import "../styles/library.css";
 import { ART } from "../art";
-import { Badge, Button, Chip } from "../components";
+import { Badge, Button, Chip, LinkButton } from "../components";
 import { TIERS, TIER_LABEL, songTier, type Tier } from "../songs/tier";
 import { bestGrade, loadProgress } from "../progress/progress";
 import { DIFFICULTIES } from "./play/params";
@@ -187,6 +187,7 @@ export default function Library() {
     <div class="lib" ref={rootRef}>
       <div class="lib-head">
         <h1 class="lib-h1">Songs</h1>
+        <LinkButton href="#/lessons">Lessons</LinkButton>
         <button type="button" class="ds-btn ds-btn-play lib-addbtn" disabled={!!busy} aria-expanded={adding} aria-controls={adding ? "lib-add" : undefined} onClick={() => setAdding((v) => !v)}>
           {adding ? "Close" : "Add songs"}
         </button>

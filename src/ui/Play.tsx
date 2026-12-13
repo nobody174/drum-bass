@@ -15,7 +15,8 @@ import { PlayHud } from "./play/PlayHud";
 import { LAYOUT } from "../tokens";
 import { createLanesRenderer } from "../render/lanes";
 import { createKitViewRenderer, type PlayRenderer } from "../render/kitView";
-import { bestFor, songStore } from "../storage/songs";
+import { loadSong } from "../lessons/loadSong";
+import { bestFor } from "../storage/songs";
 import Results from "./Results";
 import { silentStem } from "./play/silentWav";
 import { PadRow } from "./play/PadRow";
@@ -426,7 +427,7 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
 
     (async () => {
       try {
-        const [song, storedPreset] = await Promise.all([songStore.getSong(songId), kitStore.ensureDefault()]);
+        const [song, storedPreset] = await Promise.all([loadSong(songId), kitStore.ensureDefault()]);
         if (!alive) return;
         // Settings are read once per run: changes made in Settings apply to the next run.
         const cfg = settingsStore.get();

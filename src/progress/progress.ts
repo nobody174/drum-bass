@@ -43,6 +43,10 @@ export interface ProgressData {
   days: string[];
   /** Best stars, grade and accuracy of normal runs, key `${songId}|${difficulty}`. */
   best: Record<string, BestRecord>;
+  /** Clean runs of lesson exercises, key `${songId}|${difficulty}`. Absent until the first one. */
+  passes?: Record<string, number>;
+  /** Best score of a lesson exercise (lessons have no song record to hold it), same keys. */
+  scores?: Record<string, number>;
 }
 
 export const emptyProgress = (): ProgressData => ({ version: PROGRESS_VERSION, runs: [], days: [], best: {} });
@@ -85,7 +89,18 @@ export function recordRun(p: ProgressData, r: RunRecord): ProgressData {
     const next = betterBest(best[k], { stars: r.stars, grade: r.grade, accuracy: r.accuracy });
     if (next !== best[k]) best = { ...best, [k]: next };
   }
-  return { version: PROGRESS_VERSION, runs, days, best };
+  let passes = p.passes;
+  let scores = p.scores;
+  if (!r.practice && r.songId.startsWith("lesson:")) {
+    const k = bestKey(r.songId, r.difficulty);
+    if (r.score > (scores?.[k] ?? 0)) scores = { ...scores, [k]: r.score };
+  }
+  // Lessons only: a normal run with at least this accuracy counts towards "comfortable" (lessons/lessons.ts).
+  if (!r.practice && r.songId.startsWith("lesson:") && r.accuracy >= 90) {
+    const k = bestKey(r.songId, r.difficulty);
+    passes = { ...passes, [k]: (passes?.[k] ?? 0) + 1 };
+  }
+  return { version: PROGRESS_VERSION, runs, days, best, ...(passes ? { passes } : {}), ...(scores ? { scores } : {}) };
 }
 
 /** Days in a row with play, ending today (or yesterday, so the streak survives until today's session). */
@@ -153,7 +168,12 @@ export function mergeProgress(a: ProgressData, b: ProgressData): ProgressData {
     .slice(0, MAX_RUNS);
   const best: Record<string, BestRecord> = { ...a.best };
   for (const [k, v] of Object.entries(b.best)) best[k] = betterBest(best[k], v);
-  return { version: PROGRESS_VERSION, runs, days, best };
+  // The higher count, not the sum: the same backup added twice must not count the same runs again.
+  const passes: Record<string, number> = { ...a.passes };
+  for (const [k, v] of Object.entries(b.passes ?? {})) passes[k] = Math.max(passes[k] ?? 0, v);
+  const scores: Record<string, number> = { ...a.scores };
+  for (const [k, v] of Object.entries(b.scores ?? {})) scores[k] = Math.max(scores[k] ?? 0, v);
+  return { version: PROGRESS_VERSION, runs, days, best, ...(Object.keys(passes).length ? { passes } : {}), ...(Object.keys(scores).length ? { scores } : {}) };
 }
 
 /**
@@ -221,6 +241,15 @@ export function parseProgress(raw: unknown): ProgressData {
       const a = num(v.accuracy, 0, 100);
       if (s === null || g === undefined || a === null) continue;
       out.best[k] = { stars: s, grade: g, accuracy: a };
+    }
+  }
+  for (const field of ["passes", "scores"] as const) {
+    const src = raw[field];
+    if (!isObj(src)) continue;
+    for (const [k, v] of Object.entries(src).slice(0, 2000)) {
+      const n = num(v, 1, field === "passes" ? 1e6 : 1e12);
+      if (FORBIDDEN.has(k) || k.length > 220 || !k.includes("|") || n === null) continue;
+      (out[field] ??= {})[k] = Math.floor(n);
     }
   }
   return out;

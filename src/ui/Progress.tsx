@@ -3,6 +3,7 @@ import { ProgressView } from "./ProgressView";
 import { bestRows, dayOf, loadProgress, type SongBestRow } from "../progress/progress";
 import { ensureDemoSong } from "../home/demoSong";
 import { songStore } from "../storage/songs";
+import { lessonRows } from "../lessons/lessons";
 
 /** Progress screen: reads local progress and the song library; nothing is sent anywhere. */
 export default function Progress() {
@@ -13,7 +14,10 @@ export default function Progress() {
   useEffect(() => {
     let alive = true;
     songStore.listSongs()
-      .then((list) => alive && setSongs({ rows: bestRows(list, data), ids: new Set(list.map((s) => s.id)) }))
+      .then((list) => {
+        const all = [...list, ...lessonRows(data)]; // lesson stars and bests count too
+        if (alive) setSongs({ rows: bestRows(all, data), ids: new Set(all.map((s) => s.id)) });
+      })
       .catch(() => alive && setSongs({ rows: [], ids: new Set() }));
     return () => { alive = false; };
   }, []);
