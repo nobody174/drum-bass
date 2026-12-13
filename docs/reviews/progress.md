@@ -13,7 +13,7 @@ Branch `redesign`, tag `rock-v1-m5` = classic Rock look (main at the start). Pha
 | 5 | Highway renderer | **waiting for real-world test** (polish sprint Block B; phone and kit not checked) |
 | 6 | Kit view and Results | **waiting for real-world test** (polish sprint Block C; phone checked over adb in a Chrome tab; kit not checked) |
 | 7 | First-run journey | **waiting for real-world test** (polish sprint Block E; fresh-install walk in desktop Chrome with virtual input; kit not checked) |
-| 8 | Songs and Song start | **started** (polish sprint Block F, light: Songs list only; Song start not redone) |
+| 8 | Songs and Song start | **started** (polish sprint Block F, light: Songs list; Song start redone 2026-12-13; tier chips, song goals, search and sorting not built) |
 | 9 | Progress | **waiting for real-world test** (polish sprint Block G; phone checked over adb in a Chrome tab; kit not checked) |
 | 10 | Polish and switch | not started |
 

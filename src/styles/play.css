@@ -1,13 +1,20 @@
 /* Pre-play (song start). Tokens and ds- components only; landscape 800x360 first. */
-.pp { display: grid; gap: var(--sp-3); max-width: 960px; padding-bottom: var(--sp-3); }
-.pp-head { display: flex; align-items: center; gap: var(--sp-3); }
-.pp-title { flex: 1; min-width: 0; display: grid; gap: var(--sp-1); }
+.pp { display: grid; gap: var(--sp-1); max-width: 720px; }
+.pp-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); } /* portrait: Start drops below the title */
+.pp-title { flex: 1; min-width: 200px; display: grid; gap: var(--sp-1); }
 .pp-title h1 { margin: 0; font-family: var(--font-head); font-size: var(--fs-title); font-weight: 400; letter-spacing: .04em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pp-sub { margin: 0; font-size: var(--fs-small); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pp-head .ds-btn-primary { flex: none; min-width: calc(var(--touch-primary) * 2); }
-.pp-grid { display: grid; gap: var(--sp-3); grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 640px) { .pp-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-.pp-wide { grid-column: 1 / -1; min-width: 0; }
+.pp-sub { margin: 0; font-size: var(--fs-small); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.pp-title .pp-sub { white-space: nowrap; }
+.pp-head .ds-btn-primary { flex: none; min-width: calc(var(--touch-primary) * 3); }
+.pp .ds-card { padding: var(--sp-1) var(--sp-3); }
+.pp-best { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0; min-width: 0; }
+.pp-stars { font-size: var(--fs-title); letter-spacing: .08em; color: var(--muted); }
+.pp-stars .on { color: var(--reward); }
+.pp-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-width: 0; } /* narrow portrait: the control drops under its label */
+.pp-row > .pp-lbl { flex: none; width: 96px; }
+.pp-scrim { position: fixed; inset: 0; z-index: 6; background: color-mix(in srgb, var(--bg) 60%, transparent); }
+/* Rows keep their content height (a row's min-height would otherwise let the grid squeeze the sliders). */
+.pl-drawer.pp-drawer { position: fixed; grid-auto-rows: max-content; -webkit-mask-image: none; mask-image: none; }
 .pp-field { display: grid; gap: var(--sp-1); }
 .pp-lbl { font-family: var(--font-sub); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .pp-seg { flex-wrap: wrap; }
@@ -17,9 +24,7 @@
 .pp-mix button { border-left: 0; }
 .pp-mix button:nth-child(even) { border-left: 2px solid var(--line); }
 .pp-mix button:nth-child(n + 3) { border-top: 2px solid var(--line); }
-.pp-rate { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3); }
-.pp-rate .ds-slider-row { flex: 1; min-width: 200px; }
-.pp-presets { display: flex; gap: var(--sp-2); padding-bottom: var(--sp-2); }
+.pp-presets { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .pp-pieces { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .pp-piece { --c: var(--alive); display: inline-flex; align-items: center; gap: var(--sp-2); }
 .pp-piece[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }

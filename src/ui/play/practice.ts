@@ -1,5 +1,7 @@
 import type { PieceId } from "../../kit/types";
 import type { TempoPoint } from "../../chart/tempo";
+import type { Difficulty } from "../../chart/types";
+import type { MixMode } from "../../audio/transport";
 
 /** Pure helpers for the M5 practice tools (speed, hidden pieces, loop handles). No DOM, no audio. */
 
@@ -69,7 +71,12 @@ export interface PracticeSettings {
   rate: number;
   wait: boolean;
   hidden: PieceId[];
+  /** Last choices on the Song start screen. Absent until the player picks one. */
+  difficulty?: Difficulty;
+  mix?: MixMode;
 }
+const DIFFS: readonly string[] = ["easy", "medium", "hard", "expert"];
+const MIX_IDS: readonly string[] = ["full", "nodrums", "drumsonly", "clickonly"];
 export const DEFAULT_PRACTICE: Readonly<PracticeSettings> = { rate: 1, wait: false, hidden: [] };
 export const practiceKey = (songId: string): string => `drum-bass.practice.${songId}`;
 
@@ -81,6 +88,8 @@ export function parsePractice(raw: string | null): PracticeSettings {
       rate: typeof o.rate === "number" ? clampRate(o.rate) : 1,
       wait: o.wait === true,
       hidden: Array.isArray(o.hidden) ? parseHidden(o.hidden.filter((x): x is string => typeof x === "string").join(",")) : [],
+      ...(DIFFS.includes(o.difficulty as string) ? { difficulty: o.difficulty as Difficulty } : {}),
+      ...(MIX_IDS.includes(o.mix as string) ? { mix: o.mix as MixMode } : {}),
     };
   } catch {
     return { ...DEFAULT_PRACTICE, hidden: [] };
@@ -95,7 +104,11 @@ export function loadPractice(songId: string): PracticeSettings {
 }
 export function savePractice(songId: string, p: PracticeSettings): void {
   try {
-    localStorage.setItem(practiceKey(songId), JSON.stringify({ rate: clampRate(p.rate), wait: p.wait, hidden: p.hidden }));
+    // The Practice drawer in Play saves rate, wait and hidden only: keep the Song start choices it does not know about.
+    const old = parsePractice(localStorage.getItem(practiceKey(songId)));
+    localStorage.setItem(practiceKey(songId), JSON.stringify({
+      rate: clampRate(p.rate), wait: p.wait, hidden: p.hidden, difficulty: p.difficulty ?? old.difficulty, mix: p.mix ?? old.mix,
+    }));
   } catch {
     /* private mode or blocked storage: settings just do not persist */
   }

@@ -1,5 +1,12 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Song start redesign (phase 8, 2026-12-13)
+- One card instead of a form: best stars and grade next to the title with Start (56 px), difficulty (only when the song has more than one), speed 50/75/100, view Highway/Flat/Kit, and "Practice tools". A line beside it names what the tools have changed and says when a run is practice.
+- "Practice tools" is a drawer (Escape, close button or a tap outside; Tab stays inside): speed slider, wait mode, pieces, audio mix, count-in, audio offset, ring approach time (kit view).
+- The kit name moved into the kit remap notice; the "tap once more to unlock audio" paragraph is gone.
+- Difficulty and audio mix are now remembered per song (optional fields in `drum-bass.practice.<songId>`; the Play drawer keeps them). Tier chips on this screen wait for the tier logic.
+- Tests: 782 -> 787. check:ui 0 new. Reviewer: no must-fix; four minor ones applied (drawer style lost the cascade, focus trap, offset error hidden behind the drawer, 360 px portrait).
+
 ## Groove editor: phone check of G2 to G4 and the pads (2026-12-12)
 - Note20 Ultra, installed app, landscape 808x387, over adb. All grid controls at least 48 px; 16 bars in 16th view p95 16.7 ms playing and 16.8 ms while swiping; Chrome opened an audio stream during the preview (not checked by ear).
 - Save, Play it through to Results, reload, Edit with the Back question and the reset-best warning, "Kits and settings only" export, Delete and Replace from that file (groove came back). On-screen pads by real touch: 6 taps, 6 notes, one Undo removed the take. The phone's app data compared equal to the snapshot afterwards.

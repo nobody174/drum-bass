@@ -33,6 +33,9 @@ database `drum-bass`. These rules keep classic working and keep the owner's data
   - Read strictly (`parseProgress`): malformed entries are dropped, never trusted.
   - **Backup:** exported as `progress.json` in every backup, light ones included. Restore in replace mode writes it as it is; add mode merges it (runs and days joined, the better best kept). A backup without `progress.json` (older app) leaves progress untouched. "Clear everything" clears it; "Clear settings" keeps it.
 
+## Added by the Song start redesign
+- `drum-bass.practice.<songId>` gains the optional fields `difficulty` and `mix` (rule 4: the old parser ignores them).
+
 ## Added by the groove editor (G1 to G3)
 - `ChartFormat` gains `"editor"` (songs made in the editor; no audio). No store, index or DB version change.
 - localStorage `drumbass.grooveDraft`: the groove being built (new grooves only); removed on first save; not part of backups.
