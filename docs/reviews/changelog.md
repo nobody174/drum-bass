@@ -6,6 +6,7 @@
 - Differs from the master plan: lesson 10 is "Sixteenths", not "Open hi-hat accent" (charts have no open hi-hat note to score).
 - Tests: 811 -> 817. check:ui 0 new (lessons list and a lesson's Song start added to the audit). Reviewer: no must-fix; four smaller ones applied.
 - Not built yet: synthesized bass backing for lessons, "Learn the groove" mode, a Home entry, coach (M10). **Not checked:** whether the patterns and tempos suit the learner.
+- Phone check (Note20 Ultra, installed app, 808x387): Lessons list (12 cards, controls at least 48 px, no overflow), lesson Song start, a run through to Results; app data compared equal afterwards.
 
 ## Backing track on a groove (2026-12-13)
 - A groove can carry an audio file you own (editor: **Track**, the grid's top-left corner). Mark where bar 1 starts, find the tempo (tap along, fine tune, or mark the first beat of a later bar), "Fit the song" sets the length (up to 200 bars, tempo with two decimals). The preview follows the track, plays once through from the selected bar, and recording works over it. Play uses the same audio; scoring and timing code are unchanged (`meta.delayMs` = where bar 1 sits in the audio).
