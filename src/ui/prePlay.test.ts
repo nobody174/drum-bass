@@ -23,7 +23,8 @@ const song = (over: Record<string, unknown> = {}) => ({
 
 let root: HTMLElement;
 beforeEach(() => { localStorage.clear(); location.hash = ""; store.getSong.mockReset(); store.getSong.mockResolvedValue(song()); root = document.createElement("div"); document.body.replaceChildren(root); });
-afterEach(() => { render(null, root); });
+// Preact flushes late effects on a timer (35 ms); let it run before the test environment is torn down.
+afterEach(async () => { render(null, root); await new Promise((r) => setTimeout(r, 50)); });
 
 // Two passes: the first flushes the mount effect, the second lets its promises resolve and re-render.
 const open = async () => {
