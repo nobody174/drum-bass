@@ -309,7 +309,8 @@ export async function exportBackup(
 
     // Plan first: refuse before building anything.
     let audioTotal = 0;
-    for (const s of sums) for (const a of await deps.songs.getAudio(s.id)) audioTotal += a.blob.size;
+    // A light backup never carries audio: a groove's backing track stays on the device (or goes in an Everything backup).
+    if (mode === "everything") for (const s of sums) for (const a of await deps.songs.getAudio(s.id)) audioTotal += a.blob.size;
     if (audioTotal > limits.maxBytes) throw new BackupError(tooLargeMessage(audioTotal, limits.maxBytes), "too-large");
 
     let zipError: unknown = null;
@@ -339,7 +340,7 @@ export async function exportBackup(
       let dir = SAFE_SONG_ID.test(rec.id) && !onlyDots(rec.id) ? rec.id : `s${songParts.length + 1}`;
       while (dirs.has(dir)) dir = `${dir}_${songParts.length + 1}`;
       dirs.add(dir);
-      songParts.push({ dir, rec });
+      songParts.push({ dir, rec: mode === "everything" ? rec : { ...rec, stems: [] } });
     }
 
     // manifest first so a truncated file is still recognizable.
@@ -1013,8 +1014,16 @@ export async function applyBackup(
           continue;
         }
         const id = takenIds.has(s.record.id) || written.has(s.record.id) ? newId() : s.record.id;
-        const audio = await p.readAudio(s);
+        let audio = await p.readAudio(s);
         let rec: SongRecord = { ...s.record, id };
+        // A light backup has no audio: when it rewrites a groove that is here, the groove keeps its backing track.
+        if (replace && p.songScope === "grooves" && existing.some((e) => e.format === "editor" && e.id === id)) {
+          const cur = await deps.songs.getRecord(id);
+          if (cur?.stems.length) {
+            audio = await deps.songs.getAudio(id);
+            rec = { ...rec, stems: cur.stems };
+          }
+        }
         if (rec.format === "editor") {
           const title = uniqueTitle(rec.title, grooveTitles);
           grooveTitles.push(title);

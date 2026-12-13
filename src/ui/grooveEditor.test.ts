@@ -97,7 +97,7 @@ describe("GrooveEditor: save and edit", () => {
   const dlgBtn = (label: RegExp) => [...root.querySelectorAll<HTMLElement>(".ds-dialog button, .ds-dialog a")].find((b) => label.test(b.textContent ?? ""))!;
 
   it("Save is off for an empty groove; then it asks for a name and saves a new editor song", async () => {
-    store.saveEditorSong.mockImplementation(async (song) => savedRec("new1", song.meta.title));
+    store.saveEditorSong.mockImplementation(async (song) => ({ id: "new1", title: song.meta.title }));
     await open();
     expect((btn(/^Save$/) as HTMLButtonElement).disabled).toBe(true);
     click(cell("kick", 0));
@@ -268,5 +268,37 @@ describe("GrooveEditor: record", () => {
     expect(cell("snare", 4).classList.contains("on")).toBe(true);
     click(btn(/^Stop$/));
     expect(root.querySelector(".pl-pads")).toBeNull();
+  });
+});
+
+describe("GrooveEditor backing track", () => {
+  const dialog = () => root.querySelector(".gv-track");
+  it("opens a Track sheet, takes a file and saves it with the groove", async () => {
+    URL.createObjectURL = () => "blob:t";
+    URL.revokeObjectURL = () => {};
+    HTMLMediaElement.prototype.pause = () => {};
+    store.saveEditorSong.mockImplementation(async (song) => ({ id: "new1", title: song.meta.title }));
+    await open();
+    click(cell("snare", 4));
+    click(btn(/^Track$/));
+    expect(dialog()!.textContent).toContain("Add audio file");
+    const input = dialog()!.querySelector<HTMLInputElement>("input[type=file]")!;
+    Object.defineProperty(input, "files", { value: [new File([new Uint8Array(3)], "song.mp3", { type: "audio/mpeg" })] });
+    await act(async () => { input.dispatchEvent(new Event("change")); });
+    expect(dialog()!.textContent).toContain("Bar 1 starts here");
+    expect(btn(/^Tempo up$/).hasAttribute("disabled")).toBe(false);
+    click(btn(/^Close backing track$/));
+    expect(dialog()).toBeNull();
+    click(btn(/^Save$/));
+    await act(async () => { root.querySelector<HTMLButtonElement>(".ds-dialog-actions .ds-btn-primary")!.click(); });
+    expect(store.saveEditorSong.mock.calls[0]![0].audio).toMatchObject([{ name: "song.mp3", role: "full" }]);
+  });
+
+  it("draws only the bars near the view in a long groove", async () => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ v: 1, bpm: 120, beatsPerBar: 4, bars: 120, cells: { kick: [0] }, track: { startSec: 1 } }));
+    await open();
+    expect(root.querySelectorAll(".gv-barhead").length).toBeLessThanOrEqual(5);
+    expect(root.querySelectorAll(".gv-cell").length).toBeLessThanOrEqual(5 * 5 * 8);
+    expect(root.textContent).toContain("960 steps".replace("960", String(120 * 16)));
   });
 });

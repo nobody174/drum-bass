@@ -1,6 +1,6 @@
 import { PIECE_SORT } from "../chart/laneMap";
 import type { PieceId } from "../kit/types";
-import { BARS_RANGE, BPM_RANGE, MAX_NOTES, grooveProblems, noteCount, stepsOf, stepsPerBar, totalSteps, type GrooveGrid } from "./grid";
+import { BARS_RANGE, BPM_RANGE, TRACK_START_MAX, grooveProblems, maxBars, maxNotes, noteCount, roundBpm, stepsOf, stepsPerBar, totalSteps, type GrooveGrid } from "./grid";
 
 /**
  * The editor's state machine: a groove plus undo/redo history. Pure and synchronous; the screen only
@@ -32,7 +32,9 @@ export type EditorAction =
   | { type: "redo" }
   /** A note played while recording; adds only, never removes. `session` makes one pass a single undo step. */
   | { type: "record"; piece: PieceId; step: number; session: number }
-  | { type: "load"; grid: GrooveGrid };
+  | { type: "load"; grid: GrooveGrid }
+  /** Where bar 1 sits in the backing track; also turns the groove into one that follows a track. */
+  | { type: "start"; sec: number };
 
 export const emptyGrid = (): GrooveGrid => ({ bpm: DEFAULT_BPM, beatsPerBar: 4, bars: DEFAULT_BARS, cells: {} });
 
@@ -95,7 +97,7 @@ function clearRange(g: GrooveGrid, from: number, to: number): GrooveGrid {
 }
 
 const sameGrid = (a: GrooveGrid, b: GrooveGrid): boolean => {
-  if (a.bpm !== b.bpm || a.bars !== b.bars || a.beatsPerBar !== b.beatsPerBar) return false;
+  if (a.bpm !== b.bpm || a.bars !== b.bars || a.beatsPerBar !== b.beatsPerBar || a.track?.startSec !== b.track?.startSec) return false;
   const pa = piecesOf(a);
   const pb = piecesOf(b);
   if (pa.length !== pb.length) return false;
@@ -108,7 +110,7 @@ const sameGrid = (a: GrooveGrid, b: GrooveGrid): boolean => {
 
 function commit(st: EditorState, grid: GrooveGrid, kind: string): EditorState {
   if (sameGrid(st.grid, grid)) return st;
-  const coalesce = (kind === "bpm" || kind === "bars" || kind.startsWith("record:")) && st.last === kind && st.past.length > 0;
+  const coalesce = (kind === "bpm" || kind === "bars" || kind === "start" || kind.startsWith("record:")) && st.last === kind && st.past.length > 0;
   const past = coalesce ? st.past : [...st.past, st.grid].slice(-HISTORY_MAX);
   return { grid, past, future: [], last: kind };
 }
@@ -120,22 +122,22 @@ export function editorReduce(st: EditorState, a: EditorAction): EditorState {
       if (!PIECE_SORT.includes(a.piece) || !Number.isInteger(a.step) || a.step < 0 || a.step >= totalSteps(g)) return st;
       const steps = stepsOf(g, a.piece);
       if (steps.includes(a.step)) return commit(st, setSteps(g, a.piece, steps.filter((s) => s !== a.step)), "toggle");
-      if (noteCount(g) >= MAX_NOTES) return st;
+      if (noteCount(g) >= maxNotes(g)) return st;
       return commit(st, setSteps(g, a.piece, [...steps, a.step].sort((x, y) => x - y)), "toggle");
     }
     case "record": {
       if (!PIECE_SORT.includes(a.piece) || !Number.isInteger(a.step) || a.step < 0 || a.step >= totalSteps(g)) return st;
       const steps = stepsOf(g, a.piece);
-      if (steps.includes(a.step) || noteCount(g) >= MAX_NOTES) return st;
+      if (steps.includes(a.step) || noteCount(g) >= maxNotes(g)) return st;
       return commit(st, setSteps(g, a.piece, [...steps, a.step].sort((x, y) => x - y)), `record:${a.session}`);
     }
     case "bpm": {
       if (!Number.isFinite(a.bpm)) return st;
-      return commit(st, { ...g, bpm: clamp(Math.round(a.bpm), BPM_RANGE.min, BPM_RANGE.max) }, "bpm");
+      return commit(st, { ...g, bpm: clamp(roundBpm(a.bpm, !!g.track), BPM_RANGE.min, BPM_RANGE.max) }, "bpm");
     }
     case "bars": {
       if (!Number.isFinite(a.bars)) return st;
-      const bars = clamp(Math.round(a.bars), BARS_RANGE.min, BARS_RANGE.max);
+      const bars = clamp(Math.round(a.bars), BARS_RANGE.min, maxBars(g));
       return commit(st, bars < g.bars ? truncate(g, bars) : { ...g, bars }, "bars");
     }
     case "clearBar": {
@@ -149,7 +151,7 @@ export function editorReduce(st: EditorState, a: EditorAction): EditorState {
       if (a.bar < 0 || a.bar >= g.bars) return st;
       let base = g;
       if (a.bar + 1 >= g.bars) {
-        if (g.bars >= BARS_RANGE.max) return st;
+        if (g.bars >= maxBars(g)) return st;
         base = { ...g, bars: g.bars + 1 };
       }
       return commit(st, copyInto(base, a.bar, a.bar + 1), "copyBar");
@@ -172,6 +174,14 @@ export function editorReduce(st: EditorState, a: EditorAction): EditorState {
     }
     case "load":
       return newEditor(a.grid);
+    case "start": {
+      if (!Number.isFinite(a.sec)) return st;
+      const track = { startSec: clamp(Math.round(a.sec * 1000) / 1000, 0, TRACK_START_MAX) };
+      if (g.track) return commit(st, { ...g, track }, "start");
+      // Becoming a track groove is not an undo step: undo must not take the song-length rules away from an attached track.
+      const mark = (x: GrooveGrid): GrooveGrid => (x.track ? x : { ...x, track });
+      return { grid: mark(g), past: st.past.map(mark), future: st.future.map(mark), last: null };
+    }
   }
 }
 
@@ -179,17 +189,21 @@ export function editorReduce(st: EditorState, a: EditorAction): EditorState {
 export function serializeDraft(g: GrooveGrid): string {
   const cells: Record<string, number[]> = {};
   for (const p of piecesOf(g)) cells[p] = stepsOf(g, p);
-  return JSON.stringify({ v: 1, bpm: g.bpm, beatsPerBar: g.beatsPerBar, bars: g.bars, cells });
+  return JSON.stringify({ v: 1, bpm: g.bpm, beatsPerBar: g.beatsPerBar, bars: g.bars, cells, track: g.track });
 }
 
 /** Reads a stored draft back; anything that is not a valid groove (an empty one is fine) gives null. */
 export function parseDraft(raw: string | null): GrooveGrid | null {
   if (!raw) return null;
   try {
-    const d = JSON.parse(raw) as { v?: unknown; bpm?: unknown; beatsPerBar?: unknown; bars?: unknown; cells?: unknown };
+    const d = JSON.parse(raw) as { v?: unknown; bpm?: unknown; beatsPerBar?: unknown; bars?: unknown; cells?: unknown; track?: { startSec?: unknown } };
     if (d.v !== 1 || typeof d.bpm !== "number" || typeof d.beatsPerBar !== "number" || typeof d.bars !== "number") return null;
     if (!d.cells || typeof d.cells !== "object" || Array.isArray(d.cells)) return null;
     const grid: GrooveGrid = { bpm: d.bpm, beatsPerBar: d.beatsPerBar, bars: d.bars, cells: {} };
+    if (d.track !== undefined) {
+      if (typeof d.track?.startSec !== "number") return null;
+      grid.track = { startSec: d.track.startSec };
+    }
     for (const [piece, steps] of Object.entries(d.cells as Record<string, unknown>)) {
       if (!PIECE_SORT.includes(piece as PieceId) || !Array.isArray(steps)) return null;
       if (steps.some((s) => typeof s !== "number")) return null;

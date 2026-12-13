@@ -305,7 +305,7 @@ export function createSongStore(backend: SongBackend): SongStore {
 
     saveEditorSong: (song, id) =>
       guard(`save "${song.meta.title}"`, async () => {
-        if (song.format !== "editor" || song.audio.length) throw new Error("only audio-free editor songs can be saved this way");
+        if (song.format !== "editor" || song.audio.length > 1) throw new Error("only editor songs with at most one backing track can be saved this way");
         const others = (await records()).filter((x) => x.format === "editor" && x.id !== id).map((x) => x.title);
         const title = uniqueTitle(song.meta.title, others);
         let base: { id: string; offsetMs: number; addedAt: number };
@@ -313,7 +313,9 @@ export function createSongStore(backend: SongBackend): SongStore {
           const cur = await backend.getRecord(id);
           if (!cur) throw new Error("that groove no longer exists");
           if (cur.format !== "editor") throw new Error("only songs made in the editor can be edited");
-          base = { id, offsetMs: cur.offsetMs, addedAt: cur.addedAt };
+          // The sync offset set on the song screen belongs to the old track and start; a new one begins at zero.
+          const sameTrack = cur.meta.delayMs === song.meta.delayMs && cur.stems[0]?.name === song.audio[0]?.name;
+          base = { id, offsetMs: sameTrack ? cur.offsetMs : 0, addedAt: cur.addedAt };
         } else {
           base = { id: newId(), offsetMs: 0, addedAt: Date.now() };
         }
@@ -325,11 +327,11 @@ export function createSongStore(backend: SongBackend): SongStore {
           meta,
           format: "editor",
           notesByDifficulty: song.notesByDifficulty,
-          stems: [],
+          stems: song.audio.map((a) => ({ name: a.name, role: a.role })),
         };
-        await backend.putSong(rec, []);
+        await backend.putSong(rec, song.audio.map((a) => ({ name: a.name, blob: a.blob })));
         const { stems: _s, ...rest } = rec;
-        return { ...rest, audio: [] };
+        return { ...rest, audio: song.audio };
       }),
 
     deleteSong: (id) => guard("delete the song", () => backend.deleteSong(id)),

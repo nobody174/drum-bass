@@ -477,7 +477,8 @@ export default function Play({ songId, query }: { songId: string; query: URLSear
         transport = createTransport();
         transport.outputLatencySec = cfg.outputLatencyMs / 1000;
         transport.setMetronome(cfg.metronomeDuringPlay);
-        await transport.load(song.audio.length ? song.audio : [silentStem(timeline.lastTime + END_TAIL_SEC + 2)], { delayMs: song.meta.delayMs + song.offsetMs });
+        // The delay lines the chart up with its audio; without audio there is nothing to line up with (and a long delay would cut the silence short).
+        await transport.load(song.audio.length ? song.audio : [silentStem(timeline.lastTime + END_TAIL_SEC + 2)], { delayMs: song.audio.length ? song.meta.delayMs + song.offsetMs : 0 });
         if (!alive) return;
         const tempo = songTempo(song.meta, timeline.notes);
         transport.setClickTrack({ points: tempo.points, beatsPerBar: tempo.beatsPerBar });

@@ -288,6 +288,18 @@ const groove = (title = "Beat", bpm = 100): ReturnType<typeof buildEditorSong> =
   buildEditorSong({ title, grid: { bpm, beatsPerBar: 4, bars: 2, cells: { kick: [0, 8, 16, 24], snare: [4, 12, 20, 28] } } as GrooveGrid });
 
 describe("editor songs (grooves)", () => {
+  it("keeps one backing track with a groove, and no more than one", async () => {
+    const be = memBackend();
+    const store = createSongStore(be);
+    const track = { name: "song.mp3", role: "full" as const, blob: new Blob([new Uint8Array([1, 2])]) };
+    const saved = await store.saveEditorSong({ ...groove(), audio: [track] });
+    expect(be.recs.get(saved.id)!.stems).toEqual([{ name: "song.mp3", role: "full" }]);
+    expect((await store.getSong(saved.id))!.audio.map((a) => a.name)).toEqual(["song.mp3"]);
+    await store.saveEditorSong(groove(), saved.id); // saved again without it
+    expect((await store.getSong(saved.id))!.audio).toEqual([]);
+    await expect(store.saveEditorSong({ ...groove(), audio: [track, track] })).rejects.toBeInstanceOf(SongStorageError);
+  });
+
   it("saves a groove with no audio, lists it as format editor and reads it back", async () => {
     const be = memBackend();
     const store = createSongStore(be);

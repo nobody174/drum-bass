@@ -10,6 +10,8 @@ export const TITLE_MAX = 60;
 export interface GrooveDraft {
   title: string;
   grid: GrooveGrid;
+  /** The backing track, if the player added one. */
+  audio?: { name: string; blob: Blob } | null;
 }
 
 /** A groove that cannot be saved; `problems` are plain sentences for the player. */
@@ -39,7 +41,8 @@ export function buildEditorSong(draft: GrooveDraft): ImportedSong {
     meta: {
       title,
       artist: EDITOR_ARTIST,
-      delayMs: 0,
+      // "Chart time 0 sits this far into the audio": bar 1 of the groove lands on bar 1 of the backing track.
+      delayMs: Math.round((g.track?.startSec ?? 0) * 1000),
       lengthSec: grooveLengthSec(g),
       tempoMap: [{ timeSec: 0, bpm: g.bpm }],
       startBpm: g.bpm,
@@ -47,7 +50,7 @@ export function buildEditorSong(draft: GrooveDraft): ImportedSong {
     },
     format: "editor",
     notesByDifficulty: { [EDITOR_DIFFICULTY]: gridToNotes(g) },
-    audio: [],
+    audio: draft.audio ? [{ name: draft.audio.name.replace(/[\\/]/g, "_").slice(-200), role: "full", blob: draft.audio.blob }] : [],
     warnings: [],
   };
 }

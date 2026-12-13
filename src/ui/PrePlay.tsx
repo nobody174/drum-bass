@@ -213,7 +213,7 @@ export default function PrePlay({ songId }: { songId: string }) {
       )}
       {song.audio.length === 0 && (
         <p class="pp-notice">
-          {song.format === "editor" ? "A groove you made: you play to its metronome click, and the run counts like any other." : "No audio is stored for this song: you will play to a metronome click that follows the chart's tempo."}
+          {song.format === "editor" ? "A groove you made: you play to its metronome click, and the run counts like any other. Add a backing track to it in the editor." : "No audio is stored for this song: you will play to a metronome click that follows the chart's tempo."}
         </p>
       )}
       {remap && remap.remapped.length > 0 && (

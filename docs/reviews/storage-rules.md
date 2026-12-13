@@ -40,3 +40,9 @@ database `drum-bass`. These rules keep classic working and keep the owner's data
 - `ChartFormat` gains `"editor"` (songs made in the editor; no audio). No store, index or DB version change.
 - localStorage `drumbass.grooveDraft`: the groove being built (new grooves only); removed on first save; not part of backups.
 - Backup manifest: optional `includesGrooves` (light and full exports write `true`). Light backups carry editor songs; Replace from a light file removes only editor songs.
+
+## Added by the backing track
+- An editor song may have one audio stem (`role: "full"`); `meta.delayMs` is where bar 1 sits in it. No store or DB version change.
+- `drumbass.grooveDraft` may hold `track: {startSec}`; the audio itself is not in the draft.
+- Light backups leave the stem out; Replace from a light file keeps the existing groove's audio.
+- Saving a groove with a new track or bar 1 position resets the song's sync offset.

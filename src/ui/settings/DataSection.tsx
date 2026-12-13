@@ -222,7 +222,7 @@ export default function DataSection() {
           <div class="data-choices" role="radiogroup" aria-label="What to export">
             <label class="data-choice">
               <input type="radio" name="exp-mode" checked={mode === "light"} onChange={() => setMode("light")} disabled={disabled} />
-              <span><strong>Kits and settings only</strong><small>Small file, quick. Includes your progress and the grooves you made; imported songs are not included.</small></span>
+              <span><strong>Kits and settings only</strong><small>Small file, quick. Includes your progress and the grooves you made; imported songs and backing tracks are not included.</small></span>
             </label>
             <label class="data-choice">
               <input type="radio" name="exp-mode" checked={mode === "everything"} onChange={() => setMode("everything")} disabled={disabled} />

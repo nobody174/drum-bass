@@ -586,6 +586,37 @@ describe("grooves made in the editor (no audio)", () => {
       }
     }
   });
+  const withTrack = async (songs: ReturnType<typeof memSongs>, id: string) => {
+    const r = grooveRec(id, "Track beat");
+    await songs.putSong({ ...r, meta: { ...r.meta, delayMs: 1500 }, stems: [{ name: "song.mp3", role: "full" }] }, [{ name: "song.mp3", blob: new Blob([new Uint8Array([7, 8, 9])]) }]);
+  };
+  const audioOf = async (songs: ReturnType<typeof memSongs>, id: string) => Promise.all((await songs.getAudio(id)).map(async (a) => [a.name, a.blob.size]));
+
+  it("a backing track goes into Everything backups only", async () => {
+    const src = makeDeps();
+    await src.store.ensureDefault();
+    await withTrack(src.songs, "g1");
+    const light = await inspectBackup((await exportBackup("light", src.deps)).blob);
+    expect(light.warnings).toEqual([]);
+    expect(light.songs[0]!.record.stems).toEqual([]);
+    expect(light.audioBytes).toBe(0);
+    const full = makeDeps();
+    await applyBackup(await inspectBackup((await exportBackup("everything", src.deps)).blob), { mode: "replace", applySettings: false }, full.deps);
+    expect(full.songs.recs.get("g1")!.meta.delayMs).toBe(1500);
+    expect(await audioOf(full.songs, "g1")).toEqual([["song.mp3", 3]]);
+  });
+
+  it("Replace with a light backup keeps the backing track of a groove that is on this device", async () => {
+    const d = makeDeps();
+    await d.store.ensureDefault();
+    await withTrack(d.songs, "g1");
+    const light = (await exportBackup("light", d.deps)).blob;
+    const sum = await applyBackup(await inspectBackup(light), { mode: "replace", applySettings: false }, d.deps);
+    expect(sum.error).toBeUndefined();
+    expect(d.songs.recs.get("g1")!.stems).toEqual([{ name: "song.mp3", role: "full" }]);
+    expect(await audioOf(d.songs, "g1")).toEqual([["song.mp3", 3]]);
+  });
+
   it("a light backup is scoped to grooves, a full one to all songs, an empty file to none", async () => {
     const src = makeDeps();
     await src.store.ensureDefault();
