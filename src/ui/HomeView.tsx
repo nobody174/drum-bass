@@ -45,6 +45,7 @@ export function HomeView(props: { target: ContinueTarget | null; kit: KitChip; s
           </div>
         </section>
         <div class="home-side">
+          <LinkButton href="#/lessons">Lessons</LinkButton>
           <LinkButton href="#/library">Songs</LinkButton>
           <LinkButton href="#/kit">Kit</LinkButton>
         </div>
