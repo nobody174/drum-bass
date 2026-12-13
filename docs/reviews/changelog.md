@@ -6,6 +6,7 @@
 - The kit name moved into the kit remap notice; the "tap once more to unlock audio" paragraph is gone.
 - Difficulty and audio mix are now remembered per song (optional fields in `drum-bass.practice.<songId>`; the Play drawer keeps them). Tier chips on this screen wait for the tier logic.
 - Tests: 782 -> 787. check:ui 0 new. Reviewer: no must-fix; four minor ones applied (drawer style lost the cascade, focus trap, offset error hidden behind the drawer, 360 px portrait).
+- Phone check (Note20 Ultra, installed app, 808x387): card and drawer fit, controls at least 48 px, best stars shown, wait mode + 75% reached Play; app data compared equal afterwards. **Not checked:** one-hand feel and readability at 70 cm.
 
 ## Groove editor: phone check of G2 to G4 and the pads (2026-12-12)
 - Note20 Ultra, installed app, landscape 808x387, over adb. All grid controls at least 48 px; 16 bars in 16th view p95 16.7 ms playing and 16.8 ms while swiping; Chrome opened an audio stream during the preview (not checked by ear).
