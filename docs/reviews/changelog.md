@@ -3,6 +3,7 @@
 ## Song tiers, search and sort (phase 8, 2026-12-13)
 - Each song and groove gets a Beginner / Intermediate / Hard badge worked out from its chart (`src/songs/tier.ts`; rules and open tuning in `song-tiers.md`). Songs (with two or more) has a search box, a tier filter and A-Z sorting; Song start shows the tier of the chosen difficulty.
 - The tier is computed when the list opens (`songStore.getChart`, notes without audio); nothing new is stored.
+- Tests: 787 -> 797. check:ui 0 new. Reviewer: one must-fix (two quick kicks in a short chart read as Hard) and minor ones, all applied. Phone check (Note20 Ultra, 808x387): badges, tier filter and search work, controls at least 48 px, app data compared equal afterwards.
 
 ## Song start redesign (phase 8, 2026-12-13)
 - One card instead of a form: best stars and grade next to the title with Start (56 px), difficulty (only when the song has more than one), speed 50/75/100, view Highway/Flat/Kit, and "Practice tools". A line beside it names what the tools have changed and says when a run is practice.
