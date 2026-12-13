@@ -5,6 +5,7 @@
 - One steady tempo per song. Light backups carry no audio; Replace from one keeps the groove's audio. The draft of a not yet saved groove keeps notes and track settings, not the audio.
 - Tests: 797 -> 811. check:ui 0 new. Reviewer: five must-fix (note limit could lose a long draft, short groove looped over the track, Copy to next jumped back, Fit could cut to 1 bar, false file error) and several smaller ones, all applied.
 - Known limits: "Add" import of a backup skips a groove that exists even if its audio is missing (use Replace). **Not checked:** by ear (drum sounds against the track, recorded hit placement), with the real kit, with a real song.
+- Phone check (Note20 Ultra, installed app, 808x387): added the demo audio as a track, Listen advanced, bar 1 and Fit worked, the preview playhead followed, save and Play reached the highway; controls at least 48 px, no overflow; app data compared equal afterwards.
 
 ## Song tiers, search and sort (phase 8, 2026-12-13)
 - Each song and groove gets a Beginner / Intermediate / Hard badge worked out from its chart (`src/songs/tier.ts`; rules and open tuning in `song-tiers.md`). Songs (with two or more) has a search box, a tier filter and A-Z sorting; Song start shows the tier of the chosen difficulty.
