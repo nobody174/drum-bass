@@ -2,11 +2,12 @@ import { buildEditorSong } from "../groove/buildSong";
 import type { ProgressData } from "../progress/progress";
 import { bestKey } from "../progress/progress";
 import type { StoredSong } from "../storage/songs";
+import { backingWav } from "./backing";
 import { patternGrid, type Pattern } from "./pattern";
 
 /**
  * The beginner ladder (master plan 6): one new idea per lesson, original patterns, no audio files. Each exercise is
- * built into a song on demand; nothing is stored except progress.
+ * built into a song on demand, with its bass and click synthesized then too; nothing is stored except progress.
  */
 
 export interface Exercise extends Pattern {
@@ -146,12 +147,20 @@ export const lessonRows = (p: ProgressData): { id: string; title: string; bestBy
     return { id, title: `${i + 1}. ${lesson.name}: ${ex.name}`, ...(score ? { bestByDifficulty: { medium: score } } : {}) };
   }));
 
+/** Built once per exercise: it takes a moment on a phone, and Play asks again on every retry. */
+const backings = new Map<string, Blob>();
+
 /** The exercise as a song Play understands. */
 export function lessonSong(songId: string, progress: ProgressData): StoredSong | null {
   const found = findExercise(songId);
   if (!found) return null;
   const { lesson, exercise, number } = found;
-  const song = buildEditorSong({ title: `${number}. ${lesson.name}: ${exercise.name}`.slice(0, 60), grid: patternGrid(exercise) });
+  const grid = patternGrid(exercise);
+  const song = buildEditorSong({
+    title: `${number}. ${lesson.name}: ${exercise.name}`.slice(0, 60),
+    grid,
+    audio: { name: "backing.wav", blob: backings.get(songId) ?? backings.set(songId, backingWav(grid)).get(songId)! },
+  });
   const best = progress.scores?.[bestKey(songId, "medium")] ?? 0;
   return {
     ...song,

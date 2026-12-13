@@ -217,7 +217,7 @@ export default function PrePlay({ songId }: { songId: string }) {
       )}
       {lesson && (
         <p class="pp-notice">
-          {lesson.lesson.goal} Try it slowly or in wait mode first. Clean runs at full speed ({PASS_ACCURACY}% or more): {Math.min(PASS_RUNS, passesOf(loadProgress(), songId))} of {PASS_RUNS}.
+          {lesson.lesson.goal} The app plays bass and a click along. Try it slowly or in wait mode first. Clean runs at full speed ({PASS_ACCURACY}% or more): {Math.min(PASS_RUNS, passesOf(loadProgress(), songId))} of {PASS_RUNS}.
         </p>
       )}
       {!lesson && song.audio.length === 0 && (

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isEditorSong } from "../groove/buildSong";
 import { emptyProgress, mergeProgress, parseProgress, recordRun, type RunRecord } from "../progress/progress";
 import { LESSONS, findExercise, lessonRows, lessonSong, lessonSongId, lessonState, passesOf } from "./lessons";
+import { BACKING_TAIL_SEC, backingSamples, wavBytes } from "./backing";
 import { patternGrid, rowSteps } from "./pattern";
 
 const ids = LESSONS.flatMap((l) => l.exercises.map((e) => lessonSongId(l, e)));
@@ -21,6 +22,24 @@ describe("the lesson generator", () => {
   });
 });
 
+describe("the lesson backing", () => {
+  it("is long enough, clicks on every beat and never clips", () => {
+    const s = backingSamples({ bpm: 120, beatsPerBar: 4, bars: 2 }, 8000); // a beat is 0.5 s
+    expect(s.length).toBe((4 + BACKING_TAIL_SEC) * 8000);
+    const peak = (from: number, to: number) => s.subarray(from * 8000, to * 8000).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    for (let beat = 0; beat < 8; beat++) expect(peak(beat * 0.5, beat * 0.5 + 0.02), `beat ${beat}`).toBeGreaterThan(0.1);
+    expect(peak(0, 6.5)).toBeLessThanOrEqual(1);
+    expect(peak(6, 6.5)).toBeLessThan(0.02); // quiet at the end
+  });
+
+  it("is written as a 16-bit mono WAV", () => {
+    const view = new DataView(wavBytes(new Float32Array([0, 1, -1]), 8000));
+    const text = (at: number) => String.fromCharCode(...[0, 1, 2, 3].map((i) => view.getUint8(at + i)));
+    expect([text(0), text(8), text(36)]).toEqual(["RIFF", "WAVE", "data"]);
+    expect([view.getUint16(22, true), view.getUint32(24, true), view.getUint32(40, true), view.getInt16(46, true)]).toEqual([1, 8000, 6, 32767]);
+  });
+});
+
 describe("the lesson ladder", () => {
   it("has twelve lessons with unique, buildable exercises on the real kit's pieces", () => {
     expect(LESSONS).toHaveLength(12);
@@ -29,7 +48,8 @@ describe("the lesson ladder", () => {
     for (const id of ids) {
       const song = lessonSong(id, emptyProgress())!;
       expect(isEditorSong(song), id).toBe(true);
-      expect(song.audio).toEqual([]);
+      expect(song.audio, id).toMatchObject([{ name: "backing.wav", role: "full" }]);
+      expect(song.meta.delayMs).toBe(0); // the synthesized track starts on bar 1
       const notes = song.notesByDifficulty.medium!;
       expect(notes.length, id).toBeGreaterThan(0);
       expect(notes.every((n) => kit.includes(n.piece)), id).toBe(true);
