@@ -11,7 +11,8 @@ import { MAX_APPROACH_SEC, MIN_APPROACH_SEC } from "../render/kitGeometry";
 import { MAX_RATE, MIN_RATE, RATE_PRESETS, RATE_STEP, clampRate, loadPractice, rateLabel, sanitizeHidden, savePractice, toggleHidden } from "./play/practice";
 import { pieceName } from "./play/params";
 import { rememberSong } from "../home/homeModel";
-import { Button, Card, Chip, LinkButton, Segmented, Slider, Switch } from "../components";
+import { Badge, Button, Card, Chip, LinkButton, Segmented, Slider, Switch } from "../components";
+import { TIER_LABEL, tierOfNotes } from "../songs/tier";
 import { bestKey, loadProgress } from "../progress/progress";
 import { loadPlayLook, savePlayLook } from "../settings/playLook";
 import "../styles/play.css";
@@ -138,6 +139,7 @@ export default function PrePlay({ songId }: { songId: string }) {
   const noteCount = remap?.notes.length ?? 0;
   const best = loadProgress().best[bestKey(songId, params.difficulty)];
   const stars = best?.stars ?? 0;
+  const tier = tierOfNotes(song.notesByDifficulty[params.difficulty] ?? []); // of the chart about to be played, like the stars
   const view = params.display === "kit" ? "kit" : lanes;
   const setView = (v: "highway" | "flat" | "kit") => {
     if (v !== "kit") {
@@ -162,6 +164,7 @@ export default function PrePlay({ songId }: { songId: string }) {
           <h1>{song.title}</h1>
           <p class="pp-sub">{song.artist || "Unknown artist"} - {noteCount} notes</p>
           <p class="pp-best">
+            {tier && <Badge tone="info">{TIER_LABEL[tier]}</Badge>}
             <span class="pp-stars" role="img" aria-label={`${stars} of 3 stars`}>
               {[1, 2, 3].map((n) => <span key={n} class={n <= stars ? "on" : ""} aria-hidden="true">{n <= stars ? "★" : "☆"}</span>)}
             </span>

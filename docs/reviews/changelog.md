@@ -1,5 +1,9 @@
 # Redesign changelog (branch `redesign`; not released)
 
+## Song tiers, search and sort (phase 8, 2026-12-13)
+- Each song and groove gets a Beginner / Intermediate / Hard badge worked out from its chart (`src/songs/tier.ts`; rules and open tuning in `song-tiers.md`). Songs (with two or more) has a search box, a tier filter and A-Z sorting; Song start shows the tier of the chosen difficulty.
+- The tier is computed when the list opens (`songStore.getChart`, notes without audio); nothing new is stored.
+
 ## Song start redesign (phase 8, 2026-12-13)
 - One card instead of a form: best stars and grade next to the title with Start (56 px), difficulty (only when the song has more than one), speed 50/75/100, view Highway/Flat/Kit, and "Practice tools". A line beside it names what the tools have changed and says when a run is practice.
 - "Practice tools" is a drawer (Escape, close button or a tap outside; Tab stays inside): speed slider, wait mode, pieces, audio mix, count-in, audio offset, ring approach time (kit view).

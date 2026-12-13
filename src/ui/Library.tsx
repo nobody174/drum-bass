@@ -5,7 +5,8 @@ import { displayBest, requestPersistentStorageOnce, songStore, type SongSummary 
 import "../styles/theme.css";
 import "../styles/library.css";
 import { ART } from "../art";
-import { Badge, Button } from "../components";
+import { Badge, Button, Chip } from "../components";
+import { TIERS, TIER_LABEL, songTier, type Tier } from "../songs/tier";
 import { bestGrade, loadProgress } from "../progress/progress";
 import { DIFFICULTIES } from "./play/params";
 import { isEditorSong } from "../groove/buildSong";
@@ -75,6 +76,9 @@ export default function Library() {
       }
       const saved = await songStore.saveImported(imported, { replaceDuplicate: replace });
       void requestPersistentStorageOnce(); // once per session, after a successful save; silent if unsupported
+      tierCache.current.delete(saved.id);
+      setFilter(null);
+      setQuery("");
       setInfo(`Imported "${saved.title}"${saved.artist ? ` by ${saved.artist}` : ""}.`);
       setWarnings(imported.warnings);
       await refresh();
@@ -114,6 +118,36 @@ export default function Library() {
   };
 
   const [adding, setAdding] = useState(false);
+  // Tiers are worked out from the charts after the list shows; a song whose chart cannot be read has none.
+  const [tiers, setTiers] = useState<Record<string, Tier>>({});
+  const [tiersReady, setTiersReady] = useState(false);
+  /** Read once per song while the screen is open (an edit happens on another screen, which remounts this one). */
+  const tierCache = useRef(new Map<string, Tier | null>());
+  const [filter, setFilter] = useState<Tier | null>(null);
+  const [query, setQuery] = useState("");
+  const [byName, setByName] = useState(false);
+  useEffect(() => {
+    if (!songs) return;
+    let on = true;
+    void (async () => {
+      const cache = tierCache.current;
+      for (const s of songs) {
+        if (cache.has(s.id)) continue;
+        try {
+          const chart = await songStore.getChart(s.id);
+          cache.set(s.id, chart ? songTier(chart) : null);
+        } catch {
+          cache.set(s.id, null); // no badge for this song
+        }
+        if (!on) return;
+      }
+      const found: Record<string, Tier> = {};
+      for (const [id, t] of cache) if (t) found[id] = t;
+      setTiers(found);
+      setTiersReady(true);
+    })();
+    return () => { on = false; };
+  }, [songs]);
   const [progress] = useState(loadProgress);
   // Every choice keeps the old import path exactly: the same inputs, onPick and importDemo.
   const pick = (e: Event) => { focusNext.current = ".lib-addbtn"; setAdding(false); onPick(e); };
@@ -141,6 +175,13 @@ export default function Library() {
       )}
     </div>
   );
+
+  // With one song there is nothing to search, filter or sort.
+  const tools = (songs?.length ?? 0) > 1;
+  const q = tools ? query.trim().toLowerCase() : "";
+  const shown = (songs ?? [])
+    .filter((s) => (!tools || !filter || tiers[s.id] === filter) && (!q || `${s.title} ${s.artist}`.toLowerCase().includes(q)));
+  if (tools && byName) shown.sort((a, b) => a.title.localeCompare(b.title));
 
   return (
     <div class="lib" ref={rootRef}>
@@ -175,8 +216,23 @@ export default function Library() {
         </section>
       )}
 
+      {tools && (
+        <div class="lib-tools">
+          <input class="lib-search" type="search" placeholder="Search title or artist" aria-label="Search songs" value={query} onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)} />
+          <div class="lib-filter" role="group" aria-label="Tier">
+            {TIERS.map((t) => (
+              <Chip key={t} selected={filter === t} disabled={!tiersReady} onClick={() => setFilter(filter === t ? null : t)}>{TIER_LABEL[t]}</Chip>
+            ))}
+          </div>
+          <div class="lib-sort">
+            <Chip selected={byName} onClick={() => setByName((v) => !v)}>A-Z</Chip>
+          </div>
+        </div>
+      )}
+      {tools && shown.length === 0 && <p class="lib-status" role="status">No song matches. Clear the search or tap the tier again.</p>}
+
       <ul class="lib-list">
-        {(songs ?? []).map((s) => {
+        {shown.map((s) => {
           const grade = bestGrade(progress, s.id);
           const best = bestLabel(s);
           return (
@@ -186,6 +242,7 @@ export default function Library() {
                 <span class="lib-artist">{s.artist || "Unknown artist"}</span>
               </button>
               <span class="lib-meta">
+                {tiers[s.id] && <Badge tone="info">{TIER_LABEL[tiers[s.id]!]}</Badge>}
                 {isEditorSong(s) ? <Badge tone="reward">Mine</Badge> : DIFFICULTIES.filter((d) => s.difficulties.includes(d)).map((d) => <Badge key={d}>{d}</Badge>)}
                 {grade && <Badge tone="reward">Best grade {grade}</Badge>}
                 {best && <span class="lib-best">Best {best}</span>}

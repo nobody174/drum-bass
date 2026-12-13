@@ -7,6 +7,10 @@ const store = vi.hoisted(() => ({
 }));
 vi.mock("../storage/songs", () => ({
   songStore: {
+    getChart: async (id: string) => ({
+      // s1 and "slow": a plain beat; "fast": sixteenth notes.
+      expert: Array.from({ length: 64 }, (_, i) => ({ piece: "hihat", timeSec: i * (id === "fast" ? 0.125 : 0.3), velocity: 100 })),
+    }),
     listSongs: async () => store.songs,
     deleteSong: async (id: string) => { store.deleted.push(id); store.songs = store.songs.filter((s) => s.id !== id); },
     findDuplicate: async () => null,
@@ -58,7 +62,8 @@ describe("Songs screen (Block F)", () => {
     render(h(Library, {}), root);
     await loaded();
     const card = root.querySelector(".lib-song")!;
-    expect([...card.querySelectorAll(".ds-badge")].map((b) => b.textContent)).toEqual(["easy", "expert", "Best grade A"]);
+    for (let i = 0; i < 50 && !card.querySelector(".ds-badge-info"); i++) await new Promise((r) => setTimeout(r, 5)); // the tier arrives after the list
+    expect([...card.querySelectorAll(".ds-badge")].map((b) => b.textContent)).toEqual(["Beginner", "easy", "expert", "Best grade A"]);
   });
 
   it("Delete is a small secondary button and always asks first", async () => {
@@ -81,5 +86,51 @@ describe("Songs screen (Block F)", () => {
     [...root.querySelectorAll("button")].find((b) => b.textContent === "Delete" && b.classList.contains("ds-btn-danger"))!.click();
     await flush(); await flush();
     expect(store.deleted).toEqual(["s1"]);
+  });
+});
+
+describe("Songs tiers, search and sort", () => {
+  const three = () => {
+    store.songs = [
+      { id: "s1", title: "Demo Rock", artist: "Band", difficulties: ["expert"], addedAt: 1 },
+      { id: "slow", title: "Autumn", artist: "Other", difficulties: ["expert"], addedAt: 3 },
+      { id: "fast", title: "Zoom", artist: "Band", difficulties: ["expert"], addedAt: 2 },
+    ];
+  };
+  const titles = () => [...root.querySelectorAll(".lib-title")].map((e) => e.textContent);
+  const chip = (label: string) => [...root.querySelectorAll<HTMLButtonElement>(".lib-tools button")].find((b) => b.textContent === label)!;
+  const show = async () => {
+    render(h(Library, {}), root);
+    await loaded();
+    for (let i = 0; i < 50 && root.querySelectorAll(".lib-meta .ds-badge-info").length < 3; i++) await new Promise((r) => setTimeout(r, 5));
+    await new Promise((r) => setTimeout(r, 20));
+  };
+
+  it("badges each song with its tier and filters by it", async () => {
+    three();
+    await show();
+    expect([...root.querySelectorAll(".lib-meta")].map((m) => m.querySelector(".ds-badge-info")!.textContent)).toEqual(["Beginner", "Hard", "Beginner"]);
+    chip("Hard").click();
+    await flush();
+    expect(titles()).toEqual(["Zoom"]);
+    chip("Hard").click();
+    await flush();
+    expect(titles()).toEqual(["Autumn", "Zoom", "Demo Rock"]);
+    chip("Intermediate").click();
+    await flush();
+    expect(root.textContent).toContain("No song matches");
+  });
+
+  it("searches title and artist, and sorts A-Z", async () => {
+    three();
+    await show();
+    const input = root.querySelector<HTMLInputElement>(".lib-search")!;
+    input.value = "band";
+    input.dispatchEvent(new Event("input"));
+    await flush();
+    expect(titles()).toEqual(["Zoom", "Demo Rock"]);
+    chip("A-Z").click();
+    await flush();
+    expect(titles()).toEqual(["Demo Rock", "Zoom"]);
   });
 });

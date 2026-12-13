@@ -169,6 +169,8 @@ export function createSongIdbBackend(
 export interface SongStore {
   /** Metadata only (no notes, no blobs), newest first. */
   listSongs(): Promise<SongSummary[]>;
+  /** The notes of a song without its audio (cheap; used for the tier badges). */
+  getChart(id: string): Promise<StoredSong["notesByDifficulty"] | null>;
   /** Full song including audio blobs, or null. */
   getSong(id: string): Promise<StoredSong | null>;
   /** Existing song with the same title + artist (case/space-insensitive), if any. */
@@ -254,6 +256,8 @@ export function createSongStore(backend: SongBackend): SongStore {
 
   return {
     listSongs: () => guard("load the song library", async () => await records()),
+
+    getChart: (id) => guard("load the song", async () => (await backend.getRecord(id))?.notesByDifficulty ?? null),
 
     getSong: (id) =>
       guard("load the song", async () => {
@@ -358,6 +362,7 @@ const lazy = (): SongStore => (singleton ??= createSongStore(createSongIdbBacken
 /** Lazy singleton on IndexedDB: nothing is opened until a method is called. */
 export const songStore: SongStore = {
   listSongs: () => lazy().listSongs(),
+  getChart: (id) => lazy().getChart(id),
   getSong: (id) => lazy().getSong(id),
   findDuplicate: (t, a) => lazy().findDuplicate(t, a),
   saveImported: (i, o) => lazy().saveImported(i, o),

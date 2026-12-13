@@ -41,6 +41,7 @@ describe("Song start", () => {
     for (const l of ["Start", "50%", "75%", "100%", "Highway", "Flat", "Kit", "Practice tools", "easy", "medium"]) expect(btn(l), l).toBeDefined();
     expect(btn("hard")).toBeUndefined(); // only the difficulties the song has
     expect(root.textContent).toContain("No best yet");
+    expect(root.querySelector(".pp-best")!.textContent).toContain("Beginner");
     await click("Practice tools");
     expect(drawer()!.textContent).toContain("Wait mode");
     expect(drawer()!.textContent).toContain("Audio offset");

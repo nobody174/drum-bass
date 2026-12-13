@@ -17,6 +17,10 @@
 .lib-status { margin: 0; padding: var(--sp-2) var(--sp-3); border-left: 4px solid var(--ok); background: var(--panel); color: var(--text); font-size: var(--fs-small); }
 .lib-status.err { border-color: var(--danger-text); }
 .lib-status ul { margin: var(--sp-1) 0 0; padding-left: var(--sp-4); }
+.lib-tools { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.lib-search { flex: 1; min-width: 180px; min-height: var(--touch); padding: 0 var(--sp-3); background: var(--panel-2); color: var(--text); border: 2px solid var(--line); border-radius: var(--r-button); font: inherit; font-size: var(--fs-body); }
+.lib-search:focus-visible { outline: 3px solid var(--alive); outline-offset: 2px; }
+.lib-filter { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .lib-list { display: grid; gap: var(--sp-2); grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
 @media (min-width: 640px) { .lib-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .lib-song { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-1) var(--sp-2); padding: var(--sp-2) var(--sp-3); }
